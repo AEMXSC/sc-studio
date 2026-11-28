@@ -15,7 +15,8 @@
  * Inert unless SC Studio frames the page. Messages (all carry v: 1):
  *   app -> Studio  sc:ready (no data) · sc:page { site, url, records }
  *                  sc:select { path, field, label, kind, inline } · sc:edit { path, field, value }
- *   Studio -> app  sc:connect { edit } · sc:mode { edit } · sc:record { path, data }
+ *   Studio -> app  sc:connect { edit, accepts } · sc:mode { edit, accepts } · sc:record { path, data }
+ *                  (accepts: the app passed Studio's channels check, so text fields edit on click)
  *                  sc:draft { path, data }  (also re-dispatched as a window "sc:draft" event)
  */
 (() => {
@@ -42,8 +43,12 @@
 
   let studio = null; // Studio's origin, once it has connected
   let edit = false;
+  let accepts = false; // Studio has checked this app and takes its edits: start inline edits on click
   let selected = null; // { root, el, path, field }
-  let editing = null; // { el, path, field, type, start, timer }
+  // { el, path, field, type, start, base, ready, timer }: editable from the click; `ready` once
+  // Studio has sent the record, which it needs before it accepts an edit
+  let editing = null;
+  let held = null; // an edit finished before its record arrived: { path, field, base, typed }
   let lastPage = '';
   // Edit-mode outlines, switched on and off with `media`: the bridge never sets attributes
   // on elements the app's framework owns (React would report a hydration mismatch).
@@ -124,17 +129,36 @@
   const valueOf = (el, type) => (type === 'richtext' ? el.innerText : el.innerText.replace(/\s*\n\s*/g, ' '));
 
   function flushEdit() {
-    if (!editing) return;
+    if (!editing?.ready) return; // sent when the record arrives
     clearTimeout(editing.timer);
     send('sc:edit', { path: editing.path, field: editing.field, value: valueOf(editing.el, editing.type) });
   }
 
+  const squash = (text) => text.replace(/\s+/g, ' ').trim();
+  /**
+   * What was typed before the stored value arrived, applied to the stored value. The app may
+   * show a field differently from how it's stored ({{tokens}} filled in, say): text added at the
+   * end is kept; another change to such a field can't be placed, so the stored value wins.
+   */
+  function rebase(base, typed, stored) {
+    if (typeof stored !== 'string' || squash(stored) === squash(base)) return typed;
+    return typed.startsWith(base) ? stored + typed.slice(base.length) : stored;
+  }
+
+  function caretToEnd(el) {
+    window.getSelection()?.selectAllChildren(el);
+    window.getSelection()?.collapseToEnd();
+  }
+
   function stopEditing(revert = false) {
     if (!editing) return;
-    const { el, start } = editing;
+    const {
+      el, start, base, ready, path, field, type,
+    } = editing;
     if (revert) el.innerText = start;
     flushEdit();
-    const value = valueOf(el, editing.type);
+    const value = valueOf(el, type);
+    if (!ready && !revert && value !== base) held = { path, field, base, typed: value };
     editing = null;
     el.removeAttribute('contenteditable');
     el.classList.remove('sc-editing');
@@ -152,16 +176,18 @@
     }
   }
 
-  function startEditing(el, path, field, raw) {
+  /** Editable at once, with the text the app shows; Studio's stored value replaces it in onRecord. */
+  function startEditing(el, path, field) {
     const type = typeOf(el);
-    const start = typeof raw === 'string' ? raw : el.innerText; // the stored value, e.g. with {{tokens}}
-    el.innerText = start;
+    const base = valueOf(el, type);
+    el.innerText = base;
     el.setAttribute('contenteditable', 'plaintext-only');
     el.classList.add('sc-editing');
-    editing = { el, path, field, type, start, timer: 0 };
+    editing = {
+      el, path, field, type, start: base, base, ready: false, timer: 0,
+    };
     el.focus();
-    window.getSelection()?.selectAllChildren(el);
-    window.getSelection()?.collapseToEnd();
+    caretToEnd(el);
   }
 
   function select(root, el) {
@@ -171,13 +197,15 @@
     target.classList.add('sc-selected');
     showChip(target);
     selected = { root, el, path: root.dataset.contentPath, field: el ? fieldOf(el) : null };
+    const inline = Boolean(el && INLINE.has(typeOf(el)));
     send('sc:select', {
       path: selected.path,
       field: selected.field,
       label: target.dataset.aueLabel ?? '',
       kind: el ? typeOf(el) : 'record', // not "type": that names the message
-      inline: Boolean(el && INLINE.has(typeOf(el))),
+      inline,
     });
+    if (inline && accepts) startEditing(el, selected.path, selected.field);
   }
 
   function onClick(e) {
@@ -204,11 +232,34 @@
     selected = null;
   }
 
-  /** Studio loaded the selected record: edit the field in place with its stored value. */
+  /**
+   * Studio opened the record, so it now takes edits: swap in the stored value (e.g. with
+   * {{tokens}}), keep what was already typed, and send it.
+   */
   function onRecord({ path, data }) {
-    const el = selected?.el;
-    if (!el || selected.path !== path || !INLINE.has(typeOf(el)) || editing?.el === el || !data) return;
-    startEditing(el, path, selected.field, data[selected.field]);
+    if (!data || typeof data !== 'object') return;
+    if (held?.path === path) {
+      const { field, base, typed } = held;
+      held = null;
+      send('sc:edit', { path, field, value: rebase(base, typed, data[field]) });
+    }
+    // a Studio that doesn't send `accepts` only allows editing from here
+    const target = selected?.el;
+    if (!accepts && target && selected.path === path && INLINE.has(typeOf(target)) && editing?.el !== target) {
+      startEditing(target, path, selected.field);
+    }
+    if (!editing || editing.ready || editing.path !== path) return;
+    const { el, base, field } = editing;
+    const stored = data[field];
+    const typed = valueOf(el, editing.type);
+    const value = rebase(base, typed, stored);
+    if (value !== typed) {
+      el.innerText = value;
+      caretToEnd(el);
+    }
+    editing.start = typeof stored === 'string' ? stored : base;
+    editing.ready = true;
+    if (value !== editing.start) flushEdit();
   }
 
   function onDraft({ path, data }) {
@@ -242,12 +293,16 @@
     if (type === 'sc:connect') {
       studio = e.origin;
       lastPage = '';
+      accepts = msg.accepts === true;
       setMode(msg.edit === true);
       sendPage();
       return;
     }
     if (e.origin !== studio) return;
-    if (type === 'sc:mode') setMode(msg.edit === true);
+    if (type === 'sc:mode') {
+      accepts = msg.accepts === true;
+      setMode(msg.edit === true);
+    }
     else if (type === 'sc:record') onRecord(msg);
     else if (type === 'sc:draft') onDraft(msg);
   });

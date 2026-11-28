@@ -125,6 +125,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       setStatus(`This app isn't listed in ${org}/${name}'s channels, so it can't be edited here. Add it to the site's "channels" sheet.`, 'err');
       return;
     }
+    post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
     const count = records?.length ?? 0;
     $('address').title = `${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page`;
     setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
@@ -244,7 +245,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
   window.addEventListener('message', (e) => {
     if (e.source !== frame.contentWindow || e.origin !== state.origin || e.data?.v !== V) return;
     const { type, ...msg } = e.data;
-    if (type === 'sc:ready') post('sc:connect', { edit: state.edit });
+    if (type === 'sc:ready') post('sc:connect', { edit: state.edit, accepts: state.allowed });
     else if (type === 'sc:page') onPage(msg).catch((error) => setStatus(`Couldn't check the app: ${error.message}`, 'err'));
     else if (type === 'sc:select') onSelect(msg);
     else if (type === 'sc:edit') onEdit(msg);
@@ -329,7 +330,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
         x.classList.toggle('on', x === b);
         x.setAttribute('aria-pressed', String(x === b));
       });
-      post('sc:mode', { edit: state.edit });
+      post('sc:mode', { edit: state.edit, accepts: state.allowed });
       if (state.allowed) setStatus(state.edit ? 'Click anything in the app to edit it' : 'Previewing: links and buttons work', 'ok');
     }));
   }
