@@ -284,6 +284,9 @@ function embedForm(sdk, form, fullPath) {
   frame.src = `${form.url}${fullPath}`;
 }
 
+/** The record's model in SC Model Editor (tools/apps/model-editor, served with Studio). */
+const modelEditorUrl = (org, site, name) => `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/${org}/${site}/${encodeURIComponent(name)}`;
+
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
 
@@ -368,9 +371,7 @@ async function liveForm(sdk, doc, config) {
       onPublished: () => watch(), // picks up the new version now, not on the next tick
     });
     draft = live.draft;
-    // same link as the stock form's Edit schema
-    const schemaPath = `/${doc.org}/${doc.site}/.da/forms/schemas/${encodeURIComponent(live.schemaName)}.html`;
-    Object.assign($('edit-schema'), { href: `https://da.live/app/aemsites/sc-editor/schemas#${schemaPath}`, hidden: false });
+    Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
     governanceTab(sdk, doc, live.schema, decorate);
     return live.schemaName;
   } catch (error) {

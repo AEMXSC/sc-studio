@@ -1,0 +1,12 @@
+{
+  "name": "sc-studio",
+  "private": true,
+  "type": "module",
+  "description": "SC Studio and SC Model Editor: da.live apps for Structured Content",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "@adobe/da-sc-sdk": "0.6.1"
+  }
+}

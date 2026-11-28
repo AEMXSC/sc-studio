@@ -197,8 +197,9 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       });
       showHistory();
       if (state.live.title) $('record-label').textContent = state.live.title;
-      const schemaPath = `/${state.org}/${state.site}/.da/forms/schemas/${encodeURIComponent(state.live.schemaName)}.html`;
-      Object.assign($('edit-schema'), { href: `https://da.live/app/aemsites/sc-editor/schemas#${schemaPath}`, hidden: false });
+      // the record's model in SC Model Editor, served with Studio
+      const modelUrl = `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;
+      Object.assign($('edit-schema'), { href: modelUrl, hidden: false });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';
