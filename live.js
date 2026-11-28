@@ -16,6 +16,7 @@
 import { createEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
 import { addPickers, fragmentFields } from './picker.js';
+import { annotateForm, annotatedFields } from './annotations.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -27,6 +28,10 @@ const time = (date) => (date ? new Date(date).getTime() : 0);
 
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
+  // a reference's Open button; by default, the record opens in Studio's record mode
+  openRecord = (path) => { window.top.location.hash = `#/${doc.org}/${doc.site}${path}`; },
+  // governance records: saved to source only, never previewed or published
+  sourceOnly = false,
 }) {
   const { org, site, path } = doc;
   const setStatus = (text) => { els.status.textContent = text; };
@@ -63,6 +68,7 @@ export async function startLiveForm({
   }
 
   async function showPublishState() {
+    if (sourceOnly) return setStatus('Saved to DA source only: governance is never published');
     const [resp, edited] = await Promise.all([admin('status', 'GET'), lastEdited()]);
     if (!resp.ok) return setStatus(`Couldn't check the publish status (${resp.status}).`);
     const { preview, live } = await resp.json();
@@ -85,8 +91,8 @@ export async function startLiveForm({
     + Number((engine.getState().schemaIssues?.length ?? 0) > 0);
   const checkErrors = () => {
     const errors = errorCount();
-    els.preview.disabled = busy || errors > 0;
-    els.publish.disabled = busy || errors > 0;
+    els.preview.disabled = sourceOnly || busy || errors > 0;
+    els.publish.disabled = sourceOnly || busy || errors > 0;
     if (errors) setStatus(`Fix ${errors} ${errors === 1 ? 'field' : 'fields'} before you preview or publish.`);
     return errors;
   };
@@ -119,7 +125,7 @@ export async function startLiveForm({
     }
     lastOk = ok;
     if (!ok) setStatus("Couldn't save. Your changes are kept here; edit any field to try again.");
-    else if (!checkErrors()) setStatus('Saved, not previewed yet');
+    else if (!checkErrors()) setStatus(sourceOnly ? 'Saved to DA source only: governance is never published' : 'Saved, not previewed yet');
     return ok;
   };
   const save = {
@@ -214,9 +220,13 @@ export async function startLiveForm({
   els.publish.addEventListener('click', () => publish([['preview', 'Previewing'], ['live', 'Publishing']]), { signal });
 
   const pickers = addPickers(engine, fragmentFields(schema), doc, token);
+  const annotations = annotateForm(engine, annotatedFields(schema), {
+    doc, schemaName, openRecord, daFetch,
+  });
   const draw = () => renderForm(els.form, engine, {
     decorate: (form) => {
       pickers(form);
+      annotations(form); // before decorate: it marks asset fields for the image cards
       decorate?.(form, (pointer, value) => engine.setField(pointer, value));
     },
   });
@@ -250,6 +260,7 @@ export async function startLiveForm({
     canUndo: () => history.past.length > 0,
     canRedo: () => history.future.length > 0,
     schemaName,
+    schema,
     title: json.metadata?.title ?? '',
     draft: () => engine.getState().document.data,
     /** A value typed outside the form (page mode's inline editing); the SDK validates it. */

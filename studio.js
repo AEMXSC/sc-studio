@@ -23,7 +23,10 @@
  */
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
+// eslint-disable-next-line import/no-unresolved
+import { convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { startLiveForm } from './live.js';
+import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
@@ -284,12 +287,79 @@ function embedForm(sdk, form, fullPath) {
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
 
-async function liveForm(sdk, doc) {
+/** Creates an empty record of a schema if there's none at the path yet. */
+async function ensureRecord(daFetch, doc, schemaName) {
+  const url = `${DA_ADMIN}/source/${doc.org}/${doc.site}${doc.path}.html`;
+  const found = await daFetch(url, { cache: 'no-store' });
+  if (found.ok) return;
+  if (found.status !== 404) throw new Error(`Couldn't read ${doc.path} (${found.status}).`);
+  const { html, error } = convertJsonToHtml({ json: { metadata: { schemaName }, data: {} } });
+  if (error) throw new Error(error);
+  const body = new FormData();
+  body.append('data', new Blob([html], { type: 'text/html' }));
+  const resp = await daFetch(url, { method: 'POST', body });
+  if (!resp.ok) throw new Error(`Couldn't create ${doc.path} (${resp.status}).`);
+}
+
+/**
+ * Governance metadata (schema "x-governance"): a record of the governance schema at
+ * /.governance/<path>, edited in its own tab, saved to source and never published.
+ */
+function governanceTab(sdk, doc, schema, decorate) {
+  const schemaName = schema?.['x-governance'];
+  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return;
+  $('rail-tabs').hidden = false;
+  let started = false;
+  const show = async (governance) => {
+    $('tab-content').setAttribute('aria-selected', String(!governance));
+    $('tab-governance').setAttribute('aria-selected', String(governance));
+    $('live-form').hidden = governance;
+    $('governance').hidden = !governance;
+    // Preview and Publish act on the content record; governance is never published
+    $('live-preview').hidden = governance;
+    $('live-publish').hidden = governance;
+    if (!governance || started) return;
+    started = true;
+    const govDoc = { ...doc, path: `/.governance${doc.path}` };
+    const daFetch = daFetchFor(sdk);
+    const status = $('governance-status');
+    status.textContent = 'Loading…';
+    try {
+      await ensureRecord(daFetch, govDoc, schemaName);
+      await startLiveForm({
+        doc: govDoc,
+        daFetch,
+        token: sdk.token,
+        sourceOnly: true,
+        els: {
+          form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
+        },
+        onDraft: () => {},
+        onPublished: () => {},
+        decorate,
+      });
+    } catch (error) {
+      status.textContent = error.message;
+      started = false;
+    }
+  };
+  $('tab-content').addEventListener('click', () => show(false));
+  $('tab-governance').addEventListener('click', () => show(true));
+}
+
+async function liveForm(sdk, doc, config) {
   $('live').hidden = false;
+  const daFetch = daFetchFor(sdk);
+  // image cards for image and asset fields, as page mode has them
+  const repoConfig = repositoryConfig(config, await loadSiteConfig({ org: doc.org, site: '' }, sdk.token));
+  const decorate = (form, setField) => imageCards(form, {
+    setField, repoConfig, token: sdk.token, status: (text) => { $('live-status').textContent = text; }, doc, daFetch,
+  });
   try {
     const live = await startLiveForm({
       doc,
-      daFetch: daFetchFor(sdk),
+      daFetch,
+      decorate,
       token: sdk.token,
       els: {
         form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'),
@@ -301,6 +371,7 @@ async function liveForm(sdk, doc) {
     // same link as the stock form's Edit schema
     const schemaPath = `/${doc.org}/${doc.site}/.da/forms/schemas/${encodeURIComponent(live.schemaName)}.html`;
     Object.assign($('edit-schema'), { href: `https://da.live/app/aemsites/sc-editor/schemas#${schemaPath}`, hidden: false });
+    governanceTab(sdk, doc, live.schema, decorate);
     return live.schemaName;
   } catch (error) {
     $('live-status').textContent = error.message;
@@ -323,7 +394,7 @@ async function liveForm(sdk, doc) {
   const config = await loadSiteConfig(doc, token);
   const form = FORM_SOURCES[formSourceKey(config)];
   const schema = form.live
-    ? await liveForm(sdk, doc)
+    ? await liveForm(sdk, doc, config)
     : (embedForm(sdk, form, `/${doc.org}/${doc.site}${doc.path}`), await detectSchema(doc, token));
   channels = channelsFor(config, schema);
   $('channel').replaceChildren(...channels.map((c) => new Option(c.label)));

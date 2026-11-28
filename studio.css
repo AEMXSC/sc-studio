@@ -289,6 +289,11 @@ select {
   resize: vertical;
 }
 
+/* the shared select rule fixes a 32px height, which clipped the value under the field padding */
+.field select {
+  height: auto;
+}
+
 .field [aria-invalid="true"] {
   border-color: var(--err);
 }
@@ -996,10 +1001,6 @@ select {
   border-radius: 8px;
 }
 
-/* the shared select rule fixes a 32px height, which clipped the value under this padding */
-.page-mode .field select {
-  height: auto;
-}
 
 /* Universal Editor's spacing: a clear gap under each label and between fields */
 .page-mode .live-form {
@@ -1091,4 +1092,129 @@ select {
   flex: 1;
   width: 100%;
   border: 0;
+}
+
+/* Schema annotations (annotations.js): tags, badges, uniqueness, governance */
+.badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #eef1ff;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.tag-chip:has(input:checked) {
+  border-color: var(--accent);
+  background: #eef1ff;
+}
+
+.field-warning {
+  margin: 4px 0 0;
+  color: #b35c00;
+  font-size: 12px;
+}
+
+.field-warning:empty {
+  display: none;
+}
+
+.rail-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-tabs button {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.rail-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.governance-note,
+.governance > .status {
+  display: block;
+  margin: 0;
+  padding: 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.governance-note {
+  padding-top: 4px;
+}
+
+.governance > .live-form {
+  padding-top: 12px;
+}
+
+/* Rich text (form.js): the SDK's rich-text subset, edited in place */
+.rich-tools {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.rich-tools button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.rich {
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid #c9c9c9;
+  border-radius: 6px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.rich:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.rich p,
+.rich ul,
+.rich ol {
+  margin: 0 0 6px;
+}
+
+.rich[aria-readonly="true"] {
+  background: var(--bg);
 }

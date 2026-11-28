@@ -162,7 +162,8 @@ export function imageCards(form, {
 }) {
   form.querySelectorAll('input[data-pointer]').forEach((input) => {
     const key = input.dataset.pointer.split('/').pop();
-    if (!isImageField(key) || input.type === 'checkbox' || input.closest('.field')?.querySelector('.asset-card')) return;
+    // by name ("image", "photo"…), or marked an asset by the schema (annotations.js)
+    if (!(isImageField(key) || input.dataset.asset === 'true') || input.type === 'checkbox' || input.closest('.field')?.querySelector('.asset-card')) return;
     cardCount += 1;
     const card = Object.assign(document.createElement('div'), { className: 'asset-card' });
     const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });

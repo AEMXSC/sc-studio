@@ -31,7 +31,17 @@
           </button>
           <div class="menu" id="record-menu" popover></div>
         </div>
+        <!-- shown when the record's schema names a governance schema ("x-governance") -->
+        <div class="rail-tabs" id="rail-tabs" role="tablist" aria-label="Record" hidden>
+          <button type="button" role="tab" id="tab-content" aria-selected="true" aria-controls="live-form">Content</button>
+          <button type="button" role="tab" id="tab-governance" aria-selected="false" aria-controls="governance">Governance</button>
+        </div>
         <form class="live-form" id="live-form" novalidate></form>
+        <div class="governance" id="governance" role="tabpanel" aria-labelledby="tab-governance" hidden>
+          <p class="governance-note">Kept beside the record, never delivered: not in its JSON, pages or index.</p>
+          <span id="governance-status" class="status" role="status"></span>
+          <form class="live-form" id="governance-form" novalidate></form>
+        </div>
       </div>
     </section>
     <section class="pane preview-pane" aria-label="Channel preview">
