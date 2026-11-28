@@ -285,7 +285,8 @@ function embedForm(sdk, form, fullPath) {
 }
 
 /** The record's model in SC Model Editor (tools/apps/model-editor, served with Studio). */
-const modelEditorUrl = (org, site, name) => `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/${org}/${site}/${encodeURIComponent(name)}`;
+// Studio served by `aem up` opens the local SC Model Editor too (?ref=local)
+const modelEditorUrl = (org, site, name) => `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${LOCAL ? '?ref=local' : ''}#/${org}/${site}/${encodeURIComponent(name)}`;
 
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
