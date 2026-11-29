@@ -39,6 +39,6 @@ export function createFakeSdk({
   const requests = () => calls.filter(({ url }) => !url.includes('/ping/'));
   const pings = () => calls.filter(({ url }) => url.includes('/ping/'));
   return {
-    sdk: { context: { daOrigin }, actions: { daFetch } }, calls, requests, pings,
+    sdk: { token: 'fake-token', context: { daOrigin }, actions: { daFetch } }, calls, requests, pings,
   };
 }

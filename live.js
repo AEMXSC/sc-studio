@@ -268,6 +268,24 @@ export async function startLiveForm({
     schema,
     title: json.metadata?.title ?? '',
     draft: () => engine.getState().document.data,
+    /**
+     * A list changed from the page (drag and drop in the channel): move, add or remove an entry
+     * of a top-level list. Goes through the engine, so it's validated, saved and undoable.
+     */
+    listAction({
+      action, pointer, from, to, variant,
+    }) {
+      const items = () => engine.getState().document.data[pointer.split('/').pop()] ?? [];
+      const at = (n) => Number.isInteger(n) && n >= 0;
+      if (action === 'move' && at(from) && at(to) && from < items().length && to < items().length) engine.moveItem(pointer, from, to);
+      else if (action === 'remove' && at(from) && from < items().length) engine.removeItem(`${pointer}/${from}`);
+      else if (action === 'add' && at(to) && to <= items().length) {
+        engine.addItem(pointer, at(variant) ? variant : undefined); // the model, on David's engine
+        const last = items().length - 1;
+        if (to < last) engine.moveItem(pointer, last, to);
+      } else return;
+      draw();
+    },
     /** A value typed outside the form (page mode's inline editing); the SDK validates it. */
     setField: (pointer, value) => engine.setField(pointer, value),
     /** For page mode's Publish: wait for the last save, count errors, redraw the state line. */

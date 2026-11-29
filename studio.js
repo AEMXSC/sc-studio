@@ -156,6 +156,7 @@ function render() {
  * Sent only with the live form and on the Preview tier, and only to the channel's own
  * origin. An app that doesn't listen still updates after Preview. */
 let draft = null; // () => the live form's current data, once it has started
+let liveHandle = null; // the live form, for list changes made on the page
 let draftTimer;
 
 function sendDraft() {
@@ -220,7 +221,16 @@ function wire() {
     render();
   }));
   window.addEventListener('message', (e) => {
-    if (e.source === $('preview-frame').contentWindow && e.data?.type === 'structured-content-ready') sendDraft();
+    const frame = $('preview-frame');
+    if (e.source !== frame.contentWindow) return;
+    if (e.data?.type === 'structured-content-ready') sendDraft();
+    // page sections rearranged on the page (drag and drop): only from the channel's own origin,
+    // for this record, on a top-level list
+    if (e.data?.type === 'structured-content-action' && liveHandle && frame.src
+      && e.origin === new URL(frame.src).origin && e.data.path === ctx.doc.path
+      && /^\/data\/[A-Za-z][A-Za-z0-9-]*$/.test(e.data.pointer ?? '')) {
+      liveHandle.listAction(e.data);
+    }
   });
   new ResizeObserver(fitDevice).observe($('device-wrap'));
 }
@@ -372,6 +382,7 @@ async function liveForm(sdk, doc, config) {
       onPublished: () => watch(), // picks up the new version now, not on the next tick
     });
     draft = live.draft;
+    liveHandle = live;
     Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
     governanceTab(sdk, doc, live.schema, decorate);
     return live.schemaName;

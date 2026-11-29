@@ -77,7 +77,25 @@ export function createDaSource(api) {
     return done(await api.request(source, { method: 'DELETE' }));
   }
 
+  /**
+   * SC Model Editor: previews and publishes a document, so apps can read it without signing in
+   * (a saved model is a published model, as a Content Fragment model must be). DA sites only.
+   */
+  async function publish({ path }) {
+    const { hlx6 } = await api.locate(path);
+    if (hlx6) return { ok: true, skipped: true };
+    const [, org, site, ...parts] = path.split('/');
+    const webPath = `/${parts.join('/')}`.replace(/.html$/, '');
+    const headers = { 'x-content-source-authorization': `Bearer ${await api.token()}` };
+    for (const tier of ['preview', 'live']) {
+      // eslint-disable-next-line no-await-in-loop
+      const result = done(await api.request(`https://admin.hlx.page/${tier}/${org}/${site}/main${webPath}`, { method: 'POST', headers }));
+      if (!result.ok) return { ...result, ok: false, error: `${tier === 'live' ? 'Publishing' : 'Previewing'} failed (HTTP ${result.status ?? 'error'}).` };
+    }
+    return { ok: true };
+  }
+
   return {
-    list: ({ path }) => listAll({ path }), read, write, remove,
+    list: ({ path }) => listAll({ path }), read, write, remove, publish,
   };
 }

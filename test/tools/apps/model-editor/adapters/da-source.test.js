@@ -139,3 +139,29 @@ describe('createDaSource read, write and remove', () => {
     assert.deepEqual(await store.remove({ path: DOC }), { ok: true });
   });
 });
+
+describe('createDaSource publish (SC Model Editor)', () => {
+  const HLX = 'https://admin.hlx.page';
+  it('previews then publishes the document, with the content source token', async () => {
+    const { store, requests } = setup({
+      routes: {
+        [`POST ${HLX}/preview/acme/web/main${AEM_DOC}`]: status(200),
+        [`POST ${HLX}/live/acme/web/main${AEM_DOC}`]: status(200),
+      },
+    });
+    assert.deepEqual(await store.publish({ path: DOC }), { ok: true });
+    assert.deepEqual(requests().map((r) => r.url), [
+      `${HLX}/preview/acme/web/main${AEM_DOC}`,
+      `${HLX}/live/acme/web/main${AEM_DOC}`,
+    ]);
+    assert.equal(requests()[0].opts.headers['x-content-source-authorization'], 'Bearer fake-token');
+  });
+
+  it('stops at a failed preview and says which step failed', async () => {
+    const { store, requests } = setup({ routes: { [`POST ${HLX}/preview/acme/web/main${AEM_DOC}`]: status(403) } });
+    const result = await store.publish({ path: DOC });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /^Previewing failed/);
+    assert.equal(requests().length, 1);
+  });
+});

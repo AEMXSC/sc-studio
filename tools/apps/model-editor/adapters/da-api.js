@@ -32,8 +32,9 @@ const DA_ADMINS = [
  */
 // eslint-disable-next-line import/prefer-default-export
 export function createDaApi(sdk) {
-  const connection = Promise.resolve(sdk).then(({ context, actions }) => ({
+  const connection = Promise.resolve(sdk).then(({ context, actions, token }) => ({
     daFetch: actions.daFetch,
+    token,
     daAdmin: DA_ADMINS.includes(context?.daOrigin) ? context.daOrigin : DA_ADMINS[0],
   }));
 
@@ -74,5 +75,8 @@ export function createDaApi(sdk) {
     return { hlx6, source: `${daAdmin}/source${path}`, list: `${daAdmin}/list${path}` };
   }
 
-  return { request, locate };
+  /** The signed-in user's token: admin.hlx.page wants it again as the content source's. */
+  const token = () => connection.then((c) => c.token);
+
+  return { request, locate, token };
 }

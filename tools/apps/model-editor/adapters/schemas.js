@@ -51,9 +51,16 @@ export function createSchemaRepository(source) {
     return unwrapSchemaHtml(result.text);
   }
 
-  const save = ({
+  // SC Model Editor: saving also publishes the model, so the public API and apps follow it
+  const save = async ({
     org, site, name, json,
-  }) => source.write({ path: schemaPath(org, site, name), text: wrapSchemaHtml(json) });
+  }) => {
+    const path = schemaPath(org, site, name);
+    const written = await source.write({ path, text: wrapSchemaHtml(json) });
+    if (!written.ok || !source.publish) return written;
+    const published = await source.publish({ path });
+    return published.ok ? written : { ok: false, error: `Saved, but not published. ${published.error} Save again to retry.` };
+  };
 
   const remove = ({ org, site, name }) => source.remove({ path: schemaPath(org, site, name) });
 
