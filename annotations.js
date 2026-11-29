@@ -45,6 +45,8 @@ export function annotatedFields(schema) {
     if (semantic === 'tags') return;
     Object.entries(node.properties ?? {}).forEach(([k, child]) => walk(child, `${pointer}/${escapeKey(k)}`, seen));
     if (node.items) walk(node.items, `${pointer}/\\d+`, seen);
+    // a list entry that is one of several models (page sections): each model's fields
+    (node.oneOf ?? []).forEach((variant) => walk(variant, pointer, seen));
   };
   walk(schema, '/data', new Set());
   return out;

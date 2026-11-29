@@ -26,10 +26,21 @@ const when = (date) => new Date(date).toLocaleString([], {
 });
 const time = (date) => (date ? new Date(date).getTime() : 0);
 
+/**
+ * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
+ * from an aem.page/aem.live host, main otherwise.
+ */
+export function studioRecordUrl(org, site, path, host = window.location.hostname) {
+  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
+  const ref = host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
+  return `https://da.live/app/aemxsc/sc-studio/studio${ref ? `?ref=${ref}` : ''}#/${org}/${site}${path}`;
+}
+
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
-  // a reference's Open button; by default, the record opens in Studio's record mode
-  openRecord = (path) => { window.top.location.hash = `#/${doc.org}/${doc.site}${path}`; },
+  // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
+  // (Studio runs in DA's frame on another origin: it can't change the da.live page's own URL.)
+  openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
   // governance records: saved to source only, never previewed or published
   sourceOnly = false,
 }) {

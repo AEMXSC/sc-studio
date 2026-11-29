@@ -28,6 +28,9 @@ import { convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.
 import { startLiveForm } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
+import { sectionsField, startCompose } from './compose.js';
+import startResize from './resize.js';
+import startNested from './nested.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
 const DA_ADMIN = 'https://admin.da.live';
@@ -127,10 +130,20 @@ function fitDevice() {
   const ch = channels[$('channel').selectedIndex];
   if (!ch) return;
   const { device } = ch; // each channel row names its device
-  const { w, h } = DEVICES[device];
   const wrap = $('device-wrap').getBoundingClientRect();
-  const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
   const el = $('device');
+  // composing a page: a desktop channel fills the canvas, edge to edge, as page builders do;
+  // narrower than a desktop, it's drawn at desktop width and scaled down to fit
+  if (compose && device === 'desktop') {
+    const scale = Math.min(wrap.width / DEVICES.desktop.w, 1);
+    el.style.width = `${Math.max(wrap.width, DEVICES.desktop.w)}px`;
+    el.style.height = `${wrap.height / scale}px`;
+    el.style.transform = `scale(${scale})`;
+    el.dataset.device = 'canvas';
+    return;
+  }
+  const { w, h } = DEVICES[device];
+  const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
   el.style.transform = `scale(${scale})`;
@@ -157,6 +170,7 @@ function render() {
  * origin. An app that doesn't listen still updates after Preview. */
 let draft = null; // () => the live form's current data, once it has started
 let liveHandle = null; // the live form, for list changes made on the page
+let compose = null; // the compose layout, for a record that is a page built from sections
 let draftTimer;
 
 function sendDraft() {
@@ -165,6 +179,15 @@ function sendDraft() {
   const { org, site, path } = ctx.doc;
   frame.contentWindow?.postMessage({
     type: 'structured-content', org, site, path, data: draft(),
+  }, new URL(frame.src).origin);
+}
+
+const sharedDrafts = new Map(); // referenced records edited in the rail: path -> data
+function sendShared(path, data) {
+  const frame = $('preview-frame');
+  if (tier !== 'preview' || !frame.src) return;
+  frame.contentWindow?.postMessage({
+    type: 'structured-content', org: ctx.doc.org, site: ctx.doc.site, path, data,
   }, new URL(frame.src).origin);
 }
 
@@ -180,12 +203,12 @@ function queueDraft() {
 const WATCH_MS = 4000;
 const seen = { preview: undefined, live: undefined };
 
-async function reindex(t) {
+async function reindex(t, path = ctx.doc.path) {
   const { doc, token } = ctx;
   const resp = await fetch(`${SC_API}/${t}/${doc.org}/${doc.site}/query.json`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ paths: [doc.path] }),
+    body: JSON.stringify({ paths: [path] }),
   });
   if (!resp.ok) throw new Error(`index ${resp.status}`);
 }
@@ -223,13 +246,21 @@ function wire() {
   window.addEventListener('message', (e) => {
     const frame = $('preview-frame');
     if (e.source !== frame.contentWindow) return;
-    if (e.data?.type === 'structured-content-ready') sendDraft();
-    // page sections rearranged on the page (drag and drop): only from the channel's own origin,
+    if (e.data?.type === 'structured-content-ready') {
+      sendDraft();
+      sharedDrafts.forEach((data, path) => sendShared(path, data));
+      compose?.resend(); // a reloaded page outlines the selection again
+    }
+    // page sections rearranged or selected on the page: only from the channel's own origin,
     // for this record, on a top-level list
-    if (e.data?.type === 'structured-content-action' && liveHandle && frame.src
-      && e.origin === new URL(frame.src).origin && e.data.path === ctx.doc.path
-      && /^\/data\/[A-Za-z][A-Za-z0-9-]*$/.test(e.data.pointer ?? '')) {
+    const fromPage = liveHandle && frame.src && e.origin === new URL(frame.src).origin
+      && e.data?.path === ctx.doc.path && /^\/data\/[A-Za-z][A-Za-z0-9-]*$/.test(e.data.pointer ?? '');
+    if (fromPage && e.data.type === 'structured-content-action') {
       liveHandle.listAction(e.data);
+      compose?.afterAction(e.data);
+    }
+    if (fromPage && e.data.type === 'structured-content-select' && e.data.pointer === compose?.pointer) {
+      compose.select(e.data.index, { fromPage: true });
     }
   });
   new ResizeObserver(fitDevice).observe($('device-wrap'));
@@ -256,10 +287,27 @@ const FORM_SOURCES = {
 };
 const DEFAULT_FORM = 'headless';
 
+/** The form the URL or the site config asks for, or null when neither does. */
 function formSourceKey(config) {
   const fromUrl = new URLSearchParams(window.location.search).get('form');
   const fromConfig = (config?.data?.data ?? []).find((r) => r.key === 'sc-studio.form')?.value?.trim();
-  return [fromUrl, fromConfig].find((k) => k && Object.hasOwn(FORM_SOURCES, k)) || DEFAULT_FORM;
+  return [fromUrl, fromConfig].find((k) => k && Object.hasOwn(FORM_SOURCES, k)) ?? null;
+}
+
+/**
+ * A page built from sections is composed on the page, which only the live form can do: with no
+ * form chosen, such a record opens in the live form, every other record in the default.
+ */
+async function composes(doc, token) {
+  try {
+    const name = await detectSchema(doc, token);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) return false;
+    const resp = await daJson(`${DA_ADMIN}/source/${doc.org}/${doc.site}/.da/forms/schemas/${name}.html`, token);
+    const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
+    return Boolean(code && sectionsField(JSON.parse(code.textContent)));
+  } catch {
+    return false; // can't tell: the default form
+  }
 }
 
 /* ---- Host the headless form ourselves (no second DA shell / header) ----
@@ -361,6 +409,29 @@ function governanceTab(sdk, doc, schema, decorate) {
   $('tab-governance').addEventListener('click', () => show(true));
 }
 
+/* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
+let showHistory = () => {};
+function undoRedo(active) {
+  showHistory = () => {
+    $('undo').disabled = !active()?.canUndo();
+    $('redo').disabled = !active()?.canRedo();
+  };
+  ['undo', 'redo'].forEach((id) => {
+    $(id).classList.remove('pm'); // shown in record mode too
+    $(id).addEventListener('click', () => active()?.[id]());
+  });
+  // Ctrl/⌘+Z outside text fields (inside one, the browser's own undo applies)
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) active()?.undo();
+    else if ((key === 'z' && e.shiftKey) || key === 'y') active()?.redo();
+    else return;
+    e.preventDefault();
+  });
+  showHistory();
+}
+
 async function liveForm(sdk, doc, config) {
   $('live').hidden = false;
   const daFetch = daFetchFor(sdk);
@@ -369,20 +440,99 @@ async function liveForm(sdk, doc, config) {
   const decorate = (form, setField) => imageCards(form, {
     setField, repoConfig, token: sdk.token, status: (text) => { $('live-status').textContent = text; }, doc, daFetch,
   });
+  // a reference's Open: the referenced record in this rail, over the page's form
+  const nested = startNested({
+    els: {
+      pane: $('nested'),
+      crumbs: $('crumbs'),
+      form: $('nested-form'),
+      status: $('nested-status'),
+      preview: $('nested-preview'),
+      publish: $('nested-publish'),
+      newTab: $('nested-newtab'),
+    },
+    doc,
+    daFetch,
+    token: sdk.token,
+    decorate,
+    pageLabel: () => (compose ? $('rail-title').textContent : 'Page'),
+    onDraft: (path, data) => {
+      sharedDrafts.set(path, data);
+      sendShared(path, data);
+    },
+    onPublished: (path, tiers) => {
+      tiers.forEach((t) => reindex(t, path).catch((error) => {
+        // eslint-disable-next-line no-console
+        console.warn(`channel preview: ${t} reindex of ${path} failed, queries may lag`, error);
+      }));
+    },
+    onToggle: (open) => $('live').classList.toggle('nested-open', open),
+    onHistory: () => showHistory(),
+  });
   try {
     const live = await startLiveForm({
       doc,
       daFetch,
-      decorate,
+      openRecord: (path) => nested.open(path),
+      // the compose layout shows only the selected item's fields, after every draw
+      decorate: (form, setField) => {
+        decorate(form, setField);
+        if (form === $('live-form')) compose?.filter();
+      },
       token: sdk.token,
       els: {
         form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'),
       },
-      onDraft: queueDraft,
-      onPublished: () => watch(), // picks up the new version now, not on the next tick
+      onDraft: () => {
+        queueDraft();
+        compose?.refresh();
+      },
+      // every tier just published is reindexed, not only the one on screen: published on Draft,
+      // the Live view and live queries must have it too
+      onPublished: (tiers) => {
+        tiers.forEach((t) => reindex(t).catch((error) => {
+          // eslint-disable-next-line no-console
+          console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
+        }));
+        watch(); // picks up the new version now, not on the next tick
+      },
+      onHistory: () => showHistory(),
     });
     draft = live.draft;
     liveHandle = live;
+    undoRedo(() => nested.current() ?? live);
+    if (sectionsField(live.schema)) {
+      document.querySelector('.studio').classList.add('compose');
+      $('layers').hidden = false;
+      $('divider-layers').hidden = false;
+      $('divider-rail').hidden = false;
+      startResize(document.querySelector('.studio'), { layers: $('divider-layers'), rail: $('divider-rail') });
+      $('rail-head').hidden = false;
+      compose = startCompose({
+        layers: $('layers'),
+        form: $('live-form'),
+        title: $('rail-title'),
+        remove: $('rail-delete'),
+        live,
+        onSelect: () => nested.closeAll(), // another selection: back to the page's form
+        // a component dragged from the palette: the page shows where it can drop
+        dragPage: (variant) => {
+          const frame = $('preview-frame');
+          if (!frame.src) return;
+          frame.contentWindow?.postMessage({
+            type: 'structured-content-drag', path: doc.path, pointer: sectionsField(live.schema).pointer, variant,
+          }, new URL(frame.src).origin);
+        },
+        focusPage: ({ pointer, index }) => {
+          const frame = $('preview-frame');
+          if (!frame.src) return;
+          frame.contentWindow?.postMessage({
+            type: 'structured-content-focus', path: doc.path, pointer, index,
+          }, new URL(frame.src).origin);
+        },
+      });
+      compose.select(null);
+    }
     Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
     governanceTab(sdk, doc, live.schema, decorate);
     return live.schemaName;
@@ -405,7 +555,7 @@ async function liveForm(sdk, doc, config) {
   document.body.classList.remove('loading');
   if (pageMode) return;
   const config = await loadSiteConfig(doc, token);
-  const form = FORM_SOURCES[formSourceKey(config)];
+  const form = FORM_SOURCES[formSourceKey(config) ?? (await composes(doc, token) ? 'live' : DEFAULT_FORM)];
   const schema = form.live
     ? await liveForm(sdk, doc, config)
     : (embedForm(sdk, form, `/${doc.org}/${doc.site}${doc.path}`), await detectSchema(doc, token));
