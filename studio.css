@@ -708,7 +708,8 @@ select {
   background: var(--panel);
 }
 
-.pm {
+/* page-mode controls: hidden in record mode (specific enough to beat .icon's display) */
+body:not(.page-mode) .pm {
   display: none;
 }
 
