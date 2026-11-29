@@ -20,6 +20,18 @@ SC Model Editor adds, in his structure and with tests:
 | Asset metadata schema | **Governance model** on the model root | `x-governance` |
 | Data type names | Single line text, Multi line text, Enumeration, Composite, Multiple field… | (labels only) |
 
+**From David Nuescheler's editor** (aemsites/sc-editor), the parts it does better:
+
+| David's | SC Model Editor | Stored as |
+|---|---|---|
+| `oneOf` with `const` discriminators in his engine | element **Multiple field, several models**: pick components; **Add type fields** gives each one its fixed type | `items: { oneOf: [{ $ref }…] }`, each component with a `const` field |
+| Image object with preview and editing dialog | element **Image** (src, alt, width, height) | object, `x-semantic-type: image` |
+| HTML rich text in his form | rich text **Stored as**: rich-text (SDK) or long-text + HTML (his) | `x-content-type: html` |
+| His engine | saves check with the SC SDK first; for `oneOf`, which the SDK doesn't support yet, his engine decides | `core/model/hybrid-validate.js`, `tools/deps/sc-engine/` |
+
+SC Studio runs models with `oneOf` on his engine too (`live.js`): a "pick the model, then Add"
+control, entries named by their model.
+
 The SC SDK ignores `x-` keywords, so annotated models stay valid for every SC tool. SC Studio
 uses them (record and tag pickers, uniqueness warnings, a Governance tab), and so does the
 GraphQL prototype (AEMXSC sc-hls-prototype). The proposal: `sc-hls-prototype/docs/annotations.md`.

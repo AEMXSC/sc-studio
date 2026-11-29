@@ -456,6 +456,8 @@ describe('SC SDK conformance', () => {
       asset: { assetTypes: ['image'] },
       reference: { refSchemas: ['drug'] },
       tags: { taxonomyPath: '/taxonomy', taxonomyCategory: 'specialty' },
+      image: {},
+      mixedList: {},
       group: {},
       list: { minItems: 1, maxItems: 4 },
     };
@@ -473,13 +475,16 @@ describe('SC SDK conformance', () => {
       asset: { kind: 'string' },
       reference: { kind: 'string' },
       tags: { kind: 'array' },
+      image: { kind: 'object' },
+      mixedList: { kind: 'array' },
       group: { kind: 'object' },
       list: { kind: 'array' },
     };
     const elements = Object.keys(ELEMENTS);
     expect(elements).to.have.members(Object.keys(SETTINGS));
     let conformant = 0;
-    elements.forEach((from) => elements.forEach((to) => {
+    // a list with several models is David's engine's (oneOf), not the SDK's: annotations.test.js
+    elements.filter((from) => from !== 'mixedList').forEach((from) => elements.forEach((to) => {
       const label = `${from} → ${to}`;
       const e = editor();
       const id = e.add(e.root, from, {
@@ -492,7 +497,12 @@ describe('SC SDK conformance', () => {
       e.run(changeElement, { nodeId: id, element: to });
       const codes = errorsOf(e.model).map((i) => i.code);
       // A Group needs a field and a List an entry type: the editor asks for them before Save.
-      const expected = { group: from === 'list' ? [] : ['empty-group'], list: ['group', 'list', 'tags'].includes(from) ? [] : ['R6-missing-items'] };
+      // a list with several models needs its components chosen in its settings first
+      const expected = {
+        group: ['list', 'image'].includes(from) ? [] : ['empty-group'],
+        list: ['group', 'list', 'tags', 'image'].includes(from) ? [] : ['R6-missing-items'],
+        mixedList: ['mixed-choices'],
+      };
       expect(codes, label).to.deep.equal(from === to ? [] : expected[to] ?? []);
       if (codes.length) return;
       const schema = expectConformant(e.model, label);

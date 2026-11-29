@@ -84,14 +84,18 @@ export function siblingKeys(parent, excludeId) {
   return (parent.children ?? []).filter((c) => c.id !== excludeId).map((c) => c.key);
 }
 
+/** Where a component is used: as a field, or as a choice of a list with several models. */
 export function refUsages(model, defId) {
-  return [...walk(model)].filter(({ node }) => node.kind === 'ref' && node.refDefId === defId);
+  return [...walk(model)].filter(({ node }) => (node.kind === 'ref' && node.refDefId === defId)
+    || (node.variant === 'mixed' && node.choices?.includes(defId)));
 }
 
 function refsIn(node) {
   return new Set([...walkNode(node, { path: [], pointer: '' })]
-    .filter(({ node: n }) => n.kind === 'ref')
-    .map(({ node: n }) => n.refDefId));
+    .flatMap(({ node: n }) => {
+      if (n.kind === 'ref') return [n.refDefId];
+      return n.variant === 'mixed' ? n.choices ?? [] : [];
+    }));
 }
 
 /** Ids of all components reachable from `node` through references. */

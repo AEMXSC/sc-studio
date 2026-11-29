@@ -18,7 +18,7 @@
 // linter's job, so issues have a single source.
 
 import {
-  ANNOTATION_VARIANTS, ARRAY_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS, createId,
+  ANNOTATION_VARIANTS, ARRAY_VARIANTS, FORMAT_VARIANTS, OBJECT_VARIANTS, SEMANTIC_VARIANTS, createId,
 } from './elements.js';
 
 const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'];
@@ -54,6 +54,8 @@ function inferType(json) {
 function stringVariant(json) {
   if ('enum' in json) return 'choice';
   if (FORMAT_VARIANTS.includes(json.format)) return json.format;
+  // David's form editor writes rich text as long-text + x-content-type: html
+  if (json['x-semantic-type'] === 'long-text' && json['x-content-type'] === 'html') return 'rich-text';
   if (SEMANTIC_VARIANTS.includes(json['x-semantic-type'])) return json['x-semantic-type'];
   if (ANNOTATION_VARIANTS.includes(json['x-semantic-type'])) return json['x-semantic-type'];
   return 'text';
@@ -76,6 +78,8 @@ function annotationKeywords(json, kind, variant) {
     if (json['x-taxonomy'] === undefined || isPlainObject(json['x-taxonomy'])) keys.push('x-taxonomy');
   }
   if (kind === 'object' && typeof json['x-governance'] === 'string') keys.push('x-governance');
+  if (kind === 'object' && OBJECT_VARIANTS.includes(json['x-semantic-type'])) keys.push('x-semantic-type');
+  if (variant === 'rich-text' && json['x-content-type'] === 'html') keys.push('x-content-type');
   return keys;
 }
 
@@ -152,6 +156,9 @@ function parseNode(json, ctx) {
   if (missingType) node.missingType = true;
   let variant = kind === 'string' ? stringVariant(json) : undefined;
   if (kind === 'array' && ARRAY_VARIANTS.includes(json['x-semantic-type'])) variant = json['x-semantic-type'];
+  if (kind === 'object' && OBJECT_VARIANTS.includes(json['x-semantic-type'])) variant = json['x-semantic-type'];
+  const mixed = kind === 'array' ? mixedChoices(json.items, ctx) : null;
+  if (mixed) variant = 'mixed';
   if (variant) node.variant = variant;
 
   assign(node, json, ['title', 'description', 'default', 'readOnly']);
@@ -162,7 +169,11 @@ function parseNode(json, ctx) {
   if (kind === 'number' || kind === 'integer') assign(node, json, ['minimum', 'maximum']);
   if (kind === 'array') {
     assign(node, json, ['minItems', 'maxItems']);
-    node.item = 'items' in json ? parseNode(json.items, ctx) : null;
+    if (mixed) {
+      node.item = null;
+      node.choices = mixed.choices;
+      if (mixed.title) node.itemTitle = mixed.title;
+    } else node.item = 'items' in json ? parseNode(json.items, ctx) : null;
   }
 
   const annotations = annotationKeywords(json, kind, variant);
@@ -175,6 +186,7 @@ function parseNode(json, ctx) {
     node.taxonomyCategory = json['x-taxonomy']?.category;
   }
   if (annotations.includes('x-governance')) node.governance = json['x-governance'];
+  if (annotations.includes('x-content-type')) node.htmlHint = true;
 
   const modelled = [...modelledKeywords(kind, variant), ...annotations];
   if (kind === 'object') {
@@ -197,6 +209,22 @@ function parseNode(json, ctx) {
   const extras = collectExtras(json, modelled);
   if (extras) node.extras = extras;
   return node;
+}
+
+/**
+ * A list whose entries are one of several components: `items: { title, oneOf: [{ $ref }…] }`,
+ * the shape David Nuescheler's engine renders (each component tells itself apart by a const).
+ * Anything else with oneOf stays unsupported.
+ */
+function mixedChoices(items, ctx) {
+  if (!isPlainObject(items) || !Array.isArray(items.oneOf) || !items.oneOf.length) return null;
+  if (Object.keys(items).some((k) => !['oneOf', 'title', 'description'].includes(k))) return null;
+  const ids = items.oneOf.map((v) => {
+    if (!isPlainObject(v) || Object.keys(v).length !== 1 || typeof v.$ref !== 'string' || !v.$ref.startsWith(DEFS_PREFIX)) return null;
+    return ctx.defIds.get(decodePointerToken(v.$ref.slice(DEFS_PREFIX.length))) ?? null;
+  });
+  if (ids.some((id) => !id)) return null;
+  return { choices: ids, title: typeof items.title === 'string' ? items.title : undefined };
 }
 
 /** `name` is the schema's file name. */

@@ -95,3 +95,109 @@ describe('Content Fragment annotations (SC Model Editor)', () => {
     expect(specProblems(serializeSchema(model))).to.deep.equal([]);
   });
 });
+
+/* ---- David Nuescheler's schema features (SC Model Editor) ---- */
+import { validateSchema as sdkValidate } from '@adobe/da-sc-sdk';
+import { validateSchema as davidValidate, createEngine as davidEngine } from '../../../../../../tools/deps/sc-engine/index.js';
+import { hybridValidator } from '../../../../../../tools/apps/model-editor/core/model/hybrid-validate.js';
+import { lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
+
+const PAGE = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  title: 'Page',
+  properties: {
+    hero: {
+      type: 'object',
+      title: 'Hero image',
+      'x-semantic-type': 'image',
+      required: ['src'],
+      properties: {
+        src: { type: 'string', title: 'Image URL' },
+        alt: { type: 'string', title: 'Alt text' },
+      },
+    },
+    intro: {
+      type: 'string', title: 'Intro', 'x-semantic-type': 'long-text', 'x-content-type': 'html',
+    },
+    sections: {
+      type: 'array',
+      title: 'Sections',
+      items: { title: 'Section', oneOf: [{ $ref: '#/$defs/stat' }, { $ref: '#/$defs/quote' }] },
+    },
+  },
+  $defs: {
+    stat: {
+      type: 'object',
+      title: 'Stat',
+      properties: { type: { type: 'string', title: 'Type', const: 'stat' }, value: { type: 'string', title: 'Value' } },
+    },
+    quote: {
+      type: 'object',
+      title: 'Quote',
+      properties: { type: { type: 'string', title: 'Type', const: 'quote' }, quote: { type: 'string', title: 'Quote' } },
+    },
+  },
+};
+
+describe("David's schema features (SC Model Editor)", () => {
+  it('round-trips his image, his HTML rich text and a list with several models', () => {
+    const { model } = parseSchema(PAGE, { name: 'page' });
+    expect(serializeSchema(model)).to.deep.equal(PAGE);
+    expect(child(model, 'hero')).to.include({ kind: 'object', variant: 'image' });
+    expect(child(model, 'intro')).to.include({ variant: 'rich-text', htmlHint: true });
+    const sections = child(model, 'sections');
+    expect(sections).to.include({ variant: 'mixed', item: null, itemTitle: 'Section' });
+    expect(sections.choices.map((id) => model.defs.find((d) => d.id === id).name)).to.deep.equal(['stat', 'quote']);
+    expect(lint(model).filter((i) => i.severity === 'error')).to.deep.equal([]);
+  });
+
+  it('the SDK rejects the list, David\'s engine accepts it, so the editor saves it', () => {
+    expect(sdkValidate({ schema: PAGE }).valid).to.equal(false);
+    expect(davidValidate({ schema: PAGE }).valid).to.equal(true);
+    expect(hybridValidator(sdkValidate, davidValidate)({ schema: PAGE }).valid).to.equal(true);
+    const broken = { ...PAGE, properties: { ...PAGE.properties, bad: { type: 'null', title: 'B' } } };
+    expect(hybridValidator(sdkValidate, davidValidate)({ schema: broken }).valid, 'other SDK issues still block').to.equal(false);
+  });
+
+  it('a list with several models needs two components that tell themselves apart', () => {
+    const { model } = parseSchema({
+      ...PAGE,
+      $defs: { ...PAGE.$defs, quote: { ...PAGE.$defs.quote, properties: { quote: { type: 'string', title: 'Quote' } } } },
+    }, { name: 'page' });
+    expect(lint(model).map((i) => i.code)).to.include('mixed-discriminator');
+    const one = updateNode(model, { nodeId: child(model, 'sections').id, patch: { choices: [model.defs[0].id] } }).model;
+    expect(lint(one).map((i) => i.code)).to.include('mixed-choices');
+  });
+
+  it("records of it work in David's engine: pick a model per entry", () => {
+    const engine = davidEngine({ schema: PAGE, document: { metadata: { schemaName: 'page' }, data: { sections: [] } } });
+    engine.addItem('/data/sections', 1);
+    engine.setField('/data/sections/0/quote', 'Fewer side effects.');
+    expect(engine.getState().document.data.sections).to.deep.equal([{ type: 'quote', quote: 'Fewer side effects.' }]);
+    expect(engine.getState().model.root.children[2].itemVariants).to.deep.equal(['Stat', 'Quote']);
+  });
+
+  it('a component used by a list counts as used', async () => {
+    const { refUsages } = await import('../../../../../../tools/apps/model-editor/core/model/query.js');
+    const { model } = parseSchema(PAGE, { name: 'page' });
+    expect(refUsages(model, model.defs[0].id).length).to.equal(1);
+  });
+});
+
+describe('Add type fields (SC Model Editor)', () => {
+  it('gives each chosen component a read-only type const, and David accepts the result', async () => {
+    const { addDiscriminators } = await import('../../../../../../tools/apps/model-editor/core/model/commands.js');
+    const strip = (def) => ({ ...def, properties: Object.fromEntries(Object.entries(def.properties).filter(([k]) => k !== 'type')) });
+    const bare = { ...PAGE, $defs: { stat: strip(PAGE.$defs.stat), quote: strip(PAGE.$defs.quote) } };
+    let { model } = parseSchema(bare, { name: 'page' });
+    expect(lint(model).map((i) => i.code)).to.include('mixed-discriminator');
+    ({ model } = addDiscriminators(model, { nodeId: child(model, 'sections').id }));
+    const out = serializeSchema(model);
+    expect(out.$defs.stat.properties.type).to.deep.equal({
+      type: 'string', title: 'Type', default: 'stat', readOnly: true, const: 'stat',
+    });
+    expect(lint(model).map((i) => i.code)).to.not.include('mixed-discriminator');
+    expect(davidValidate({ schema: out }).valid).to.equal(true);
+  });
+});

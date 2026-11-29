@@ -20,7 +20,7 @@
 import { ELEMENTS, PRIMITIVE_KINDS, elementOf } from './elements.js';
 import { KEY_PATTERN, RESERVED_KEYS, DEF_NAME_PATTERN } from './keys.js';
 import {
-  walk, cyclicDefs, refUsages, siblingKeys,
+  walk, cyclicDefs, getDef, refUsages, siblingKeys,
 } from './query.js';
 
 const SEVERITY_ORDER = Object.freeze({ error: 0, warning: 1, info: 2 });
@@ -208,7 +208,7 @@ function lintString(node, report) {
   }
 }
 
-function lintNode(entry, report) {
+function lintNode(entry, report, model) {
   const { node, parent } = entry;
 
   if (node.kind === 'unsupported') {
@@ -246,6 +246,9 @@ function lintNode(entry, report) {
     if (problem) report('default-invalid', 'error', `Default: ${problem}`, { field: 'default' });
   }
 
+  if (node.kind === 'object' && node.variant === 'image' && !node.children?.some((c) => c.key === 'src')) {
+    report('image-src', 'error', 'An Image needs a src field: the image URL.', {});
+  }
   if (node.kind === 'object') {
     if (!node.children?.length) {
       const message = entry.path.length || entry.def
@@ -257,7 +260,9 @@ function lintNode(entry, report) {
       report('required-unknown', 'warning', `Required lists unknown fields: ${node.requiredUnknown.join(', ')}. They will be dropped on save.`, {});
     }
   }
-  if (node.kind === 'array' && !node.item) {
+  if (node.kind === 'array' && node.variant === 'mixed') {
+    lintMixed(model, node, report);
+  } else if (node.kind === 'array' && !node.item) {
     report('R6-missing-items', 'error', 'Choose what each list entry is.', { field: 'item' });
   }
 
@@ -281,7 +286,7 @@ export function lint(model) {
         code, severity, message, nodeId: entry.node.id, schemaPath: entry.pointer, field,
       });
     };
-    lintNode(entry, report);
+    lintNode(entry, report, model);
   });
 
   model.defs.forEach((def) => {
@@ -345,4 +350,27 @@ export function issuesByNode(issues) {
     map.get(issue.nodeId).push(issue);
   });
   return map;
+}
+
+/** The const that tells a component apart in a list with several models (David's engine). */
+export function discriminatorOf(defNode) {
+  const field = defNode?.children?.find((c) => c.kind === 'string' && typeof c.extras?.const === 'string');
+  return field ? { key: field.key, value: field.extras.const } : null;
+}
+
+/**
+ * A list with several models: at least two components, each an object that names itself with a
+ * const field (e.g. type: "stat"), all different, so an entry's model can be told from its data.
+ */
+function lintMixed(model, node, report) {
+  const defs = (node.choices ?? []).map((id) => getDef(model, id));
+  if (defs.length < 2) report('mixed-choices', 'error', 'Choose at least two components for the entries.', { field: 'choices' });
+  if (defs.some((d) => !d)) report('mixed-missing', 'error', 'A chosen component no longer exists.', { field: 'choices' });
+  const keys = defs.filter(Boolean).map((d) => (d.node.kind === 'object' ? discriminatorOf(d.node) : null));
+  const missing = defs.filter((d, i) => d && !keys[i]).map((d) => d.name);
+  if (missing.length) {
+    report('mixed-discriminator', 'error', `Give ${missing.join(', ')} a fixed type field, so each entry's model can be told apart.`, { field: 'choices' });
+  } else if (new Set(keys.filter(Boolean).map((k) => `${k.key}=${k.value}`)).size !== keys.filter(Boolean).length) {
+    report('mixed-discriminator', 'error', 'Each component needs a different type value.', { field: 'choices' });
+  }
 }

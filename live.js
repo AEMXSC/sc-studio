@@ -13,7 +13,7 @@
  *   only for a valid record.
  */
 // eslint-disable-next-line import/no-unresolved
-import { createEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
 import { addPickers, fragmentFields } from './picker.js';
 import { annotateForm, annotatedFields } from './annotations.js';
@@ -147,6 +147,11 @@ export async function startLiveForm({
     onHistory();
   };
 
+  // A model with oneOf (a list with several models) runs on David Nuescheler's engine, a fork
+  // of the SDK's with the same API that supports it; every other model keeps the SDK's.
+  const createEngine = JSON.stringify(schema).includes('"oneOf"')
+    ? (await import('./tools/deps/sc-engine/index.js')).createEngine
+    : sdkEngine;
   engine = createEngine({
     schema,
     document: json,

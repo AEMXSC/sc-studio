@@ -49,6 +49,11 @@ export function kindLabel(model, node) {
   }
   if (node.kind === 'unsupported') return `Unsupported: ${node.reason ?? 'keyword'}`;
   const element = elementFor(node);
+  if (node.variant === 'mixed') {
+    const names = (node.choices ?? []).map((id) => getDef(model, id)?.name).filter(Boolean);
+    return names.length ? `Multiple field of ${names.join(', ')}` : 'Multiple field, several models';
+  }
+  if (node.variant === 'image') return 'Image';
   if (node.variant === 'tags') return node.taxonomyCategory ? `Tags: ${node.taxonomyCategory}` : 'Tags';
   if (node.variant === 'reference') {
     return node.refSchemas?.length ? `Fragment Reference: ${node.refSchemas.join(', ')}` : 'Fragment Reference';

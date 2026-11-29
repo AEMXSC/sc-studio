@@ -77,10 +77,10 @@ const PROPOSED = {
   number: ['x-translatable', 'x-unique'],
   integer: ['x-translatable', 'x-unique'],
   boolean: [],
-  object: ['x-governance'],
+  object: ['x-governance', 'x-semantic-type'],
   array: ['x-semantic-type', 'x-taxonomy'],
 };
-const PROPOSED_SEMANTIC = { string: ['asset', 'reference'], array: ['tags'] };
+const PROPOSED_SEMANTIC = { string: ['asset', 'reference'], array: ['tags'], object: ['image'] };
 const KEY = /^[A-Za-z][A-Za-z0-9-]*$/;
 const RESERVED = ['metadata', 'section-metadata'];
 const DEFS = '#/$defs/';
@@ -110,6 +110,7 @@ function checkAnnotations(node, at, type, problems) {
     if (node['x-semantic-type'] !== 'tags') problems.push(`${at}: x-taxonomy without x-semantic-type tags`);
   }
   if ('x-governance' in node && typeof node['x-governance'] !== 'string') problems.push(`${at}: x-governance must be a schema name`);
+  if (type === 'object' && 'x-semantic-type' in node && !PROPOSED_SEMANTIC.object.includes(node['x-semantic-type'])) problems.push(`${at}: x-semantic-type "${node['x-semantic-type']}"`);
 }
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);

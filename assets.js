@@ -175,7 +175,10 @@ export function imageCards(form, {
     const set = (pick) => {
       input.value = pick.href;
       setField(input.dataset.pointer, pick.href);
-      const alt = form.querySelector(`[data-pointer="${CSS.escape(`${input.dataset.pointer}Alt`)}"]`);
+      // the alt text beside it: imageAlt for image, or alt inside David's Image object (src, alt)
+      const siblingAlt = input.dataset.pointer.endsWith('/src') ? `${input.dataset.pointer.slice(0, -4)}/alt` : null;
+      const alt = form.querySelector(`[data-pointer="${CSS.escape(`${input.dataset.pointer}Alt`)}"]`)
+        ?? (siblingAlt && form.querySelector(`[data-pointer="${CSS.escape(siblingAlt)}"]`));
       if (alt && !alt.value && pick.alt) {
         alt.value = pick.alt;
         setField(alt.dataset.pointer, pick.alt);

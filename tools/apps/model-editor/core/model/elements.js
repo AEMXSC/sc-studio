@@ -34,7 +34,9 @@ export const SEMANTIC_VARIANTS = Object.freeze(['long-text', 'rich-text']);
  */
 export const ANNOTATION_VARIANTS = Object.freeze(['asset', 'reference']);
 /** Array variants: a list of tag ids from the site taxonomy. */
-export const ARRAY_VARIANTS = Object.freeze(['tags']);
+export const ARRAY_VARIANTS = Object.freeze(['tags', 'mixed']);
+/** Object variants: David Nuescheler's image (an object with src, alt, width, height). */
+export const OBJECT_VARIANTS = Object.freeze(['image']);
 export const PRIMITIVE_KINDS = Object.freeze(['string', 'number', 'integer', 'boolean']);
 
 // named as in AEM's Content Fragment Model editor
@@ -79,7 +81,7 @@ export const ELEMENTS = freezeAll({
     class: 'string',
     palette: 'basic',
     description: 'Multi line text with headings, lists and links.',
-    sections: ['general', 'length', 'pattern', 'default', 'flags'],
+    sections: ['general', 'length', 'pattern', 'default', 'flags', 'richFormat'],
   },
   choice: {
     label: 'Enumeration',
@@ -178,6 +180,16 @@ export const ELEMENTS = freezeAll({
     description: 'Tags from the site taxonomy, stored as their ids.',
     sections: ['general', 'taxonomy'],
   },
+  image: {
+    label: 'Image',
+    icon: 'image',
+    kind: 'object',
+    variant: 'image',
+    class: 'image',
+    palette: 'references',
+    description: 'An image with its alt text and size, previewed and edited in a dialog (David\'s image type).',
+    sections: ['general', 'fields'],
+  },
   group: {
     label: 'Composite',
     icon: 'group',
@@ -186,6 +198,16 @@ export const ELEMENTS = freezeAll({
     palette: 'structure',
     description: 'A set of named fields, edited together (Render as Composite Field).',
     sections: ['general', 'fields'],
+  },
+  mixedList: {
+    label: 'Multiple field, several models',
+    icon: 'component',
+    kind: 'array',
+    variant: 'mixed',
+    class: 'mixed',
+    palette: 'structure',
+    description: 'Entries of several components; the author picks one per entry (Composite with several models).',
+    sections: ['general', 'mixed'],
   },
   list: {
     label: 'Multiple field',
@@ -205,6 +227,9 @@ export function elementOf(node) {
   if (!node) return null;
   if (node.kind === 'string') {
     return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? 'text';
+  }
+  if (node.kind === 'object' && OBJECT_VARIANTS.includes(node.variant)) {
+    return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? null;
   }
   if (node.kind === 'array' && ARRAY_VARIANTS.includes(node.variant)) {
     return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? null;
@@ -228,6 +253,18 @@ export function createNode(elementId, { siblingKeys = null, title } = {}) {
   if (el.kind === 'array') node.item = null;
   if (el.variant === 'tags') node.item = { id: createId(), kind: 'string', title: 'Tag' };
   if (el.variant === 'reference') node.refSchemas = [];
+  if (el.variant === 'mixed') node.choices = [];
+  if (el.variant === 'image') {
+    const part = (kind, key, title, extra = {}) => ({
+      id: createId(), kind, key, title, keyLocked: false, keyManual: true, ...extra,
+    });
+    node.children = [
+      part('string', 'src', 'Image URL', { required: true }),
+      part('string', 'alt', 'Alt text', { translatable: true }),
+      part('integer', 'width', 'Width', { minimum: 0 }),
+      part('integer', 'height', 'Height', { minimum: 0 }),
+    ];
+  }
   if (Array.isArray(siblingKeys)) node.key = deriveKey(node.title, siblingKeys);
   return node;
 }

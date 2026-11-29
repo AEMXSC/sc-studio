@@ -74,6 +74,8 @@ function replaceNode(model, id, fn) {
 /** A Tags field's entry is always text: it holds tag ids (SC Model Editor). */
 const TAGS_ITEM = 'Tags hold tag ids, so their entry is always text.';
 const isTags = (node) => node?.kind === 'array' && node.variant === 'tags';
+const isMixed = (node) => node?.kind === 'array' && node.variant === 'mixed';
+const MIXED_ITEM = 'Choose the components of a list with several models in its settings.';
 
 function requireEntry(model, id) {
   const entry = findNode(model, id);
@@ -101,6 +103,7 @@ function fitToParent(node, parent) {
 function insertInto(model, parentId, index, node, { replace = false } = {}) {
   const parent = requireEntry(model, parentId).node;
   if (isTags(parent)) throw new CommandError(TAGS_ITEM);
+  if (isMixed(parent)) throw new CommandError(MIXED_ITEM);
   if (parent.kind !== 'object' && parent.kind !== 'array') {
     throw new CommandError('Only Groups and Lists can contain fields');
   }
@@ -218,6 +221,7 @@ const ELEMENT_FIELDS = [
   'variant', 'enum', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum',
   'children', 'item', 'minItems', 'maxItems', 'default', 'refDefId', 'raw', 'reason', 'missingType',
   'requiredUnknown', 'assetTypes', 'refSchemas', 'taxonomyPath', 'taxonomyCategory',
+  'htmlHint', 'choices', 'itemTitle',
 ];
 
 /** Switches the element in place; settings that no longer apply are listed in `dropped`. */
@@ -261,7 +265,12 @@ export function changeElement(model, { nodeId, element }) {
   }
   if (el.variant === 'reference') next.refSchemas = node.variant === 'reference' ? node.refSchemas : fresh.refSchemas;
   if (el.variant === 'asset' && node.variant === 'asset') next.assetTypes = node.assetTypes;
-  if (el.variant === 'tags') {
+  if (el.variant === 'image' && node.variant !== 'image') next.children = fresh.children;
+  if (el.variant === 'mixed') {
+    next.item = null;
+    next.choices = node.variant === 'mixed' ? node.choices : [];
+    if (node.variant === 'mixed' && node.itemTitle) next.itemTitle = node.itemTitle;
+  } else if (el.variant === 'tags') {
     next.item = fresh.item; // tags hold tag ids: the item is always text
     if (node.variant === 'tags') {
       next.taxonomyPath = node.taxonomyPath;
@@ -428,4 +437,26 @@ export function lockKeys(model, saved = model) {
     return node === def.node ? def : { ...def, node };
   });
   return { ...model, root, defs };
+}
+
+/**
+ * SC Model Editor: gives each component of a list with several models a read-only "type" field
+ * fixed to the component's name (a const), which David's engine uses to tell entries apart.
+ */
+export function addDiscriminators(model, { nodeId }) {
+  const { node } = requireEntry(model, nodeId);
+  if (node.variant !== 'mixed') throw new CommandError('Only a list with several models has components to tell apart');
+  let next = model;
+  (node.choices ?? []).forEach((defId) => {
+    const def = next.defs.find((d) => d.id === defId);
+    const known = def?.node.children?.some((ch) => ch.kind === 'string' && typeof ch.extras?.const === 'string');
+    if (!def || def.node.kind !== 'object' || known) return;
+    const taken = (def.node.children ?? []).map((ch) => ch.key);
+    const field = {
+      id: createId(), kind: 'string', title: 'Type', key: taken.includes('type') ? deriveKey('Model type', taken) : 'type',
+      keyManual: true, readOnly: true, default: def.name, extras: { const: def.name },
+    };
+    next = insertInto(next, def.node.id, 0, field).model;
+  });
+  return { model: next, label: 'Add type fields' };
 }

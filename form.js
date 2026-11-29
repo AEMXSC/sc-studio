@@ -175,9 +175,12 @@ function list(node, engine, rerender) {
   // after the form is redrawn, focus goes back where the author was working
   const change = (fn, focusAfter) => () => { fn(); rerender(focusAfter); };
   const items = node.items.map((item, index) => {
-    const title = item.kind === 'object'
-      ? (item.children.find((c) => c.kind === 'string' && !c.enumValues && c.value)?.value || `${node.itemLabel} ${index + 1}`)
-      : `${node.itemLabel} ${index + 1}`;
+    // an entry of a list with several models is named by its model (David's engine)
+    const model = item.variants && item.variantIndex >= 0 ? item.variants[item.variantIndex] : null;
+    const text = item.kind === 'object'
+      ? item.children.find((c) => c.kind === 'string' && !c.enumValues && !c.readonly && c.value)?.value
+      : null;
+    const title = [model, text || (model ? '' : `${node.itemLabel} ${index + 1}`)].filter(Boolean).join(': ');
     const tools = el('div', { class: 'item-tools' });
     const tool = (text, label, action, disabled, focusAfter) => {
       const button = el('button', {
@@ -197,18 +200,24 @@ function list(node, engine, rerender) {
   const full = node.maxItems !== undefined && count >= node.maxItems;
   const add = el('button', {
     type: 'button', class: 'item-add', disabled: full, 'data-add': node.pointer,
-  }, `Add ${node.itemLabel.toLowerCase()}`);
-  add.addEventListener('click', change(() => engine.addItem(node.pointer),
-    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea)`));
+  }, `Add ${(node.itemLabel ?? 'entry').toLowerCase()}`);
+  // a list with several models (David's engine): the author picks the entry's model first
+  const kinds = node.itemVariants?.length ? el('select', { class: 'item-kind', 'aria-label': `Model of the new ${(node.itemLabel ?? 'entry').toLowerCase()}` },
+    ...node.itemVariants.map((label, i) => el('option', { value: i }, label))) : null;
+  add.addEventListener('click', change(() => (kinds ? engine.addItem(node.pointer, Number(kinds.value)) : engine.addItem(node.pointer)),
+    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea, .rich)`));
   return el('fieldset', { class: 'group', disabled: node.readonly || null },
     el('legend', {}, node.label),
     help(node),
     el('ol', { class: 'items' }, ...items),
-    add,
+    kinds ? el('div', { class: 'item-adder' }, kinds, add) : add,
     errorSlot(node));
 }
 
 function render(node, engine, rerender) {
+  if (node.kind === 'union') {
+    return el('p', { class: 'field-error' }, `${node.label}: this value matches none of its models. Fix it in the source.`);
+  }
   if (node.kind === 'object') return group(node, engine, rerender);
   if (node.kind === 'array') return list(node, engine, rerender);
   if (node.kind === 'unsupported') return null;

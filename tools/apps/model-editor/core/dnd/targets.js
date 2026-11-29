@@ -91,6 +91,7 @@ export function canDrop(model, drag, target) {
   }
   if (Boolean(target.slot) !== (parent.kind === 'array')) return { ok: false };
   if (parent.kind === 'array' && parent.variant === 'tags') return { ok: false, reason: 'Tags hold tag ids, so their entry is always text.' };
+  if (parent.kind === 'array' && parent.variant === 'mixed') return { ok: false, reason: 'Choose its components in Properties.' };
 
   let verdict = { ok: true };
   if (drag.source === 'card') {

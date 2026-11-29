@@ -19,6 +19,7 @@ import { createChat } from './chat.js';
 import { createDaApi } from './da-api.js';
 import { createDaSource } from './da-source.js';
 import { createSchemaRepository } from './schemas.js';
+import { hybridValidator } from '../core/model/hybrid-validate.js';
 
 let scSdk;
 
@@ -27,7 +28,14 @@ let scSdk;
  * It ships with the app, bundled from the pinned `@adobe/da-sc-sdk` (`npm run build:da-sc-sdk`).
  */
 export function loadScSdk() {
-  scSdk ??= import('../../../deps/da-sc-sdk/dist/index.js').catch((error) => {
+  scSdk ??= Promise.all([
+    import('../../../deps/da-sc-sdk/dist/index.js'),
+    // David Nuescheler's engine: checks lists with several models, which the SDK doesn't support yet
+    import('../../../deps/sc-engine/index.js').catch(() => null),
+  ]).then(([sdk, david]) => ({
+    ...sdk,
+    validateSchema: hybridValidator(sdk.validateSchema, david?.validateSchema),
+  })).catch((error) => {
     scSdk = undefined;
     throw error;
   });

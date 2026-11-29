@@ -32,6 +32,11 @@ function serializeStringKeywords(out, node) {
   const { variant } = node;
   if (FORMAT_VARIANTS.includes(variant)) out.format = variant;
   if (SEMANTIC_VARIANTS.includes(variant)) out['x-semantic-type'] = variant;
+  if (variant === 'rich-text' && node.htmlHint) {
+    // David's form editor's rich text: long-text + x-content-type html
+    out['x-semantic-type'] = 'long-text';
+    out['x-content-type'] = 'html';
+  }
   if (ANNOTATION_VARIANTS.includes(variant)) out['x-semantic-type'] = variant;
   if (variant === 'asset' && node.assetTypes?.length) out['x-asset'] = { types: [...node.assetTypes] };
   if (variant === 'reference' && node.refSchemas) out['x-reference'] = { schemas: [...node.refSchemas] };
@@ -63,6 +68,7 @@ function serializeAnnotations(out, node) {
     if (Object.keys(taxonomy).length) out['x-taxonomy'] = taxonomy;
   }
   if (node.kind === 'object' && hasText(node.governance)) out['x-governance'] = node.governance;
+  if (node.kind === 'object' && node.variant === 'image') out['x-semantic-type'] = 'image';
 }
 
 /** `defName(id)` resolves component ids to names. */
@@ -105,7 +111,12 @@ export function serializeNode(node, defName) {
     if (required.length) out.required = required;
     out.properties = properties;
   }
-  if (node.kind === 'array' && node.item) out.items = serializeNode(node.item, defName);
+  if (node.kind === 'array' && node.variant === 'mixed') {
+    out.items = {
+      title: hasText(node.itemTitle) ? node.itemTitle : 'Entry',
+      oneOf: (node.choices ?? []).map((id) => ({ $ref: defRef(defName(id) ?? '') })),
+    };
+  } else if (node.kind === 'array' && node.item) out.items = serializeNode(node.item, defName);
 
   return appendExtras(out, node.extras);
 }
