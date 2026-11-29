@@ -9,6 +9,10 @@
 </head>
 <body class="loading">
   <main class="studio">
+    <!-- compose layout only (a page built from sections): the page's outline -->
+    <aside class="pane layers-pane" id="layers" aria-label="Layers" hidden></aside>
+    <div class="divider" id="divider-layers" hidden></div>
+    <div class="divider" id="divider-rail" hidden></div>
     <section class="pane form-pane" aria-label="Content form">
       <iframe id="form-frame" title="Structured content form" hidden></iframe>
       <div class="live" id="live" hidden>
@@ -19,7 +23,7 @@
         </div>
         <div class="live-head">
           <span id="live-status" class="status" role="status">Loading…</span>
-          <a class="ghost" id="edit-schema" target="_blank" rel="noopener" title="Edit this record's schema in a new tab" hidden>Edit schema</a>
+          <a class="ghost" id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in SC Model Editor, in a new tab" hidden>Edit model</a>
           <button type="button" class="ghost" id="live-preview" disabled>Preview</button>
           <button type="button" class="primary" id="live-publish" disabled>Publish</button>
         </div>
@@ -31,7 +35,33 @@
           </button>
           <div class="menu" id="record-menu" popover></div>
         </div>
+        <!-- shown when the record's schema names a governance schema ("x-governance") -->
+        <div class="rail-tabs" id="rail-tabs" role="tablist" aria-label="Record" hidden>
+          <button type="button" role="tab" id="tab-content" aria-selected="true" aria-controls="live-form">Content</button>
+          <button type="button" role="tab" id="tab-governance" aria-selected="false" aria-controls="governance">Governance</button>
+        </div>
+        <div class="rail-head" id="rail-head" hidden>
+          <h2 class="rail-title" id="rail-title"></h2>
+          <button type="button" class="ghost danger" id="rail-delete" hidden>Delete section</button>
+        </div>
         <form class="live-form" id="live-form" novalidate></form>
+        <div class="governance" id="governance" role="tabpanel" aria-labelledby="tab-governance" hidden>
+          <p class="governance-note">Kept beside the record, never delivered: not in its JSON, pages or index.</p>
+          <span id="governance-status" class="status" role="status"></span>
+          <form class="live-form" id="governance-form" novalidate></form>
+        </div>
+        <!-- a referenced record, opened from its picker: edited here, over the page's form -->
+        <div class="nested" id="nested" hidden>
+          <nav class="crumbs" id="crumbs" aria-label="Open records"></nav>
+          <div class="live-head">
+            <span id="nested-status" class="status" role="status"></span>
+            <button type="button" class="ghost" id="nested-newtab" title="Open this record in a new tab" aria-label="Open this record in a new tab">↗</button>
+            <button type="button" class="ghost" id="nested-preview" disabled>Preview</button>
+            <button type="button" class="primary" id="nested-publish" disabled>Publish</button>
+          </div>
+          <p class="shared-note">Shared record: other pages can use it too. Edits save to this record; once published, every page that uses it shows them.</p>
+          <form class="live-form" id="nested-form" novalidate></form>
+        </div>
       </div>
     </section>
     <section class="pane preview-pane" aria-label="Channel preview">

@@ -162,7 +162,8 @@ export function imageCards(form, {
 }) {
   form.querySelectorAll('input[data-pointer]').forEach((input) => {
     const key = input.dataset.pointer.split('/').pop();
-    if (!isImageField(key) || input.type === 'checkbox' || input.closest('.field')?.querySelector('.asset-card')) return;
+    // by name ("image", "photo"…), or marked an asset by the schema (annotations.js)
+    if (!(isImageField(key) || input.dataset.asset === 'true') || input.type === 'checkbox' || input.closest('.field')?.querySelector('.asset-card')) return;
     cardCount += 1;
     const card = Object.assign(document.createElement('div'), { className: 'asset-card' });
     const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
@@ -174,7 +175,10 @@ export function imageCards(form, {
     const set = (pick) => {
       input.value = pick.href;
       setField(input.dataset.pointer, pick.href);
-      const alt = form.querySelector(`[data-pointer="${CSS.escape(`${input.dataset.pointer}Alt`)}"]`);
+      // the alt text beside it: imageAlt for image, or alt inside David's Image object (src, alt)
+      const siblingAlt = input.dataset.pointer.endsWith('/src') ? `${input.dataset.pointer.slice(0, -4)}/alt` : null;
+      const alt = form.querySelector(`[data-pointer="${CSS.escape(`${input.dataset.pointer}Alt`)}"]`)
+        ?? (siblingAlt && form.querySelector(`[data-pointer="${CSS.escape(siblingAlt)}"]`));
       if (alt && !alt.value && pick.alt) {
         alt.value = pick.alt;
         setField(alt.dataset.pointer, pick.alt);

@@ -13,9 +13,10 @@
  *   only for a valid record.
  */
 // eslint-disable-next-line import/no-unresolved
-import { createEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
 import { addPickers, fragmentFields } from './picker.js';
+import { annotateForm, annotatedFields } from './annotations.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -25,8 +26,23 @@ const when = (date) => new Date(date).toLocaleString([], {
 });
 const time = (date) => (date ? new Date(date).getTime() : 0);
 
+/**
+ * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
+ * from an aem.page/aem.live host, main otherwise.
+ */
+export function studioRecordUrl(org, site, path, host = window.location.hostname) {
+  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
+  const ref = host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
+  return `https://da.live/app/aemxsc/sc-studio/studio${ref ? `?ref=${ref}` : ''}#/${org}/${site}${path}`;
+}
+
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
+  // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
+  // (Studio runs in DA's frame on another origin: it can't change the da.live page's own URL.)
+  openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
+  // governance records: saved to source only, never previewed or published
+  sourceOnly = false,
 }) {
   const { org, site, path } = doc;
   const setStatus = (text) => { els.status.textContent = text; };
@@ -63,6 +79,7 @@ export async function startLiveForm({
   }
 
   async function showPublishState() {
+    if (sourceOnly) return setStatus('Saved to DA source only: governance is never published');
     const [resp, edited] = await Promise.all([admin('status', 'GET'), lastEdited()]);
     if (!resp.ok) return setStatus(`Couldn't check the publish status (${resp.status}).`);
     const { preview, live } = await resp.json();
@@ -85,8 +102,8 @@ export async function startLiveForm({
     + Number((engine.getState().schemaIssues?.length ?? 0) > 0);
   const checkErrors = () => {
     const errors = errorCount();
-    els.preview.disabled = busy || errors > 0;
-    els.publish.disabled = busy || errors > 0;
+    els.preview.disabled = sourceOnly || busy || errors > 0;
+    els.publish.disabled = sourceOnly || busy || errors > 0;
     if (errors) setStatus(`Fix ${errors} ${errors === 1 ? 'field' : 'fields'} before you preview or publish.`);
     return errors;
   };
@@ -119,7 +136,7 @@ export async function startLiveForm({
     }
     lastOk = ok;
     if (!ok) setStatus("Couldn't save. Your changes are kept here; edit any field to try again.");
-    else if (!checkErrors()) setStatus('Saved, not previewed yet');
+    else if (!checkErrors()) setStatus(sourceOnly ? 'Saved to DA source only: governance is never published' : 'Saved, not previewed yet');
     return ok;
   };
   const save = {
@@ -141,6 +158,11 @@ export async function startLiveForm({
     onHistory();
   };
 
+  // A model with oneOf (a list with several models) runs on David Nuescheler's engine, a fork
+  // of the SDK's with the same API that supports it; every other model keeps the SDK's.
+  const createEngine = JSON.stringify(schema).includes('"oneOf"')
+    ? (await import('./tools/deps/sc-engine/index.js')).createEngine
+    : sdkEngine;
   engine = createEngine({
     schema,
     document: json,
@@ -214,9 +236,13 @@ export async function startLiveForm({
   els.publish.addEventListener('click', () => publish([['preview', 'Previewing'], ['live', 'Publishing']]), { signal });
 
   const pickers = addPickers(engine, fragmentFields(schema), doc, token);
+  const annotations = annotateForm(engine, annotatedFields(schema), {
+    doc, schemaName, openRecord, daFetch,
+  });
   const draw = () => renderForm(els.form, engine, {
     decorate: (form) => {
       pickers(form);
+      annotations(form); // before decorate: it marks asset fields for the image cards
       decorate?.(form, (pointer, value) => engine.setField(pointer, value));
     },
   });
@@ -250,8 +276,27 @@ export async function startLiveForm({
     canUndo: () => history.past.length > 0,
     canRedo: () => history.future.length > 0,
     schemaName,
+    schema,
     title: json.metadata?.title ?? '',
     draft: () => engine.getState().document.data,
+    /**
+     * A list changed from the page (drag and drop in the channel): move, add or remove an entry
+     * of a top-level list. Goes through the engine, so it's validated, saved and undoable.
+     */
+    listAction({
+      action, pointer, from, to, variant,
+    }) {
+      const items = () => engine.getState().document.data[pointer.split('/').pop()] ?? [];
+      const at = (n) => Number.isInteger(n) && n >= 0;
+      if (action === 'move' && at(from) && at(to) && from < items().length && to < items().length) engine.moveItem(pointer, from, to);
+      else if (action === 'remove' && at(from) && from < items().length) engine.removeItem(`${pointer}/${from}`);
+      else if (action === 'add' && at(to) && to <= items().length) {
+        engine.addItem(pointer, at(variant) ? variant : undefined); // the model, on David's engine
+        const last = items().length - 1;
+        if (to < last) engine.moveItem(pointer, last, to);
+      } else return;
+      draw();
+    },
     /** A value typed outside the form (page mode's inline editing); the SDK validates it. */
     setField: (pointer, value) => engine.setField(pointer, value),
     /** For page mode's Publish: wait for the last save, count errors, redraw the state line. */

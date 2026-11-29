@@ -38,6 +38,65 @@ function toUtc(value) {
   return value && !Number.isNaN(date.getTime()) ? `${date.toISOString().slice(0, 16)}:00Z` : value;
 }
 
+/**
+ * The stored rich text, made safe to edit in place. The SDK already keeps only its rich-text
+ * subset; this also drops active content in case a value got in another way.
+ */
+function safeHtml(html) {
+  const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+  doc.body.querySelectorAll('script, style, iframe, object, embed, img, svg, form, input, button').forEach((n) => n.remove());
+  doc.body.querySelectorAll('*').forEach((n) => [...n.attributes].forEach(({ name, value }) => {
+    const scripted = name === 'href' && /^\s*(javascript|data|vbscript):/i.test(value);
+    if (name.startsWith('on') || scripted || !['href', 'title'].includes(name)) n.removeAttribute(name);
+  }));
+  return doc.body.innerHTML;
+}
+
+/** Rich text (x-semantic-type "rich-text"): edited in place; the SDK canonicalizes what's stored. */
+function richText(node, engine, common) {
+  const editor = el('div', {
+    ...common,
+    class: 'rich',
+    role: 'textbox',
+    'aria-multiline': 'true',
+    'aria-label': node.label,
+    contenteditable: node.readonly ? 'false' : 'true',
+    'aria-readonly': node.readonly ? 'true' : null,
+  });
+  editor.innerHTML = safeHtml(node.value);
+  editor.addEventListener('input', () => engine.setField(node.pointer, editor.innerHTML));
+  // pasted text arrives as text: no styles or markup from other apps
+  editor.addEventListener('paste', (e) => {
+    e.preventDefault();
+    document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+  });
+  return editor;
+}
+
+function richTools(editor) {
+  const tool = (text, label, run) => {
+    const button = el('button', { type: 'button', 'aria-label': label, title: label }, text);
+    button.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
+    button.addEventListener('click', () => {
+      editor.focus();
+      run();
+      editor.dispatchEvent(new Event('input'));
+    });
+    return button;
+  };
+  /* eslint-disable no-alert */
+  return el('div', { class: 'rich-tools' },
+    tool('B', 'Bold', () => document.execCommand('bold')),
+    tool('I', 'Italic', () => document.execCommand('italic')),
+    tool('•', 'Bulleted list', () => document.execCommand('insertUnorderedList')),
+    tool('1.', 'Numbered list', () => document.execCommand('insertOrderedList')),
+    tool('🔗', 'Link', () => {
+      const href = window.prompt('Link address (https://…)');
+      if (href && /^(https?:|mailto:|\/)/i.test(href)) document.execCommand('createLink', false, href);
+    }));
+  /* eslint-enable no-alert */
+}
+
 function control(node, engine) {
   const id = idFor(node.pointer);
   const describedBy = [node.description && `${id}-help`, `${id}-error`].filter(Boolean).join(' ');
@@ -52,6 +111,8 @@ function control(node, engine) {
     input.addEventListener('change', () => engine.setField(node.pointer, input.checked));
     return input;
   }
+
+  if (node.semanticType === 'rich-text' && !node.enumValues && !node.format) return richText(node, engine, common);
 
   let input;
   if (node.enumValues) {
@@ -89,7 +150,8 @@ function field(node, engine) {
   if (node.kind === 'boolean') {
     return el('div', { class: 'field field-check' }, el('label', { for: input.id }, input, labelText), help(node), errorSlot(node));
   }
-  return el('div', { class: 'field' }, el('label', { for: input.id }, labelText), help(node), input, errorSlot(node));
+  const tools = input.classList.contains('rich') && !node.readonly ? richTools(input) : null;
+  return el('div', { class: 'field' }, el('label', { for: input.id }, labelText), help(node), tools, input, errorSlot(node));
 }
 
 const children = (node, engine, rerender) => node.children.map((child) => render(child, engine, rerender));
@@ -113,9 +175,12 @@ function list(node, engine, rerender) {
   // after the form is redrawn, focus goes back where the author was working
   const change = (fn, focusAfter) => () => { fn(); rerender(focusAfter); };
   const items = node.items.map((item, index) => {
-    const title = item.kind === 'object'
-      ? (item.children.find((c) => c.kind === 'string' && !c.enumValues && c.value)?.value || `${node.itemLabel} ${index + 1}`)
-      : `${node.itemLabel} ${index + 1}`;
+    // an entry of a list with several models is named by its model (David's engine)
+    const model = item.variants && item.variantIndex >= 0 ? item.variants[item.variantIndex] : null;
+    const text = item.kind === 'object'
+      ? item.children.find((c) => c.kind === 'string' && !c.enumValues && !c.readonly && c.value)?.value
+      : null;
+    const title = [model, text || (model ? '' : `${node.itemLabel} ${index + 1}`)].filter(Boolean).join(': ');
     const tools = el('div', { class: 'item-tools' });
     const tool = (text, label, action, disabled, focusAfter) => {
       const button = el('button', {
@@ -135,18 +200,24 @@ function list(node, engine, rerender) {
   const full = node.maxItems !== undefined && count >= node.maxItems;
   const add = el('button', {
     type: 'button', class: 'item-add', disabled: full, 'data-add': node.pointer,
-  }, `Add ${node.itemLabel.toLowerCase()}`);
-  add.addEventListener('click', change(() => engine.addItem(node.pointer),
-    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea)`));
+  }, `Add ${(node.itemLabel ?? 'entry').toLowerCase()}`);
+  // a list with several models (David's engine): the author picks the entry's model first
+  const kinds = node.itemVariants?.length ? el('select', { class: 'item-kind', 'aria-label': `Model of the new ${(node.itemLabel ?? 'entry').toLowerCase()}` },
+    ...node.itemVariants.map((label, i) => el('option', { value: i }, label))) : null;
+  add.addEventListener('click', change(() => (kinds ? engine.addItem(node.pointer, Number(kinds.value)) : engine.addItem(node.pointer)),
+    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea, .rich)`));
   return el('fieldset', { class: 'group', disabled: node.readonly || null },
     el('legend', {}, node.label),
     help(node),
     el('ol', { class: 'items' }, ...items),
-    add,
+    kinds ? el('div', { class: 'item-adder' }, kinds, add) : add,
     errorSlot(node));
 }
 
 function render(node, engine, rerender) {
+  if (node.kind === 'union') {
+    return el('p', { class: 'field-error' }, `${node.label}: this value matches none of its models. Fix it in the source.`);
+  }
   if (node.kind === 'object') return group(node, engine, rerender);
   if (node.kind === 'array') return list(node, engine, rerender);
   if (node.kind === 'unsupported') return null;
