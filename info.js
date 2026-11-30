@@ -44,7 +44,7 @@ export function versionSpan(list) {
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.rail the icon rail (holds the Info toggle)
+ * @param {HTMLElement} o.rail the icon rail: one button per view (data-view)
  * @param {HTMLElement} o.panel the panel
  * @param {{ org: string, site: string, path: string }} o.doc
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
@@ -53,11 +53,14 @@ export function versionSpan(list) {
  * @param {() => string} o.title the record's title
  * @param {((container: HTMLElement) => Promise<void>) | null} o.governance renders the
  *   governance form into the Metadata tab, or null when the model has none
+ * @param {Object<string, { title: string, render: (container: HTMLElement) => Promise<void> }>} o.views
+ *   the rail's other views (versions, references), drawn each time they open
  * @returns {{ refresh: () => void }}
  */
-export default function startInfo({ rail, panel, doc, daFetch, token, model, title, governance }) {
+export default function startInfo({
+  rail, panel, doc, daFetch, token, model, title, governance, views: extra = {},
+}) {
   const { org, site, path } = doc;
-  const toggle = rail.querySelector('[data-info]');
   const tabs = make('div', { className: 'info-tabs', role: 'tablist' });
   const basic = make('div', { className: 'info-body', role: 'tabpanel' });
   const meta = make('div', { className: 'info-body', role: 'tabpanel', hidden: true });
@@ -70,12 +73,12 @@ export default function startInfo({ rail, panel, doc, daFetch, token, model, tit
   const metaTab = tab('Metadata', meta);
   tabs.append(basicTab, metaTab);
   const close = make('button', { type: 'button', className: 'icon info-close', ariaLabel: 'Close', title: 'Close', textContent: '✕' });
-  panel.replaceChildren(
-    make('div', { className: 'info-head' }, make('h2', { textContent: 'Structured content' }), close),
-    tabs,
-    basic,
-    meta,
-  );
+  const heading = make('h2');
+  const views = {
+    info: { title: 'Structured content', el: make('div', { className: 'info-view' }, tabs, basic, meta) },
+    ...Object.fromEntries(Object.entries(extra).map(([name, v]) => [name, { ...v, el: make('div', { className: 'info-body info-view' }) }])),
+  };
+  panel.replaceChildren(make('div', { className: 'info-head' }, heading, close), ...Object.values(views).map((v) => v.el));
 
   let metaStarted = false;
   function select(button, body) {
@@ -92,14 +95,25 @@ export default function startInfo({ rail, panel, doc, daFetch, token, model, tit
   }
   select(basicTab, basic);
 
-  const open = (on) => {
-    panel.hidden = !on;
-    toggle.setAttribute('aria-pressed', String(on));
-    rail.parentElement.classList.toggle('info-open', on); // the preview narrows beside it
-    if (on) refresh();
-  };
-  toggle.addEventListener('click', () => open(panel.hidden));
-  close.addEventListener('click', () => open(false));
+  // one view at a time; its button again, or ✕, closes the panel
+  let current = null;
+  const buttons = [...rail.querySelectorAll('[data-view]')];
+  const draw = () => (current === 'info' ? refresh() : views[current]?.render(views[current].el));
+  function open(name) {
+    current = name && views[name] ? name : null;
+    panel.hidden = !current;
+    rail.parentElement.classList.toggle('info-open', Boolean(current)); // the preview narrows beside it
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === current)));
+    if (!current) return;
+    Object.entries(views).forEach(([n, v]) => { v.el.hidden = n !== current; });
+    heading.textContent = views[current].title;
+    draw();
+  }
+  buttons.forEach((b) => {
+    b.hidden = !views[b.dataset.view];
+    b.addEventListener('click', () => open(current === b.dataset.view ? null : b.dataset.view));
+  });
+  close.addEventListener('click', () => open(null));
   rail.hidden = false;
 
   const row = (label, ...value) => make('div', { className: 'info-row' }, make('dt', { textContent: label }), make('dd', {}, ...value));
@@ -135,5 +149,5 @@ export default function startInfo({ rail, panel, doc, daFetch, token, model, tit
     ));
   }
 
-  return { refresh: () => { if (!panel.hidden) refresh(); } };
+  return { refresh: () => { if (current) draw(); } };
 }

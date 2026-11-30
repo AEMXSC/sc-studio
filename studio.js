@@ -34,6 +34,8 @@ import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
 import startOutline from './outline.js';
 import startInfo from './info.js';
+import startVersions from './versions.js';
+import startReferences from './references.js';
 import { fromPolymorphic } from './polymorphic.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
@@ -193,6 +195,7 @@ let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
 let outline = null; // record mode's Fields rail (outline.js), not for a page built from sections
 let info = null; // record mode's Info panel (info.js)
+let versions = null; // its Versions view (versions.js): Publish saves a version
 
 function sendDraft() {
   const frame = $('preview-frame');
@@ -506,7 +509,9 @@ async function liveForm(sdk, doc, config) {
           console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
         }));
         watch(); // picks up the new version now, not on the next tick
-        info?.refresh();
+        // as the CF editor: publishing keeps a version to compare and restore
+        if (tiers.includes('live')) versions?.create('Published').finally(() => info?.refresh());
+        else info?.refresh();
       },
       onHistory: () => showHistory(),
     });
@@ -557,6 +562,11 @@ async function liveForm(sdk, doc, config) {
       document.querySelector('.studio').classList.add('record-view');
       outline = startOutline({ el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [] });
     }
+    const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
+    versions = startVersions({
+      doc, daFetch, draft: () => live.draft(), saved: () => live.saved(), labelFor: fieldTitle,
+    });
+    const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
       rail: $('info-rail'),
       panel: $('info-panel'),
@@ -566,6 +576,10 @@ async function liveForm(sdk, doc, config) {
       model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''),
       governance: governanceForm(sdk, doc, live.schema, decorate),
+      views: {
+        versions: { title: 'Versions', render: (el) => versions.render(el) },
+        references: { title: 'References', render: (el) => references.render(el) },
+      },
     });
     return live.schemaName;
   } catch (error) {
