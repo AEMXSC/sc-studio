@@ -53,11 +53,15 @@ let ctx;
 let channels = [];
 let tier = 'preview';
 
-/** DA gives the doc path in context; fall back to the URL hash. */
+/**
+ * The record: Studio's own hash when it names one (the record switcher reloads Studio on a new
+ * hash; DA's shell ignores hash changes), else DA's context, else whatever the hash has.
+ */
 function resolveDoc(context) {
   const fromHash = window.location.hash.replace(/^#/, '');
-  const full = context?.path && context.path.split('/').length > 3
-    ? context.path : fromHash || context?.path || '';
+  const own = fromHash.split('/').filter(Boolean).length >= 3 ? fromHash : '';
+  const full = own || (context?.path && context.path.split('/').length > 3
+    ? context.path : fromHash || context?.path || '');
   const [, org, site, ...rest] = full.replace(/\.html$/, '').split('/');
   return {
     org: org || context?.org, site: site || context?.repo, path: `/${rest.join('/')}`,

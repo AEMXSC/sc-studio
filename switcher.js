@@ -1,9 +1,9 @@
 /*
  * Record mode's header: back to the record's folder in DA, the record's title, and a menu of
  * the other records in that folder. A dropdown rather than a tree, as Contentstack's Visual
- * Builder switches pages: DA's browse is the tree. Each item is a link that loads da.live itself
- * (target _top), so the address bar names the record and can be shared; DA's shell doesn't take
- * a hash change from an app.
+ * Builder switches pages: DA's browse is the tree. Each item is a link to the record on da.live
+ * (target _top), so the address bar names it and can be shared. That link only changes da.live's
+ * hash, which DA's shell ignores, so a plain click also reloads Studio on the new record.
  */
 import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { studioRecordUrl } from './live.js';
@@ -82,6 +82,17 @@ export default function startSwitcher({ el, doc, daFetch }) {
         a.classList.add('on');
         a.setAttribute('aria-current', 'page');
       }
+      // the link updates da.live's address; Studio reloads itself on the record (a modified click
+      // opens a new tab as usual)
+      a.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || item.path === path) return;
+        const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
+        // a hash-only change doesn't reload this frame either: set it, then reload
+        setTimeout(() => {
+          window.history.replaceState(null, '', next);
+          window.location.reload();
+        }, 0);
+      });
       return a;
     });
     menu.replaceChildren(...(links.length ? links : [make('p', { className: 'switch-note', textContent: 'No other records here.' })]));
