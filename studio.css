@@ -1852,7 +1852,7 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
   grid-template-columns: minmax(0, 720px);
 }
 
-/* View on page: back to the record in context, at the header's end */
+/* Open in visual editor: back to the record in context, at the header's end */
 .switch-page {
   display: inline-flex;
   flex: none;

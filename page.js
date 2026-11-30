@@ -129,7 +129,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       return;
     }
     post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
-    // back from record mode (View on page): that record opens in the rail
+    // back from record mode (Open in visual editor): that record opens in the rail
     if (pendingRecord) {
       const path = pendingRecord;
       pendingRecord = '';

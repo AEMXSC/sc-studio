@@ -38,7 +38,7 @@ function studioRef(host) {
  * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
  * from an aem.page/aem.live host, main otherwise. It opens in the live form (form=live), the
  * form it's opened from, whatever form the site uses by default. `from` is the app page it
- * was opened from, for record mode's View on page.
+ * was opened from, for record mode's Open in visual editor.
  */
 export function studioRecordUrl(org, site, path, host = window.location.hostname, { from = '' } = {}) {
   const ref = studioRef(host);
@@ -46,7 +46,7 @@ export function studioRecordUrl(org, site, path, host = window.location.hostname
   return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}form=live${back}#/${org}/${site}${path}`;
 }
 
-/** An app page in Studio's page mode, with `record` open in the rail (View on page). */
+/** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
 export function studioPageUrl(app, record, host = window.location.hostname) {
   const ref = studioRef(host);
   return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;

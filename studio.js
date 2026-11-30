@@ -169,7 +169,7 @@ function render() {
   pageLink();
 }
 
-/** View on page: the app page this record was opened from, else the channel on screen. */
+/** Open in visual editor: the app page this record was opened from, else the channel on screen. */
 function pageLink() {
   if (!switcher || !ctx) return;
   const from = new URLSearchParams(window.location.search).get('from') ?? '';
