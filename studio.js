@@ -482,7 +482,7 @@ async function liveForm(sdk, doc, config) {
       },
       token: sdk.token,
       els: {
-        form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'),
+        form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
       },
       onDraft: () => {
         queueDraft();

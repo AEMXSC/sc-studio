@@ -1698,3 +1698,70 @@ body:not(.page-mode) .pm {
 .layer-error .layer-sub {
   color: var(--err);
 }
+
+/* Form | JSON: SC Model Editor's segmented switch (da-nx nx-segmented-btn), in its S2 values */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: #e9e9e9;
+}
+
+.segmented[hidden] {
+  display: none;
+}
+
+.segmented .segment {
+  height: 24px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #505050;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented .segment:hover:not(.is-selected) {
+  background: #e1e1e1;
+  color: #131313;
+}
+
+.segmented .segment.is-selected {
+  background: #fff;
+  color: #292929;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+.segmented .segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* the record as JSON, read-only, coloured as SC Model Editor's Schema view */
+.live-json {
+  flex: 1;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  font: 12px/1.6 consolas, monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.live-json[hidden] {
+  display: none;
+}
+
+.live-form[hidden] {
+  display: none;
+}
+
+.tok-key { color: rgb(29 62 207); }
+.tok-string { color: rgb(2 93 60); }
+.tok-number,
+.tok-literal { color: rgb(144 51 0); }
