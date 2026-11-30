@@ -1851,3 +1851,38 @@ body:not(.page-mode) .pm {
 body:not(.page-mode) .studio:not(.compose) .live-form {
   grid-template-columns: minmax(0, 720px);
 }
+
+/* View on page: back to the record in context, at the header's end */
+.switch-page {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.switch-page:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.switch-page[hidden] {
+  display: none;
+}
+
+.switch-page svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

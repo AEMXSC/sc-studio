@@ -25,7 +25,7 @@
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
 import { convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { startLiveForm } from './live.js';
+import { startLiveForm, studioPageUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
 import { sectionsField, startCompose } from './compose.js';
@@ -166,6 +166,16 @@ function render() {
   url.searchParams.set('studio', Date.now().toString(36));
   $('preview-frame').src = url.href;
   fitDevice();
+  pageLink();
+}
+
+/** View on page: the app page this record was opened from, else the channel on screen. */
+function pageLink() {
+  if (!switcher || !ctx) return;
+  const from = new URLSearchParams(window.location.search).get('from') ?? '';
+  const ch = channels[$('channel').selectedIndex];
+  const app = /^https?:\/\//.test(from) ? from : (ch ? fill(ch.url, ctx.doc, 'preview') : '');
+  switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
 }
 
 /* ---- Live drafts: the channel shows unsaved changes as you type ----
@@ -178,6 +188,7 @@ let draft = null; // () => the live form's current data, once it has started
 let liveHandle = null; // the live form, for list changes made on the page
 let compose = null; // the compose layout, for a record that is a page built from sections
 let draftTimer;
+let switcher = null; // record mode's header (switcher.js), with the live form
 
 function sendDraft() {
   const frame = $('preview-frame');
@@ -507,8 +518,9 @@ async function liveForm(sdk, doc, config) {
     draft = live.draft;
     liveHandle = live;
     // back to the folder, the record's title and the folder's other records
-    startSwitcher({ el: $('record-switch'), doc, daFetch })
-      .setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''));
+    switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
+    switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''));
+    pageLink();
     undoRedo(() => nested.current() ?? live);
     if (sectionsField(live.schema)) {
       document.querySelector('.studio').classList.add('compose');

@@ -33,7 +33,7 @@ export function siblings(listing, folder) {
  * @param {HTMLElement} o.el the header's container
  * @param {{ org: string, site: string, path: string }} o.doc the record open now
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
- * @returns {{ setTitle: (title: string) => void }}
+ * @returns {{ setTitle: (title: string) => void, setPageLink: (href: string) => void }}
  */
 export default function startSwitcher({ el, doc, daFetch }) {
   const { org, site, path } = doc;
@@ -56,7 +56,15 @@ export default function startSwitcher({ el, doc, daFetch }) {
   });
   const menu = make('div', { className: 'menu switch-menu', id: 'record-switch-menu', popover: 'auto' });
   toggle.setAttribute('popovertarget', menu.id);
-  el.replaceChildren(back, make('span', { className: 'switch-sep', textContent: '›', ariaHidden: 'true' }), title, toggle, menu);
+  // back to the record in context: the app page with this record open in the rail
+  const page = make('a', {
+    className: 'switch-page',
+    target: '_top',
+    title: 'This record on the app page, editable in context',
+    hidden: true,
+    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>View on page',
+  });
+  el.replaceChildren(back, make('span', { className: 'switch-sep', textContent: '›', ariaHidden: 'true' }), title, toggle, menu, page);
   el.hidden = false;
 
   let loaded = false;
@@ -112,5 +120,9 @@ export default function startSwitcher({ el, doc, daFetch }) {
 
   return {
     setTitle: (text) => { if (text) title.textContent = text; },
+    setPageLink: (href) => {
+      page.hidden = !href;
+      if (href) page.href = href;
+    },
   };
 }
