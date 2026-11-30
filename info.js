@@ -86,7 +86,7 @@ export default function startInfo({ rail, panel, doc, daFetch, token, model, tit
       if (governance) {
         governance(meta).catch((error) => meta.append(make('p', { className: 'info-note', textContent: error.message })));
       } else {
-        meta.append(make('p', { className: 'info-note', textContent: `The ${model.title} model has no metadata schema. In SC Model Editor, a model can name a governance model (x-governance), kept beside each record and never delivered: approval status, job code, reviewers.` }));
+        meta.append(make('p', { className: 'info-note', textContent: `The ${model.title} model has no metadata model yet. A developer adds one for the whole site with SC Studio's scripts/add-metadata.mjs (see the README: Metadata); each record then gets a form here, kept beside it and never delivered.` }));
       }
     }
   }
