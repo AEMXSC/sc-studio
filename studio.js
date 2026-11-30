@@ -25,12 +25,17 @@
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
 import { convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { startLiveForm } from './live.js';
+import { startLiveForm, studioPageUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
 import { sectionsField, startCompose } from './compose.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
+import startSwitcher, { recordTitle } from './switcher.js';
+import startOutline from './outline.js';
+import startInfo from './info.js';
+import startVersions from './versions.js';
+import startReferences from './references.js';
 import { fromPolymorphic } from './polymorphic.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
@@ -52,11 +57,15 @@ let ctx;
 let channels = [];
 let tier = 'preview';
 
-/** DA gives the doc path in context; fall back to the URL hash. */
+/**
+ * The record: Studio's own hash when it names one (the record switcher reloads Studio on a new
+ * hash; DA's shell ignores hash changes), else DA's context, else whatever the hash has.
+ */
 function resolveDoc(context) {
   const fromHash = window.location.hash.replace(/^#/, '');
-  const full = context?.path && context.path.split('/').length > 3
-    ? context.path : fromHash || context?.path || '';
+  const own = fromHash.split('/').filter(Boolean).length >= 3 ? fromHash : '';
+  const full = own || (context?.path && context.path.split('/').length > 3
+    ? context.path : fromHash || context?.path || '');
   const [, org, site, ...rest] = full.replace(/\.html$/, '').split('/');
   return {
     org: org || context?.org, site: site || context?.repo, path: `/${rest.join('/')}`,
@@ -161,6 +170,16 @@ function render() {
   url.searchParams.set('studio', Date.now().toString(36));
   $('preview-frame').src = url.href;
   fitDevice();
+  pageLink();
+}
+
+/** Open in visual editor: the app page this record was opened from, else the channel on screen. */
+function pageLink() {
+  if (!switcher || !ctx) return;
+  const from = new URLSearchParams(window.location.search).get('from') ?? '';
+  const ch = channels[$('channel').selectedIndex];
+  const app = /^https?:\/\//.test(from) ? from : (ch ? fill(ch.url, ctx.doc, 'preview') : '');
+  switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
 }
 
 /* ---- Live drafts: the channel shows unsaved changes as you type ----
@@ -173,6 +192,10 @@ let draft = null; // () => the live form's current data, once it has started
 let liveHandle = null; // the live form, for list changes made on the page
 let compose = null; // the compose layout, for a record that is a page built from sections
 let draftTimer;
+let switcher = null; // record mode's header (switcher.js), with the live form
+let outline = null; // record mode's Fields rail (outline.js), not for a page built from sections
+let info = null; // record mode's Info panel (info.js)
+let versions = null; // its Versions view (versions.js): Publish saves a version
 
 function sendDraft() {
   const frame = $('preview-frame');
@@ -368,46 +391,34 @@ async function ensureRecord(daFetch, doc, schemaName) {
  * Governance metadata (schema "x-governance"): a record of the governance schema at
  * /.governance/<path>, edited in its own tab, saved to source and never published.
  */
-function governanceTab(sdk, doc, schema, decorate) {
+/**
+ * The Info panel's Metadata tab: the model's governance record (x-governance), saved to DA
+ * source only, never previewed, published or delivered. Null when the model names none.
+ */
+function governanceForm(sdk, doc, schema, decorate) {
   const schemaName = schema?.['x-governance'];
-  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return;
-  $('rail-tabs').hidden = false;
-  let started = false;
-  const show = async (governance) => {
-    $('tab-content').setAttribute('aria-selected', String(!governance));
-    $('tab-governance').setAttribute('aria-selected', String(governance));
-    $('live-form').hidden = governance;
-    $('governance').hidden = !governance;
-    // Preview and Publish act on the content record; governance is never published
-    $('live-preview').hidden = governance;
-    $('live-publish').hidden = governance;
-    if (!governance || started) return;
-    started = true;
+  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return null;
+  return async (container) => {
+    container.append($('governance'));
+    $('governance').hidden = false;
     const govDoc = { ...doc, path: `/.governance${doc.path}` };
     const daFetch = daFetchFor(sdk);
     const status = $('governance-status');
     status.textContent = 'Loading…';
-    try {
-      await ensureRecord(daFetch, govDoc, schemaName);
-      await startLiveForm({
-        doc: govDoc,
-        daFetch,
-        token: sdk.token,
-        sourceOnly: true,
-        els: {
-          form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
-        },
-        onDraft: () => {},
-        onPublished: () => {},
-        decorate,
-      });
-    } catch (error) {
-      status.textContent = error.message;
-      started = false;
-    }
+    await ensureRecord(daFetch, govDoc, schemaName);
+    await startLiveForm({
+      doc: govDoc,
+      daFetch,
+      token: sdk.token,
+      sourceOnly: true,
+      els: {
+        form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
+      },
+      onDraft: () => {},
+      onPublished: () => {},
+      decorate,
+    });
   };
-  $('tab-content').addEventListener('click', () => show(false));
-  $('tab-governance').addEventListener('click', () => show(true));
 }
 
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
@@ -479,14 +490,16 @@ async function liveForm(sdk, doc, config) {
       decorate: (form, setField) => {
         decorate(form, setField);
         if (form === $('live-form')) compose?.filter();
+        if (form === $('live-form')) outline?.refresh();
       },
       token: sdk.token,
       els: {
-        form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'),
+        form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
       },
       onDraft: () => {
         queueDraft();
         compose?.refresh();
+        outline?.refresh();
       },
       // every tier just published is reindexed, not only the one on screen: published on Draft,
       // the Live view and live queries must have it too
@@ -496,11 +509,18 @@ async function liveForm(sdk, doc, config) {
           console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
         }));
         watch(); // picks up the new version now, not on the next tick
+        // as the CF editor: publishing keeps a version to compare and restore
+        if (tiers.includes('live')) versions?.create('Published').finally(() => info?.refresh());
+        else info?.refresh();
       },
       onHistory: () => showHistory(),
     });
     draft = live.draft;
     liveHandle = live;
+    // back to the folder, the record's title and the folder's other records
+    switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
+    switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''));
+    pageLink();
     undoRedo(() => nested.current() ?? live);
     if (sectionsField(live.schema)) {
       document.querySelector('.studio').classList.add('compose');
@@ -536,7 +556,31 @@ async function liveForm(sdk, doc, config) {
       compose.select(null);
     }
     Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
-    governanceTab(sdk, doc, live.schema, decorate);
+    // as the Content Fragment editor: the fields on the left (a page built from sections has
+    // Layers there), the Info panel over the preview's right edge
+    if (!compose) {
+      document.querySelector('.studio').classList.add('record-view');
+      outline = startOutline({ el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [] });
+    }
+    const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
+    versions = startVersions({
+      doc, daFetch, draft: () => live.draft(), saved: () => live.saved(), labelFor: fieldTitle,
+    });
+    const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
+    info = startInfo({
+      rail: $('info-rail'),
+      panel: $('info-panel'),
+      doc,
+      daFetch,
+      token: sdk.token,
+      model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
+      title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''),
+      governance: governanceForm(sdk, doc, live.schema, decorate),
+      views: {
+        versions: { title: 'Versions', render: (el) => versions.render(el) },
+        references: { title: 'References', render: (el) => references.render(el) },
+      },
+    });
     return live.schemaName;
   } catch (error) {
     $('live-status').textContent = error.message;

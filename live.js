@@ -17,6 +17,7 @@ import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 
 import { renderForm, showErrors } from './form.js';
 import { addPickers, fragmentFields } from './picker.js';
 import { annotateForm, annotatedFields } from './annotations.js';
+import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { fromPolymorphic } from './polymorphic.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -27,14 +28,28 @@ const when = (date) => new Date(date).toLocaleString([], {
 });
 const time = (date) => (date ? new Date(date).getTime() : 0);
 
+/** Studio's ref for the code it runs now: local from `aem up`, a branch from its host, else none. */
+function studioRef(host) {
+  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
+  return host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
+}
+
 /**
  * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
- * from an aem.page/aem.live host, main otherwise.
+ * from an aem.page/aem.live host, main otherwise. It opens in the live form (form=live), the
+ * form it's opened from, whatever form the site uses by default. `from` is the app page it
+ * was opened from, for record mode's Open in visual editor.
  */
-export function studioRecordUrl(org, site, path, host = window.location.hostname) {
-  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
-  const ref = host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
-  return `https://da.live/app/aemxsc/sc-studio/studio${ref ? `?ref=${ref}` : ''}#/${org}/${site}${path}`;
+export function studioRecordUrl(org, site, path, host = window.location.hostname, { from = '' } = {}) {
+  const ref = studioRef(host);
+  const back = from ? `&from=${encodeURIComponent(from)}` : '';
+  return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}form=live${back}#/${org}/${site}${path}`;
+}
+
+/** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
+export function studioPageUrl(app, record, host = window.location.hostname) {
+  const ref = studioRef(host);
+  return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
 }
 
 // Models read in the last few seconds, so clicking from record to record on a page doesn't
@@ -59,6 +74,17 @@ export async function startLiveForm({
   sourceOnly = false,
 }) {
   const { org, site, path } = doc;
+  // the JSON view (optional): every record opens on its form
+  const showView = (view) => {
+    if (!els.json) return;
+    els.json.hidden = view !== 'json';
+    els.form.hidden = view === 'json';
+    els.jsonToggle?.querySelectorAll('[data-view]').forEach((b) => {
+      b.classList.toggle('is-selected', b.dataset.view === view);
+      b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    });
+  };
+  showView('form');
   const setStatus = (text) => { els.status.textContent = text; };
   const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
   // admin.hlx.page for DA sites needs the content source token as well
@@ -118,7 +144,8 @@ export async function startLiveForm({
     const errors = errorCount();
     els.preview.disabled = sourceOnly || busy || errors > 0;
     els.publish.disabled = sourceOnly || busy || errors > 0;
-    if (errors) setStatus(`Fix ${errors} ${errors === 1 ? 'field' : 'fields'} before you preview or publish.`);
+    // a governance record is never previewed or published: it only needs filling in
+    if (errors) setStatus(`${sourceOnly ? 'Fill in' : 'Fix'} ${errors} ${errors === 1 ? 'field' : 'fields'}${sourceOnly ? '' : ' before you preview or publish'}.`);
     return errors;
   };
 
@@ -188,6 +215,7 @@ export async function startLiveForm({
       showErrors(els.form, engine);
       checkErrors();
       save.changed();
+      showJson();
       onDraft(next.data);
     },
   });
@@ -196,6 +224,26 @@ export async function startLiveForm({
   // close() removes these, so page mode can switch records without stacking listeners
   const listeners = new AbortController();
   const { signal } = listeners;
+
+  // JSON: the record as DA stores it ({ metadata, data }), read-only, coloured as SC Model
+  // Editor colours its Schema view (same tokenizer)
+  function showJson() {
+    if (!els.json || els.json.hidden) return;
+    els.json.replaceChildren(...jsonTokens(JSON.stringify(engine.getState().document, null, 2))
+      .map(({ text, type }) => {
+        if (!type) return document.createTextNode(text);
+        return Object.assign(document.createElement('span'), { className: 'tok-' + type, textContent: text });
+      }));
+  }
+  if (els.json && els.jsonToggle) {
+    els.jsonToggle.hidden = false;
+    els.jsonToggle.addEventListener('click', (e) => {
+      const view = e.target.closest('[data-view]')?.dataset.view;
+      if (!view) return;
+      showView(view);
+      showJson();
+    }, { signal });
+  }
 
   // Changed elsewhere (e.g. DA's form editor) while Studio was in the background: reload.
   // On the tab becoming visible, not on window focus: focus also returns from the channel

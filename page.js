@@ -5,7 +5,7 @@
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
-import { startLiveForm } from './live.js';
+import { startLiveForm, studioRecordUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import wirePublish from './publish.js';
 
@@ -77,6 +77,9 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   };
   let draftTimer;
   let opens = 0;
+  // ?record=: the record to open in the rail once the app passes the channels check
+  const asked = new URLSearchParams(window.location.search).get('record') ?? '';
+  let pendingRecord = asked.startsWith('/') ? asked : '';
 
   const setStatus = (text, kind = '') => Object.assign($('status'), { textContent: text, className: `status ${kind}` });
   const post = (type, payload = {}) => state.origin
@@ -134,6 +137,12 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       return;
     }
     post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
+    // back from record mode (Open in visual editor): that record opens in the rail
+    if (pendingRecord) {
+      const path = pendingRecord;
+      pendingRecord = '';
+      openRecord(path);
+    }
     const count = records?.length ?? 0;
     $('address').title = `${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page`;
     setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
@@ -183,9 +192,11 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     els.form.replaceChildren();
     showHistory(); // history is per record
     $('edit-schema').hidden = true;
+    $('open-record').hidden = true;
     $('live').hidden = false;
     $('live').classList.remove('empty');
-    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path, hidden: false });
+    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
+    $('record-bar').hidden = false;
     try {
       state.live = await startLiveForm({
         doc: { org: state.org, site: state.site, path },
@@ -210,6 +221,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       const ref = LOCAL_HOST.test(window.location.hostname) ? '?ref=local' : ''; // Studio served by `aem up`
       const modelUrl = `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${ref}#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;
       Object.assign($('edit-schema'), { href: modelUrl, hidden: false });
+      // the whole record in Studio's record mode (every field, its channels), on the same code
+      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path, undefined, { from: state.href }), hidden: false });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';
