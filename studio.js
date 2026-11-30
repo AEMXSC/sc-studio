@@ -519,7 +519,7 @@ async function liveForm(sdk, doc, config) {
     liveHandle = live;
     // back to the folder, the record's title and the folder's other records
     switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
-    switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''));
+    switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()));
     pageLink();
     undoRedo(() => nested.current() ?? live);
     if (sectionsField(live.schema)) {
@@ -574,7 +574,7 @@ async function liveForm(sdk, doc, config) {
       daFetch,
       token: sdk.token,
       model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
-      title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''),
+      title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
       governance: governanceForm(sdk, doc, live.schema, decorate),
       views: {
         versions: { title: 'Versions', render: (el) => versions.render(el) },

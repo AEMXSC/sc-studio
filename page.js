@@ -8,6 +8,7 @@
 import { startLiveForm, studioRecordUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import wirePublish from './publish.js';
+import { recordTitle } from './record-helpers.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -216,7 +217,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         }),
       });
       showHistory();
-      if (state.live.title) $('record-label').textContent = state.live.title;
+      $('record-label').textContent = recordTitle({ metadata: { title: state.live.title }, data: state.live.draft() }, path.split('/').pop());
       // the record's model in SC Model Editor, served with Studio
       const ref = LOCAL_HOST.test(window.location.hostname) ? '?ref=local' : ''; // Studio served by `aem up`
       const modelUrl = `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${ref}#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;

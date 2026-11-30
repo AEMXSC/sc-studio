@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { recordTitle } from '../record-helpers.js';
 
 const src = readFileSync(new URL('../switcher.js', import.meta.url), 'utf8');
 const pick = (name) => {
@@ -10,7 +11,6 @@ const pick = (name) => {
   // eslint-disable-next-line no-new-func
   return new Function(`${src.slice(start, end).replace('export ', '')}; return ${name};`)();
 };
-const recordTitle = pick('recordTitle');
 const siblings = pick('siblings');
 
 test('a record is named by its title, name or headline, else its file name', () => {
@@ -20,6 +20,10 @@ test('a record is named by its title, name or headline, else its file name', () 
   assert.equal(recordTitle({ data: { headline: 'Go' } }, 'f'), 'Go');
   assert.equal(recordTitle({ data: { title: '  ' } }, 'leave-no-trace'), 'leave-no-trace');
   assert.equal(recordTitle(undefined, 'f'), 'f');
+  // DA titles a record it created by its file name: the fields name it better
+  assert.equal(recordTitle({ metadata: { title: 'citizens-checking' }, data: { headline: 'Welcome to simplified checking' } }, 'citizens-checking'), 'Welcome to simplified checking');
+  assert.equal(recordTitle({ metadata: { title: 'citizens-checking' }, data: {} }, 'citizens-checking'), 'citizens-checking');
+  assert.equal(recordTitle({ data: { heading: 'Go' } }, 'f'), 'Go');
 });
 
 test('the folder\'s records: HTML documents only, by name, with their paths', () => {
