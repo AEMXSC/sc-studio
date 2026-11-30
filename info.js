@@ -1,8 +1,8 @@
 /*
  * Record mode's Info panel, as the Content Fragment editor's right panel: Basic (status, title,
  * location, model, first and last versions, previewed and published, by whom) and Metadata
- * (the model's governance record, if it names one: MLR status, job code, reviewers). It opens
- * over the right edge of the channel preview, which stays visible.
+ * (the model's governance record, if it names one: MLR status, job code, reviewers). It docks
+ * beside the channel preview, which narrows to make room and stays live.
  */
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -46,7 +46,6 @@ export function versionSpan(list) {
  * @param {object} o
  * @param {HTMLElement} o.rail the icon rail (holds the Info toggle)
  * @param {HTMLElement} o.panel the panel
- * @param {HTMLElement} o.anchor the element the panel opens below (the preview's header)
  * @param {{ org: string, site: string, path: string }} o.doc
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @param {string} o.token for AEM's status (the content source token)
@@ -56,7 +55,7 @@ export function versionSpan(list) {
  *   governance form into the Metadata tab, or null when the model has none
  * @returns {{ refresh: () => void }}
  */
-export default function startInfo({ rail, panel, anchor, doc, daFetch, token, model, title, governance }) {
+export default function startInfo({ rail, panel, doc, daFetch, token, model, title, governance }) {
   const { org, site, path } = doc;
   const toggle = rail.querySelector('[data-info]');
   const tabs = make('div', { className: 'info-tabs', role: 'tablist' });
@@ -96,7 +95,7 @@ export default function startInfo({ rail, panel, anchor, doc, daFetch, token, mo
   const open = (on) => {
     panel.hidden = !on;
     toggle.setAttribute('aria-pressed', String(on));
-    panel.style.top = `${anchor?.offsetHeight ?? 0}px`;
+    rail.parentElement.classList.toggle('info-open', on); // the preview narrows beside it
     if (on) refresh();
   };
   toggle.addEventListener('click', () => open(panel.hidden));

@@ -560,7 +560,6 @@ async function liveForm(sdk, doc, config) {
     info = startInfo({
       rail: $('info-rail'),
       panel: $('info-panel'),
-      anchor: document.querySelector('.preview-head'),
       doc,
       daFetch,
       token: sdk.token,

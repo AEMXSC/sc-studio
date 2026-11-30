@@ -2050,16 +2050,21 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
   stroke-linecap: round;
 }
 
+/* docked, as the Content Fragment editor's right panel: the preview narrows beside it */
 .info-panel {
   position: absolute;
+  top: 0;
   right: 44px;
   bottom: 0;
-  z-index: 2;
   width: 340px;
   overflow: auto;
   border-left: 1px solid var(--line);
   background: var(--panel);
-  box-shadow: -8px 0 24px rgb(0 0 0 / 8%);
+}
+
+.preview-pane.info-open:has(.info-rail:not([hidden])) .device-wrap,
+.preview-pane.info-open:has(.info-rail:not([hidden])) .preview-head {
+  margin-right: 384px;
 }
 
 .info-panel[hidden] {
@@ -2171,7 +2176,9 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
 .switch-back,
 .segmented .segment,
 .live-head a,
-.live-head button {
+.live-head button,
+.preview-head a,
+.preview-head button {
   white-space: nowrap;
 }
 
