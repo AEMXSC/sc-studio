@@ -38,9 +38,20 @@ function strings(value, out = []) {
   return out;
 }
 
-/** A record's name: its title, name or headline, else its file name. */
-const nameOf = (r) => ['title', 'name', 'headline'].map((k) => r?.data?.[k])
-  .find((v) => typeof v === 'string' && v.trim())?.trim() || String(r?.path ?? '').split('/').pop();
+/**
+ * A record's name to show: its document title, unless DA left that as the file name (as it does
+ * for a record created without one); else its title, name, headline, heading or label field;
+ * else the file name.
+ */
+export function recordTitle(json, fileName = '') {
+  const { metadata = {}, data = {} } = json ?? {};
+  const own = typeof metadata.title === 'string' ? metadata.title.trim() : '';
+  if (own && own.toLowerCase() !== String(fileName).toLowerCase()) return own;
+  return ['title', 'name', 'headline', 'heading', 'label'].map((k) => data[k])
+    .find((v) => typeof v === 'string' && v.trim())?.trim() || own || fileName;
+}
+
+const nameOf = (r) => recordTitle(r, String(r?.path ?? '').split('/').pop());
 
 /**
  * Records that use `path` and records `data` uses, from index entries (records only: each

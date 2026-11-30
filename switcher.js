@@ -7,18 +7,14 @@
  */
 import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { studioRecordUrl } from './live.js';
+import { recordTitle } from './record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
 
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-/** A record's name to show: its title, name or headline field, else its file name. */
-export function recordTitle(json, fallback) {
-  const { metadata = {}, data = {} } = json ?? {};
-  return [metadata.title, data.title, data.name, data.headline]
-    .find((v) => typeof v === 'string' && v.trim())?.trim() || fallback;
-}
+export { recordTitle };
 
 /** The other records in a folder listing: HTML documents only, by name. */
 export function siblings(listing, folder) {
