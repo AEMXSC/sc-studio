@@ -71,42 +71,73 @@ function itemTitle(item, model) {
  * @param {HTMLFormElement} o.form the live form
  * @param {HTMLElement} o.title the rail's heading
  * @param {HTMLButtonElement} o.remove the rail's Delete section button
+ * @param {HTMLButtonElement} o.record the rail's crumb to the whole record
  * @param {object} o.live the live form's handle (schema, draft, listAction)
  * @param {(message: object) => void} o.focusPage posts to the channel's page
  * @param {(variant: number|null) => void} o.dragPage tells the page a component is being dragged
  */
 export function startCompose({
-  layers, form, title, remove, live, focusPage, dragPage, onSelect = () => {},
+  layers, form, title, remove, record, live, focusPage, dragPage, onSelect = () => {},
 }) {
   const field = sectionsField(live.schema);
   const locked = lockedFields(live.schema);
-  let selected = null; // null: the page; a number: that section
+  const ALL = 'all'; // the whole record: every field, as DA's form editor shows it
+  let selected = null; // null: the page; a number: that section; ALL: the whole record
   let dragged = -1; // a layer being dragged to another place
   let adding = -1; // a component (a section model) being dragged in from the palette
 
   const count = () => (live.draft()[field.key] ?? []).length;
 
-  /** Shows only the selected item's fields; runs after every draw of the form. */
+  /** Shows only the selected item's fields, or all of them; runs after every draw of the form. */
   function filter() {
     const list = form.querySelector(`[data-add="${CSS.escape(field.pointer)}"]`)?.closest('fieldset.group');
     const root = form.firstElementChild;
     if (!list || !root) return;
+    const all = selected === ALL;
     const page = selected === null;
-    [...root.children].forEach((child) => { child.hidden = child === list ? page : !page; });
-    list.classList.toggle('compose-one', !page); // one section: its fields without the list's boxes
+    [...root.children].forEach((child) => { child.hidden = all ? false : (child === list ? page : !page); });
+    list.classList.toggle('compose-one', !page && !all); // one section: its fields without the list's boxes
     if (page) return;
     [...list.children].forEach((child) => {
-      child.hidden = !child.classList.contains('items');
+      child.hidden = all ? false : !child.classList.contains('items');
     });
     list.querySelectorAll(':scope > .items > .item').forEach((item) => {
-      item.hidden = item.dataset.item !== `${field.pointer}/${selected}`;
+      item.hidden = all ? false : item.dataset.item !== `${field.pointer}/${selected}`;
       const head = item.querySelector(':scope > .item-head');
-      if (head) head.hidden = true; // its name and Delete are in the rail's heading
+      if (head) head.hidden = !all; // one section: its name and Delete are in the rail's heading
     });
   }
 
+  /** The record's name: its name, title or headline. */
+  const recordName = () => {
+    const data = live.draft();
+    return ['name', 'title', 'headline'].map((k) => data[k])
+      .find((v) => typeof v === 'string' && v.trim())?.trim() || 'This record';
+  };
+  record.addEventListener('click', () => select(ALL));
+
+  /** Which parts have a validation error: the page's own fields, and each section by index. */
+  function errorsIn() {
+    const pointers = live.errorPointers?.() ?? [];
+    const sections = new Set();
+    let page = false;
+    pointers.forEach((p) => {
+      const m = p.startsWith(`${field.pointer}/`) ? /^(\d+)/.exec(p.slice(field.pointer.length + 1)) : null;
+      if (m) sections.add(Number(m[1]));
+      else page = true;
+    });
+    return { page, sections, any: pointers.length > 0 };
+  }
+
   function heading() {
-    remove.hidden = selected === null;
+    remove.hidden = typeof selected !== 'number';
+    record.hidden = selected === ALL;
+    record.textContent = `${recordName()} ›`;
+    record.title = `Every field of ${recordName()}, as one form`;
+    if (selected === ALL) {
+      title.textContent = `${recordName()} · whole record`;
+      return;
+    }
     if (selected === null) {
       title.textContent = 'Page';
       return;
@@ -121,7 +152,7 @@ export function startCompose({
     const n = count();
     select(n ? Math.min(i, n - 1) : null);
   }
-  remove.addEventListener('click', () => { if (selected !== null) deleteAt(selected); });
+  remove.addEventListener('click', () => { if (typeof selected === 'number') deleteAt(selected); });
 
   /** Adds a section of a model at a place, and selects it. */
   function addAt(to, variant) {
@@ -214,6 +245,7 @@ export function startCompose({
 
   function drawLayers() {
     const items = live.draft()[field.key] ?? [];
+    const errors = errorsIn();
     const list = make('ol', 'layer-items');
     items.forEach((item, i) => {
       const { model, text: first } = itemTitle(item, field.modelOf(item));
@@ -236,7 +268,10 @@ export function startCompose({
         });
         return b;
       };
-      const layer = row(model, text, { active: selected === i, onClick: () => select(i), model });
+      const bad = errors.sections.has(i);
+      const layer = row(model, bad ? `Needs fixing${text ? `: ${text}` : ''}` : text, {
+        active: selected === i, onClick: () => select(i), model, cls: bad ? 'layer-error' : '',
+      });
       // Delete or Backspace on a focused layer deletes it, as in Contentful and Contentstack
       layer.addEventListener('keydown', (e) => {
         if (e.key !== 'Delete' && e.key !== 'Backspace') return;
@@ -257,7 +292,12 @@ export function startCompose({
 
     tree.replaceChildren(
       make('h2', 'layers-title', 'Layers'),
-      row('Page', 'Title, references and other fields', { active: selected === null, onClick: () => select(null), cls: 'layer-page' }),
+      row(recordName(), errors.any ? 'Whole record: has fields to fix' : 'Whole record: every field, as one form', {
+        active: selected === ALL, onClick: () => select(ALL), cls: `layer-record${errors.any ? ' layer-error' : ''}`,
+      }),
+      row('Page', errors.page ? 'Needs fixing: title, references or other fields' : 'Title, references and other fields', {
+        active: selected === null, onClick: () => select(null), cls: `layer-page${errors.page ? ' layer-error' : ''}`,
+      }),
       make('h3', 'layers-group', field.label),
       list,
       ...(locked.length ? [make('h3', 'layers-group', 'Fixed by the model')] : []),
@@ -274,26 +314,30 @@ export function startCompose({
   function select(index, { fromPage = false } = {}) {
     onSelect();
     const n = count();
-    selected = Number.isInteger(index) && index >= 0 && index < n ? index : null;
+    if (index === ALL) selected = ALL;
+    else selected = Number.isInteger(index) && index >= 0 && index < n ? index : null;
     filter();
     heading();
     drawLayers();
     form.scrollTop = 0;
-    if (!fromPage) focusPage({ pointer: field.pointer, index: selected });
+    if (!fromPage) focusPage({ pointer: field.pointer, index: pageIndex() });
   }
+
+  /** The section the page outlines: none for the page or the whole record. */
+  const pageIndex = () => (typeof selected === 'number' ? selected : null);
 
   return {
     filter,
     /** The record changed (typing, a list action): names and counts in Layers follow it. */
     refresh() {
-      if (selected !== null && selected >= count()) selected = count() ? count() - 1 : null;
+      if (typeof selected === 'number' && selected >= count()) selected = count() ? count() - 1 : null;
       filter();
       heading();
       drawLayers();
     },
     select,
     /** The page reloaded: outline the selection there again. */
-    resend: () => focusPage({ pointer: field.pointer, index: selected }),
+    resend: () => focusPage({ pointer: field.pointer, index: pageIndex() }),
     /** After a list action from the page: the section it added or moved stays selected. */
     afterAction({ action, to }) {
       if (action === 'add' || action === 'move') select(to);

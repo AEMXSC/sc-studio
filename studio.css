@@ -1632,3 +1632,28 @@ body:not(.page-mode) .pm {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* the rail's crumb to the whole record, before "Page sections · 2 of 6 · Stat" */
+.rail-head .rail-record {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* a layer with fields to fix: a red dot and the reason, before Preview and Publish are blocked */
+.layer-error .layer-name::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--err);
+}
+
+.layer-error .layer-sub {
+  color: var(--err);
+}

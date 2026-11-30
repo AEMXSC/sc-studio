@@ -31,6 +31,7 @@ import startPageMode from './page.js';
 import { sectionsField, startCompose } from './compose.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
+import { fromPolymorphic } from './polymorphic.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
 const DA_ADMIN = 'https://admin.da.live';
@@ -304,7 +305,7 @@ async function composes(doc, token) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) return false;
     const resp = await daJson(`${DA_ADMIN}/source/${doc.org}/${doc.site}/.da/forms/schemas/${name}.html`, token);
     const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
-    return Boolean(code && sectionsField(JSON.parse(code.textContent)));
+    return Boolean(code && sectionsField(fromPolymorphic(JSON.parse(code.textContent))));
   } catch {
     return false; // can't tell: the default form
   }
@@ -513,6 +514,7 @@ async function liveForm(sdk, doc, config) {
         form: $('live-form'),
         title: $('rail-title'),
         remove: $('rail-delete'),
+        record: $('rail-record'),
         live,
         onSelect: () => nested.closeAll(), // another selection: back to the page's form
         // a component dragged from the palette: the page shows where it can drop
