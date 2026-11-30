@@ -5,7 +5,7 @@
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
-import { startLiveForm } from './live.js';
+import { startLiveForm, studioRecordUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import wirePublish from './publish.js';
 
@@ -174,9 +174,11 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
     els.form.replaceChildren();
     showHistory(); // history is per record
     $('edit-schema').hidden = true;
+    $('open-record').hidden = true;
     $('live').hidden = false;
     $('live').classList.remove('empty');
-    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path, hidden: false });
+    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
+    $('record-bar').hidden = false;
     try {
       state.live = await startLiveForm({
         doc: { org: state.org, site: state.site, path },
@@ -201,6 +203,8 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       const ref = LOCAL_HOST.test(window.location.hostname) ? '?ref=local' : ''; // Studio served by `aem up`
       const modelUrl = `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${ref}#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;
       Object.assign($('edit-schema'), { href: modelUrl, hidden: false });
+      // the whole record in Studio's record mode (every field, its channels), on the same code
+      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path), hidden: false });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';
