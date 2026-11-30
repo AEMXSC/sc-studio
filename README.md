@@ -154,6 +154,25 @@ With the live form, on the **Draft** view, Studio sends the draft to the channel
 
 An app that doesn't listen still works in Studio. It shows the change after **Preview**. For an example, see `src/components/StudioDrafts.tsx` and `src/lib/studio-drafts.ts` in [wknd-next](https://github.com/AEMXSC/wknd-next). It patches the elements rendered from the record and leaves the rest of the page alone.
 
+## Metadata (any project)
+
+Record mode's Info panel (ⓘ) has a **Metadata** tab, as the Content Fragment editor has. It's a form for metadata kept beside each record, under `/.governance/<record path>`. It's never previewed, published or delivered: not in the record's JSON, pages or index.
+
+A model gets that form by naming a metadata model: `"x-governance": "<model>"`. The healthcare site uses `hls-governance`, with MLR status, job code and reviewers. To give every model on a site one in a single step:
+
+```bash
+npx github:adobe-rnd/da-auth-helper token      # once: a DA token in ~/.aem/da-token.json
+node scripts/add-metadata.mjs --site <org>/<site>                     # dry run: what it would do
+node scripts/add-metadata.mjs --site <org>/<site> --name <site>-metadata --apply
+```
+
+- **It creates the metadata model** from `templates/metadata.schema.json` (owner, review status, approval, review and expiry dates, markets, reviewers, notes), unless the site already has one by that name. Use `--template <file>` for your own fields, as healthcare has.
+- **It adds `x-governance`** to every model that doesn't name one yet. Use `--models a,b` to limit it.
+- **It backs up** every model to `./metadata-backup-<site>-<time>/` first.
+- **It previews and publishes** each model it saves, as SC Model Editor does.
+
+Fields can be changed later in SC Model Editor like any model. WKND uses `wknd-metadata`, made this way.
+
 ## How it works
 
 - **Live form:** `live.js` loads the record and its schema from DA, runs the SDK engine, autosaves, and previews and publishes with the AEM admin API. `form.js` draws the inputs, and `picker.js` adds fragment pickers.

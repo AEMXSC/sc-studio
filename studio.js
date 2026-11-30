@@ -32,6 +32,8 @@ import { sectionsField, startCompose } from './compose.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
+import startOutline from './outline.js';
+import startInfo from './info.js';
 import { fromPolymorphic } from './polymorphic.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
@@ -189,6 +191,8 @@ let liveHandle = null; // the live form, for list changes made on the page
 let compose = null; // the compose layout, for a record that is a page built from sections
 let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
+let outline = null; // record mode's Fields rail (outline.js), not for a page built from sections
+let info = null; // record mode's Info panel (info.js)
 
 function sendDraft() {
   const frame = $('preview-frame');
@@ -384,46 +388,34 @@ async function ensureRecord(daFetch, doc, schemaName) {
  * Governance metadata (schema "x-governance"): a record of the governance schema at
  * /.governance/<path>, edited in its own tab, saved to source and never published.
  */
-function governanceTab(sdk, doc, schema, decorate) {
+/**
+ * The Info panel's Metadata tab: the model's governance record (x-governance), saved to DA
+ * source only, never previewed, published or delivered. Null when the model names none.
+ */
+function governanceForm(sdk, doc, schema, decorate) {
   const schemaName = schema?.['x-governance'];
-  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return;
-  $('rail-tabs').hidden = false;
-  let started = false;
-  const show = async (governance) => {
-    $('tab-content').setAttribute('aria-selected', String(!governance));
-    $('tab-governance').setAttribute('aria-selected', String(governance));
-    $('live-form').hidden = governance;
-    $('governance').hidden = !governance;
-    // Preview and Publish act on the content record; governance is never published
-    $('live-preview').hidden = governance;
-    $('live-publish').hidden = governance;
-    if (!governance || started) return;
-    started = true;
+  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return null;
+  return async (container) => {
+    container.append($('governance'));
+    $('governance').hidden = false;
     const govDoc = { ...doc, path: `/.governance${doc.path}` };
     const daFetch = daFetchFor(sdk);
     const status = $('governance-status');
     status.textContent = 'Loading…';
-    try {
-      await ensureRecord(daFetch, govDoc, schemaName);
-      await startLiveForm({
-        doc: govDoc,
-        daFetch,
-        token: sdk.token,
-        sourceOnly: true,
-        els: {
-          form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
-        },
-        onDraft: () => {},
-        onPublished: () => {},
-        decorate,
-      });
-    } catch (error) {
-      status.textContent = error.message;
-      started = false;
-    }
+    await ensureRecord(daFetch, govDoc, schemaName);
+    await startLiveForm({
+      doc: govDoc,
+      daFetch,
+      token: sdk.token,
+      sourceOnly: true,
+      els: {
+        form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
+      },
+      onDraft: () => {},
+      onPublished: () => {},
+      decorate,
+    });
   };
-  $('tab-content').addEventListener('click', () => show(false));
-  $('tab-governance').addEventListener('click', () => show(true));
 }
 
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
@@ -495,6 +487,7 @@ async function liveForm(sdk, doc, config) {
       decorate: (form, setField) => {
         decorate(form, setField);
         if (form === $('live-form')) compose?.filter();
+        if (form === $('live-form')) outline?.refresh();
       },
       token: sdk.token,
       els: {
@@ -503,6 +496,7 @@ async function liveForm(sdk, doc, config) {
       onDraft: () => {
         queueDraft();
         compose?.refresh();
+        outline?.refresh();
       },
       // every tier just published is reindexed, not only the one on screen: published on Draft,
       // the Live view and live queries must have it too
@@ -512,6 +506,7 @@ async function liveForm(sdk, doc, config) {
           console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
         }));
         watch(); // picks up the new version now, not on the next tick
+        info?.refresh();
       },
       onHistory: () => showHistory(),
     });
@@ -556,7 +551,22 @@ async function liveForm(sdk, doc, config) {
       compose.select(null);
     }
     Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
-    governanceTab(sdk, doc, live.schema, decorate);
+    // as the Content Fragment editor: the fields on the left (a page built from sections has
+    // Layers there), the Info panel over the preview's right edge
+    if (!compose) {
+      document.querySelector('.studio').classList.add('record-view');
+      outline = startOutline({ el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [] });
+    }
+    info = startInfo({
+      rail: $('info-rail'),
+      panel: $('info-panel'),
+      doc,
+      daFetch,
+      token: sdk.token,
+      model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
+      title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''),
+      governance: governanceForm(sdk, doc, live.schema, decorate),
+    });
     return live.schemaName;
   } catch (error) {
     $('live-status').textContent = error.message;

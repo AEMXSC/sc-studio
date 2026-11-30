@@ -132,7 +132,8 @@ export async function startLiveForm({
     const errors = errorCount();
     els.preview.disabled = sourceOnly || busy || errors > 0;
     els.publish.disabled = sourceOnly || busy || errors > 0;
-    if (errors) setStatus(`Fix ${errors} ${errors === 1 ? 'field' : 'fields'} before you preview or publish.`);
+    // a governance record is never previewed or published: it only needs filling in
+    if (errors) setStatus(`${sourceOnly ? 'Fill in' : 'Fix'} ${errors} ${errors === 1 ? 'field' : 'fields'}${sourceOnly ? '' : ' before you preview or publish'}.`);
     return errors;
   };
 

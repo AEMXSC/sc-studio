@@ -1886,3 +1886,308 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ---- Record mode as the Content Fragment editor (outline.js, info.js) ---- */
+.record-view #live:not([hidden]) {
+  display: grid;
+  grid-template:
+    "switch switch" auto
+    "head head" auto
+    "outline main" 1fr
+    / 200px minmax(0, 1fr);
+}
+
+.record-view #record-switch { grid-area: switch; }
+.record-view #live .live-head { grid-area: head; }
+.record-view #live-form,
+.record-view #live-json { grid-area: main; }
+.record-view #nested { grid-area: 1 / 1 / -1 / -1; }
+
+.fields-outline {
+  grid-area: outline;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 8px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.fields-outline[hidden] {
+  display: none;
+}
+
+.outline-title {
+  margin: 0 8px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.outline-field {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.outline-field:hover {
+  background: var(--bg);
+}
+
+.outline-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font: 600 13px/1 Georgia, serif;
+}
+
+.outline-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outline-field.has-error .outline-label::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #d31510;
+  vertical-align: middle;
+}
+
+.outline-flash {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Editor | JSON preview, as the Content Fragment editor's tabs */
+.record-view #live-json-toggle {
+  gap: 0;
+  margin-right: auto;
+  order: -1;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.record-view #live-json-toggle .segment {
+  height: auto;
+  padding: 6px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13px;
+}
+
+.record-view #live-json-toggle .segment.is-selected {
+  border-bottom-color: var(--ink);
+  background: none;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.record-view #live-json-toggle .segment:hover:not(.is-selected) {
+  background: none;
+  color: var(--ink);
+}
+
+/* the Info rail and panel, over the preview's right edge */
+.preview-pane {
+  position: relative;
+}
+
+.preview-pane:has(.info-rail:not([hidden])) .device-wrap,
+.preview-pane:has(.info-rail:not([hidden])) .preview-head {
+  margin-right: 44px;
+}
+
+.info-rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 44px;
+  padding-top: 10px;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.info-rail[hidden] {
+  display: none;
+}
+
+.info-rail button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.info-rail svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* docked, as the Content Fragment editor's right panel: the preview narrows beside it */
+.info-panel {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  bottom: 0;
+  width: 340px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.preview-pane.info-open:has(.info-rail:not([hidden])) .device-wrap,
+.preview-pane.info-open:has(.info-rail:not([hidden])) .preview-head {
+  margin-right: 384px;
+}
+
+.info-panel[hidden] {
+  display: none;
+}
+
+.info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 4px;
+}
+
+.info-head h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.info-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.info-tabs button {
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.info-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.info-body {
+  padding: 12px 16px 20px;
+}
+
+.info-body[hidden] {
+  display: none;
+}
+
+.info-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.info-row dt {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.info-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.info-row a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.info-status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.info-status.ok { color: #12805c; }
+.info-status.warn { color: #b25e00; }
+.info-status.muted { color: var(--muted); }
+
+.info-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.info-body .governance > .live-form {
+  padding: 12px 0 0;
+}
+
+.info-body .governance-note,
+.info-body .governance > .status {
+  padding: 0;
+}
+
+/* the narrow rail of a page built from sections: one line per control, the visual-editor
+   link as its icon (its title names it), the action row wraps rather than squeezing */
+.switch-back,
+.segmented .segment,
+.live-head a,
+.live-head button,
+.preview-head a,
+.preview-head button {
+  white-space: nowrap;
+}
+
+.compose .switch-page {
+  gap: 0;
+  padding: 6px 8px;
+  font-size: 0;
+}
+
+.compose #live .live-head {
+  flex-wrap: wrap;
+}
