@@ -1019,10 +1019,51 @@ body:not(.page-mode) .pm {
   border-bottom: 1px solid var(--line);
 }
 
-.record-label {
+.record-bar {
+  display: flex;
   order: -3;
-  margin: 0;
+  gap: 12px;
+  align-items: baseline;
   padding: 16px 20px 4px;
+}
+
+.record-bar[hidden] {
+  display: none;
+}
+
+.open-record {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.open-record[hidden] {
+  display: none;
+}
+
+.open-record:hover {
+  text-decoration: underline;
+}
+
+.open-record svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.record-label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;

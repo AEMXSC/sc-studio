@@ -177,7 +177,8 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
     $('open-record').hidden = true;
     $('live').hidden = false;
     $('live').classList.remove('empty');
-    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path, hidden: false });
+    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
+    $('record-bar').hidden = false;
     try {
       state.live = await startLiveForm({
         doc: { org: state.org, site: state.site, path },
@@ -274,8 +275,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       },
       afterPublish: () => state.live?.refresh(),
     });
-    $('record-menu').append($('open-record'), $('edit-schema'));
-    $('open-record').className = '';
+    $('record-menu').append($('edit-schema'));
     $('edit-schema').className = '';
     document.querySelectorAll('.menu').forEach((menu) => menu.addEventListener('click', (e) => {
       if (e.target.closest('button, a')) menu.hidePopover();
