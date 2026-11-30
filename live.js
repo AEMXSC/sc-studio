@@ -52,6 +52,19 @@ export function studioPageUrl(app, record, host = window.location.hostname) {
   return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
 }
 
+// Models read in the last few seconds, so clicking from record to record on a page doesn't
+// fetch the same model each time. Short, so a model just changed in SC Model Editor shows soon.
+const SCHEMA_MS = 30000;
+const schemas = new Map(); // org/site/name -> { at, load: Promise }
+function cachedSchema(key, load) {
+  const hit = schemas.get(key);
+  if (hit && Date.now() - hit.at < SCHEMA_MS) return hit.load;
+  const entry = { at: Date.now(), load: load() };
+  entry.load.catch(() => schemas.delete(key)); // a failed read is retried next time
+  schemas.set(key, entry);
+  return entry.load;
+}
+
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
   // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
@@ -116,12 +129,11 @@ export async function startLiveForm({
     return setStatus(`Published ${when(live.lastModified)}`);
   }
 
-  const loadedRevision = await lastEdited();
-  const json = await loadDocument();
+  const [loadedRevision, json] = await Promise.all([lastEdited(), loadDocument()]);
   const { schemaName } = json.metadata ?? {};
   if (!/^[a-z0-9][a-z0-9-]*$/.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
   // lists of several models are read as oneOf, in whichever notation the model was saved
-  const schema = fromPolymorphic(await loadSchema(schemaName));
+  const schema = fromPolymorphic(structuredClone(await cachedSchema(`${org}/${site}/${schemaName}`, () => loadSchema(schemaName))));
 
   let engine;
   let lastDocument;

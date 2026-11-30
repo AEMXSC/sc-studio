@@ -65,12 +65,18 @@ function remember(value) {
   return '';
 }
 
-export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
+/**
+ * @param {Promise<{ sdk: object, daFetch: Function }>} o.connected DA's sign-in. Page mode starts
+ *   before it arrives (DA's shell hands it over a second or more after Studio loads), so the app
+ *   loads meanwhile; only the channels check, records and Publish wait for it.
+ */
+export default function startPageMode({ connected, loadSiteConfig }) {
   const frame = $('preview-frame');
   const state = {
     origin: '', org: '', site: '', allowed: false, check: null, edit: true, live: null, path: '', opening: Promise.resolve(), records: [],
   };
   let draftTimer;
+  let opens = 0;
   // ?record=: the record to open in the rail once the app passes the channels check
   const asked = new URLSearchParams(window.location.search).get('record') ?? '';
   let pendingRecord = asked.startsWith('/') ? asked : '';
@@ -92,7 +98,9 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       origin: url.origin, org: '', site: '', allowed: false, check: null,
     });
     $('open-app').href = url.href;
-    frame.src = url.href;
+    const opened = ++opens; // a later open wins
+    if (document.readyState === 'complete') frame.src = url.href;
+    else window.addEventListener('load', () => { if (opened === opens) frame.src = url.href; }, { once: true });
     showLocation(url.href);
     remember(state.href);
     setStatus('Opening the app…');
@@ -115,10 +123,10 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
     if (org !== state.org || name !== state.site || !state.check) {
       Object.assign(state, { org, site: name, allowed: false });
       // one check per site, shared by the page reports that arrive while it runs
-      state.check = Promise.all([
+      state.check = connected.then(({ sdk }) => Promise.all([
         loadSiteConfig({ org, site: name }, sdk.token),
         loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
-      ]).then(([config, orgConfig]) => {
+      ])).then(([config, orgConfig]) => {
         state.repo = repositoryConfig(config, orgConfig);
         return LOCAL_HOST.test(new URL(state.origin).hostname) || channelOrigins(config, org, name).includes(state.origin);
       });
@@ -177,6 +185,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
 
   async function openRecord(path) {
     if (state.path === path && state.live) return;
+    const { sdk, daFetch } = await connected;
     await state.live?.close();
     Object.assign(state, { live: null, path });
     // the previous record's form is no longer connected: never leave it on screen
@@ -273,7 +282,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
     $('address').hidden = false;
     $('address').after($('status'));
     // Publish works on every record on the page, as in Universal Editor (publish.js)
-    wirePublish({
+    connected.then(({ sdk, daFetch }) => wirePublish({
       page: () => ({ org: state.org, site: state.site, records: state.allowed ? state.records : [] }),
       daFetch,
       token: sdk.token,
@@ -283,7 +292,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
         return state.live.errors() ? [state.path] : [];
       },
       afterPublish: () => state.live?.refresh(),
-    });
+    }));
     $('record-menu').append($('edit-schema'));
     $('edit-schema').className = '';
     document.querySelectorAll('.menu').forEach((menu) => menu.addEventListener('click', (e) => {

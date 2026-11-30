@@ -588,7 +588,17 @@ async function liveForm(sdk, doc, config) {
   }
 }
 
+/** Page mode from Studio's own address (?app=, or no record in the hash), before DA's context. */
+const addressIsPageMode = () => new URLSearchParams(window.location.search).has('app')
+  || window.location.hash.replace(/^#/, '').split('/').filter(Boolean).length < 3;
+
 (async function init() {
+  const connected = DA_SDK.then((sdk) => ({ sdk, daFetch: daFetchFor(sdk) }));
+  const early = addressIsPageMode();
+  if (early) {
+    startPageMode({ connected, loadSiteConfig });
+    document.body.classList.remove('loading');
+  }
   const sdk = await DA_SDK;
   const { token } = sdk;
   const doc = resolveDoc(sdk.context);
@@ -596,10 +606,10 @@ async function liveForm(sdk, doc, config) {
   wire();
   // Page mode: an app URL (?app=, or typed into Studio), not one record
   const pageMode = new URLSearchParams(window.location.search).has('app') || !doc.org || !doc.site || doc.path === '/';
-  if (pageMode) startPageMode({ sdk, daFetch: daFetchFor(sdk), loadSiteConfig });
+  if (pageMode && !early) startPageMode({ connected, loadSiteConfig });
   // the mode is set: show Studio (hidden until now, so the other mode's controls never flash)
   document.body.classList.remove('loading');
-  if (pageMode) return;
+  if (pageMode || early) return;
   const config = await loadSiteConfig(doc, token);
   const form = FORM_SOURCES[formSourceKey(config) ?? (await composes(doc, token) ? 'live' : DEFAULT_FORM)];
   const schema = form.live
