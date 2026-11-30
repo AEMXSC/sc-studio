@@ -71,6 +71,9 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
     origin: '', org: '', site: '', allowed: false, check: null, edit: true, live: null, path: '', opening: Promise.resolve(), records: [],
   };
   let draftTimer;
+  // ?record=: the record to open in the rail once the app passes the channels check
+  const asked = new URLSearchParams(window.location.search).get('record') ?? '';
+  let pendingRecord = asked.startsWith('/') ? asked : '';
 
   const setStatus = (text, kind = '') => Object.assign($('status'), { textContent: text, className: `status ${kind}` });
   const post = (type, payload = {}) => state.origin
@@ -126,6 +129,12 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       return;
     }
     post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
+    // back from record mode (Open in visual editor): that record opens in the rail
+    if (pendingRecord) {
+      const path = pendingRecord;
+      pendingRecord = '';
+      openRecord(path);
+    }
     const count = records?.length ?? 0;
     $('address').title = `${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page`;
     setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
@@ -204,7 +213,7 @@ export default function startPageMode({ sdk, daFetch, loadSiteConfig }) {
       const modelUrl = `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${ref}#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;
       Object.assign($('edit-schema'), { href: modelUrl, hidden: false });
       // the whole record in Studio's record mode (every field, its channels), on the same code
-      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path), hidden: false });
+      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path, undefined, { from: state.href }), hidden: false });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';
