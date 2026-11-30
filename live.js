@@ -17,6 +17,7 @@ import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 
 import { renderForm, showErrors } from './form.js';
 import { addPickers, fragmentFields } from './picker.js';
 import { annotateForm, annotatedFields } from './annotations.js';
+import { fromPolymorphic } from './polymorphic.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -93,7 +94,8 @@ export async function startLiveForm({
   const json = await loadDocument();
   const { schemaName } = json.metadata ?? {};
   if (!/^[a-z0-9][a-z0-9-]*$/.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
-  const schema = await loadSchema(schemaName);
+  // lists of several models are read as oneOf, in whichever notation the model was saved
+  const schema = fromPolymorphic(await loadSchema(schemaName));
 
   let engine;
   let lastDocument;
@@ -302,6 +304,8 @@ export async function startLiveForm({
     /** For page mode's Publish: wait for the last save, count errors, redraw the state line. */
     saved: () => save.done(),
     errors: () => errorCount(),
+    /** The fields with a validation error, as pointers (/data/sections/2/heading). */
+    errorPointers: () => Object.keys(engine.getState().validation.errors),
     refresh: () => showPublishState().catch(() => {}),
     /** Stop listening, then wait for the last save, before another record opens. */
     close: () => {
