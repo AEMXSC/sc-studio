@@ -23,12 +23,14 @@
         </div>
         <!-- record mode: back to the folder, the record's title, the folder's other records (switcher.js) -->
         <nav class="record-switch" id="record-switch" aria-label="Record" hidden></nav>
+        <!-- record mode: the record's fields, as the Content Fragment editor lists them (outline.js) -->
+        <nav class="fields-outline" id="fields-outline" aria-label="Fields" hidden></nav>
         <div class="live-head">
           <span id="live-status" class="status" role="status">Loading…</span>
           <!-- Form | JSON, as SC Model Editor's Build | Components | Schema -->
           <div class="segmented" id="live-json-toggle" role="group" aria-label="View" hidden>
-            <button type="button" class="segment is-selected" data-view="form" aria-pressed="true">Form</button>
-            <button type="button" class="segment" data-view="json" aria-pressed="false" title="The record as JSON, as DA stores it (read-only)">JSON</button>
+            <button type="button" class="segment is-selected" data-view="form" aria-pressed="true">Editor</button>
+            <button type="button" class="segment" data-view="json" aria-pressed="false" title="The record as JSON, as DA stores it (read-only)">JSON preview</button>
           </div>
           <a class="ghost" id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in SC Model Editor, in a new tab" hidden>Edit model</a>
           <button type="button" class="ghost" id="live-preview" disabled>Preview</button>
@@ -47,10 +49,6 @@
           <div class="menu" id="record-menu" popover></div>
         </div>
         <!-- shown when the record's schema names a governance schema ("x-governance") -->
-        <div class="rail-tabs" id="rail-tabs" role="tablist" aria-label="Record" hidden>
-          <button type="button" role="tab" id="tab-content" aria-selected="true" aria-controls="live-form">Content</button>
-          <button type="button" role="tab" id="tab-governance" aria-selected="false" aria-controls="governance">Governance</button>
-        </div>
         <div class="rail-head" id="rail-head" hidden>
           <button type="button" class="crumb rail-record" id="rail-record"></button>
           <h2 class="rail-title" id="rail-title"></h2>
@@ -58,7 +56,7 @@
         </div>
         <form class="live-form" id="live-form" novalidate></form>
         <pre class="live-json" id="live-json" aria-label="The record as JSON (read-only)" hidden></pre>
-        <div class="governance" id="governance" role="tabpanel" aria-labelledby="tab-governance" hidden>
+        <div class="governance" id="governance" hidden>
           <p class="governance-note">Kept beside the record, never delivered: not in its JSON, pages or index.</p>
           <span id="governance-status" class="status" role="status"></span>
           <form class="live-form" id="governance-form" novalidate></form>
@@ -161,6 +159,13 @@
           <iframe id="preview-frame" title="Channel preview"></iframe>
         </div>
       </div>
+      <!-- record mode: the Content Fragment editor's right icon rail and panel (info.js) -->
+      <div class="info-rail" id="info-rail" hidden>
+        <button type="button" class="icon" data-info aria-pressed="false" title="Info: status, versions, metadata" aria-label="Info">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+        </button>
+      </div>
+      <aside class="info-panel" id="info-panel" aria-label="Record info" hidden></aside>
     </section>
   </main>
   <div class="toast" id="toast" role="status" hidden>
