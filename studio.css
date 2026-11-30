@@ -1765,3 +1765,89 @@ body:not(.page-mode) .pm {
 .tok-string { color: rgb(2 93 60); }
 .tok-number,
 .tok-literal { color: rgb(144 51 0); }
+
+/* Record mode's header (switcher.js): ‹ folder › the record's title ▾ */
+.record-switch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 14px 20px 10px;
+  background: var(--panel);
+}
+
+.record-switch[hidden] {
+  display: none;
+}
+
+.switch-back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.switch-back::before {
+  content: "‹";
+  font-size: 16px;
+  line-height: 1;
+}
+
+.switch-back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.switch-sep {
+  color: var(--muted);
+}
+
+.switch-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.switch-toggle {
+  flex: none;
+  anchor-name: --switch;
+}
+
+.switch-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#record-switch-menu {
+  position-anchor: --switch;
+  right: auto;
+  left: anchor(left);
+  max-height: 60vh;
+  min-width: 260px;
+  overflow: auto;
+}
+
+#record-switch-menu a.on {
+  font-weight: 700;
+}
+
+.switch-note {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--muted);
+}
+
+/* record mode: a readable form width, not half the screen */
+body:not(.page-mode) .studio:not(.compose) .live-form {
+  grid-template-columns: minmax(0, 720px);
+}

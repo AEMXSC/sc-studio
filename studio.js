@@ -31,6 +31,7 @@ import startPageMode from './page.js';
 import { sectionsField, startCompose } from './compose.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
+import startSwitcher, { recordTitle } from './switcher.js';
 import { fromPolymorphic } from './polymorphic.js';
 
 const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
@@ -501,6 +502,9 @@ async function liveForm(sdk, doc, config) {
     });
     draft = live.draft;
     liveHandle = live;
+    // back to the folder, the record's title and the folder's other records
+    startSwitcher({ el: $('record-switch'), doc, daFetch })
+      .setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, ''));
     undoRedo(() => nested.current() ?? live);
     if (sectionsField(live.schema)) {
       document.querySelector('.studio').classList.add('compose');
