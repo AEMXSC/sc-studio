@@ -2305,3 +2305,41 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
 .info-note:last-child {
   margin-top: 16px;
 }
+
+/* with the Info panel docked the preview's header is narrower: its controls wrap onto a second
+   line rather than running under the panel */
+.preview-pane.info-open .preview-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+/* laptop screens (15-17"): the Fields rail shrinks to its icons (each names its field on
+   hover), and below 1440px the open Info panel takes the preview's place, as the CF editor's
+   right panel does, instead of squeezing the preview to a sliver */
+@media (max-width: 1599px) {
+  .record-view #live:not([hidden]) {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .record-view .outline-title,
+  .record-view .outline-label {
+    display: none;
+  }
+
+  .record-view .outline-field {
+    justify-content: center;
+    padding: 8px 0;
+  }
+}
+
+@media (max-width: 1439px) {
+  .preview-pane.info-open:has(.info-rail:not([hidden])) .device-wrap,
+  .preview-pane.info-open:has(.info-rail:not([hidden])) .preview-head {
+    display: none;
+  }
+
+  .preview-pane.info-open .info-panel {
+    left: 0;
+    width: auto;
+  }
+}
