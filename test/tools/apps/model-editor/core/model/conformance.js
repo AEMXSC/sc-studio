@@ -19,6 +19,7 @@ import { createEngine } from '@adobe/da-sc-sdk';
 import { createModel, createNode, createRefNode } from '../../../../../../tools/apps/model-editor/core/model/elements.js';
 import { insertNode, updateNode } from '../../../../../../tools/apps/model-editor/core/model/commands.js';
 import { getNode, siblingKeys } from '../../../../../../tools/apps/model-editor/core/model/query.js';
+import { sharedSchemaRef, sharedProperties } from '../../../../../../tools/apps/model-editor/core/model/shared.js';
 
 /** Builds a model with the commands and node factories the UI uses (see ui/shared/actions.js). */
 export function editor({ name = 'event', title = 'Event', rootElement } = {}) {
@@ -73,14 +74,14 @@ const ROOT_KEYWORDS = ['$schema', '$defs'];
 // SC Model Editor's proposed Content Fragment annotations: the SDK ignores them (spec §3), so
 // they're allowed here, but only well formed (checkAnnotations).
 const PROPOSED = {
-  string: ['x-translatable', 'x-unique', 'x-asset', 'x-reference'],
+  string: ['x-translatable', 'x-unique', 'x-reference'],
   number: ['x-translatable', 'x-unique'],
   integer: ['x-translatable', 'x-unique'],
   boolean: [],
   object: ['x-governance', 'x-semantic-type'],
   array: ['x-semantic-type', 'x-taxonomy'],
 };
-const PROPOSED_SEMANTIC = { string: ['asset', 'reference'], array: ['tags'], object: ['image'] };
+const PROPOSED_SEMANTIC = { string: ['reference'], array: ['tags'], object: [] };
 const KEY = /^[A-Za-z][A-Za-z0-9-]*$/;
 const RESERVED = ['metadata', 'section-metadata'];
 const DEFS = '#/$defs/';
@@ -91,13 +92,9 @@ const isTextList = (v) => Array.isArray(v) && v.every((s) => typeof s === 'strin
 function checkAnnotations(node, at, type, problems) {
   ['x-translatable', 'x-unique'].filter((k) => k in node && typeof node[k] !== 'boolean')
     .forEach((k) => problems.push(`${at}: ${k} must be a boolean`));
-  if ('x-asset' in node && !(isObject(node['x-asset']) && isTextList(node['x-asset'].types ?? []))) {
-    problems.push(`${at}: x-asset must be { types: [text] }`);
-  }
   if ('x-reference' in node && !(isObject(node['x-reference']) && isTextList(node['x-reference'].schemas ?? []))) {
     problems.push(`${at}: x-reference must be { schemas: [text] }`);
   }
-  if ('x-asset' in node && node['x-semantic-type'] !== 'asset') problems.push(`${at}: x-asset without x-semantic-type asset`);
   if ('x-reference' in node && node['x-semantic-type'] !== 'reference') problems.push(`${at}: x-reference without x-semantic-type reference`);
   if (type === 'array' && 'x-semantic-type' in node) {
     if (!PROPOSED_SEMANTIC.array.includes(node['x-semantic-type'])) problems.push(`${at}: x-semantic-type "${node['x-semantic-type']}"`);
@@ -146,6 +143,19 @@ export function specProblems(schema) {
   const check = (node, at, { root = false } = {}) => {
     if (!isObject(node)) {
       problems.push(`${at}: not a schema object`);
+      return;
+    }
+    const shared = sharedSchemaRef(node.$ref);
+    if (shared) {
+      // the SDK's shared schemas (an image): annotations and which optional properties are required
+      const allowed = ['$ref', 'title', 'description', 'required', 'default', 'readOnly'];
+      const extra = Object.keys(node).filter((k) => !allowed.includes(k));
+      if (extra.length) problems.push(`${at}: ${extra.join(', ')} next to a shared $ref`);
+      const keys = sharedProperties({ kind: 'shared', variant: shared.name, sharedVersion: shared.version }).map((p) => p.key);
+      if ('required' in node && !(isTextList(node.required) && node.required.every((k) => keys.includes(k)))) {
+        problems.push(`${at}: required lists unknown properties of the shared schema`);
+      }
+      if (!hasTitle(node)) problems.push(`${at}: R4 no title`);
       return;
     }
     if ('$ref' in node) {

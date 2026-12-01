@@ -220,7 +220,7 @@ function keepDefault(node, el) {
 const ELEMENT_FIELDS = [
   'variant', 'enum', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum',
   'children', 'item', 'minItems', 'maxItems', 'default', 'refDefId', 'raw', 'reason', 'missingType',
-  'requiredUnknown', 'assetTypes', 'refSchemas', 'taxonomyPath', 'taxonomyCategory',
+  'requiredUnknown', 'sharedVersion', 'requiredProperties', 'refSchemas', 'taxonomyPath', 'taxonomyCategory',
   'htmlHint', 'choices', 'itemTitle',
 ];
 
@@ -264,8 +264,7 @@ export function changeElement(model, { nodeId, element }) {
     else next.children = [];
   }
   if (el.variant === 'reference') next.refSchemas = node.variant === 'reference' ? node.refSchemas : fresh.refSchemas;
-  if (el.variant === 'asset' && node.variant === 'asset') next.assetTypes = node.assetTypes;
-  if (el.variant === 'image' && node.variant !== 'image') next.children = fresh.children;
+  if (el.kind === 'shared') next.sharedVersion = fresh.sharedVersion;
   if (el.variant === 'mixed') {
     next.item = null;
     next.choices = node.variant === 'mixed' ? node.choices : [];

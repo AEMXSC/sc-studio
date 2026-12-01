@@ -9,11 +9,12 @@ https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/{org}
 
 **Based on Adrian Kozma's Schema Editor** (adobe-rnd/aem-apps, branch `schemaed`, commit
 `1d78e5c`, Apache-2.0). Everything below this section is his documentation and still applies.
+Its **Image** element is his too: the SC SDK's shared image schema (SDK 0.7.0, ported from `schemaed` @ `73fce12`), saved as `{ "$ref": "https://headless.adobe.net/schemas/shared/image/versions/1.0.0" }` with `src` required and an option to require `alt`. It replaces our earlier Content Reference (`x-semantic-type: asset`) and David's image object; models that still use those open as text or a Group and keep the keywords unchanged.
+
 SC Model Editor adds, in his structure and with tests:
 
 | Content Fragment model | SC Model Editor | Stored as |
 |---|---|---|
-| Content Reference | element **Content Reference**, accepted asset types | `x-semantic-type: asset`, `x-asset` |
 | Fragment Reference, Model Type | element **Fragment Reference**, allowed models from the site | `x-semantic-type: reference`, `x-reference` |
 | Tags | element **Tags**, taxonomy sheet and category | array, `x-semantic-type: tags`, `x-taxonomy` |
 | Translatable, Unique | settings on text and number fields | `x-translatable`, `x-unique` |
@@ -25,7 +26,6 @@ SC Model Editor adds, in his structure and with tests:
 | David's | SC Model Editor | Stored as |
 |---|---|---|
 | `oneOf` with `const` discriminators in his engine | element **Multiple field, several models**: pick components; **Add type fields** gives each one its fixed type | `items: { oneOf: [{ $ref }…] }`, each component with a `const` field |
-| Image object with preview and editing dialog | element **Image** (src, alt, width, height) | object, `x-semantic-type: image` |
 | HTML rich text in his form | rich text **Stored as**: rich-text (SDK) or long-text + HTML (his) | `x-content-type: html` |
 | His engine | saves check with the SC SDK first; for `oneOf`, which the SDK doesn't support yet, his engine decides | `core/model/hybrid-validate.js`, `tools/deps/sc-engine/` |
 

@@ -26,9 +26,7 @@ const DRUG = {
     summary: {
       type: 'string', title: 'Summary', 'x-semantic-type': 'rich-text', 'x-translatable': true,
     },
-    image: {
-      type: 'string', title: 'Image', 'x-semantic-type': 'asset', 'x-asset': { types: ['image'] },
-    },
+    image: { $ref: 'https://headless.adobe.net/schemas/shared/image/versions/1.0.0', title: 'Image', required: ['alt'] },
     safetyInfo: {
       type: 'string', title: 'ISI', 'x-semantic-type': 'reference', 'x-reference': { schemas: ['safety-info'] },
     },
@@ -46,13 +44,30 @@ const DRUG = {
 const child = (model, key) => model.root.children.find((c) => c.key === key);
 
 describe('Content Fragment annotations (SC Model Editor)', () => {
+  it('keeps a retired Content Reference (x-semantic-type asset) untouched, as extras', () => {
+    const legacy = {
+      type: 'object',
+      title: 'Drug',
+      properties: {
+        image: {
+          type: 'string', title: 'Image', 'x-semantic-type': 'asset', 'x-asset': { types: ['image'] },
+        },
+      },
+    };
+    const { model } = parseSchema(legacy, { name: 'drug' });
+    expect(serializeSchema(model)).to.deep.equal(legacy);
+    expect(child(model, 'image')).to.include({ kind: 'string', variant: 'text' });
+    expect(child(model, 'image').extras).to.deep.equal({ 'x-semantic-type': 'asset', 'x-asset': { types: ['image'] } });
+  });
+
   it('round-trips every annotation unchanged, as modelled fields, not extras', () => {
     const { model } = parseSchema(DRUG, { name: 'drug' });
     expect(serializeSchema(model)).to.deep.equal(DRUG);
     expect(model.root.governance).to.equal('hls-governance');
     expect(child(model, 'ndc')).to.include({ unique: true });
     expect(child(model, 'summary')).to.include({ translatable: true, variant: 'rich-text' });
-    expect(child(model, 'image').assetTypes).to.deep.equal(['image']);
+    expect(child(model, 'image')).to.include({ kind: 'shared', variant: 'image', sharedVersion: '1.0.0' });
+    expect(child(model, 'image').requiredProperties).to.deep.equal(['alt']);
     expect(child(model, 'safetyInfo').refSchemas).to.deep.equal(['safety-info']);
     expect(child(model, 'areas')).to.include({ variant: 'tags', taxonomyCategory: 'therapeutic-area' });
     [model.root, ...model.root.children].forEach((n) => expect(n.extras).to.equal(undefined));
@@ -141,10 +156,12 @@ const PAGE = {
 };
 
 describe("David's schema features (SC Model Editor)", () => {
-  it('round-trips his image, his HTML rich text and a list with several models', () => {
+  it('round-trips his older image object, his HTML rich text and a list with several models', () => {
     const { model } = parseSchema(PAGE, { name: 'page' });
     expect(serializeSchema(model)).to.deep.equal(PAGE);
-    expect(child(model, 'hero')).to.include({ kind: 'object', variant: 'image' });
+    // David's image type is retired for Adrian Kozma's shared Image: an older one stays a Group
+    expect(child(model, 'hero')).to.include({ kind: 'object' });
+    expect(child(model, 'hero').extras).to.deep.equal({ 'x-semantic-type': 'image' });
     expect(child(model, 'intro')).to.include({ variant: 'rich-text', htmlHint: true });
     const sections = child(model, 'sections');
     expect(sections).to.include({ variant: 'mixed', item: null, itemTitle: 'Section' });

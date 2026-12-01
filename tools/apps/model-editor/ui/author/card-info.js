@@ -17,6 +17,7 @@
 
 import { elementFor } from '../../core/model/elements.js';
 import { getDef } from '../../core/model/query.js';
+import { optionalProperties } from '../../core/model/shared.js';
 
 // "1 item" and "≥ 1 item", but "1–3 items".
 const per = (count, unit) => (count === 1 ? unit.replace(/s$/, '') : unit);
@@ -53,7 +54,6 @@ export function kindLabel(model, node) {
     const names = (node.choices ?? []).map((id) => getDef(model, id)?.name).filter(Boolean);
     return names.length ? `Multiple field of ${names.join(', ')}` : 'Multiple field, several models';
   }
-  if (node.variant === 'image') return 'Image';
   if (node.variant === 'tags') return node.taxonomyCategory ? `Tags: ${node.taxonomyCategory}` : 'Tags';
   if (node.variant === 'reference') {
     return node.refSchemas?.length ? `Fragment Reference: ${node.refSchemas.join(', ')}` : 'Fragment Reference';
@@ -88,6 +88,10 @@ export function constraintChips(node) {
   if (node.kind === 'array') {
     const items = range(node.minItems, node.maxItems, ' items');
     if (items) chips.push(items);
+  }
+  if (node.kind === 'shared') {
+    optionalProperties(node).filter((p) => node.requiredProperties?.includes(p.key))
+      .forEach((p) => chips.push(`${p.title} required`));
   }
   if (node.default !== undefined && node.kind !== 'object' && node.kind !== 'array') {
     chips.push(`Default: ${String(node.default)}`);

@@ -87,7 +87,9 @@ describe('schema model elements', () => {
   it('creates the Content Fragment data types (SC Model Editor)', () => {
     expect(createNode('reference')).to.include({ kind: 'string', variant: 'reference', title: 'Fragment Reference' });
     expect(createNode('reference').refSchemas).to.deep.equal([]);
-    expect(createNode('asset')).to.include({ kind: 'string', variant: 'asset', title: 'Content Reference' });
+    expect(createNode('image')).to.include({
+      kind: 'shared', variant: 'image', sharedVersion: '1.0.0', title: 'Image',
+    });
     const tags = createNode('tags');
     expect(tags).to.include({ kind: 'array', variant: 'tags', title: 'Tags' });
     expect(tags.item).to.include({ kind: 'string', title: 'Tag' });
@@ -105,7 +107,7 @@ describe('schema model elements', () => {
 
   it('groups the palette by section', () => {
     const sections = paletteBySection();
-    expect(sections.map((s) => s.id)).to.deep.equal(['basic', 'datetime', 'references', 'structure']);
+    expect(sections.map((s) => s.id)).to.deep.equal(['basic', 'datetime', 'assets', 'references', 'structure']);
     const count = sections.reduce((n, s) => n + s.elements.length, 0);
     expect(count).to.equal(Object.keys(ELEMENTS).length);
   });

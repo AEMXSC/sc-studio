@@ -18,13 +18,15 @@
 // linter's job, so issues have a single source.
 
 import {
-  ANNOTATION_VARIANTS, ARRAY_VARIANTS, FORMAT_VARIANTS, OBJECT_VARIANTS, SEMANTIC_VARIANTS, createId,
+  ANNOTATION_VARIANTS, ARRAY_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS, createId,
 } from './elements.js';
+import { sharedSchemaRef } from './shared.js';
 
 const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'];
 const COMPOSITION = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else'];
 const ROOT_ONLY_KEYWORDS = Object.freeze(['$schema', '$id', '$vocabulary']);
 const DEFS_PREFIX = '#/$defs/';
+const SHARED_ANNOTATIONS = Object.freeze(['title', 'description', 'readOnly', 'default']);
 
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -71,14 +73,12 @@ function annotationKeywords(json, kind, variant) {
     flag('x-translatable');
     flag('x-unique');
   }
-  if (variant === 'asset' && (json['x-asset'] === undefined || isStringList(json['x-asset']?.types))) keys.push('x-asset');
   if (variant === 'reference' && (json['x-reference'] === undefined || isStringList(json['x-reference']?.schemas))) keys.push('x-reference');
   if (variant === 'tags') {
     keys.push('x-semantic-type');
     if (json['x-taxonomy'] === undefined || isPlainObject(json['x-taxonomy'])) keys.push('x-taxonomy');
   }
   if (kind === 'object' && typeof json['x-governance'] === 'string') keys.push('x-governance');
-  if (kind === 'object' && OBJECT_VARIANTS.includes(json['x-semantic-type'])) keys.push('x-semantic-type');
   if (variant === 'rich-text' && json['x-content-type'] === 'html') keys.push('x-content-type');
   return keys;
 }
@@ -111,8 +111,26 @@ function assign(target, json, keys) {
   });
 }
 
+/** A `$ref` to a shared schema (an image): a field whose shape the SDK owns (Adrian Kozma's). */
+function parseSharedRef(json, { name, version }) {
+  const node = {
+    id: createId(), kind: 'shared', variant: name, sharedVersion: version, title: '',
+  };
+  assign(node, json, SHARED_ANNOTATIONS);
+  const modelled = ['$ref', ...SHARED_ANNOTATIONS];
+  if (Array.isArray(json.required)) {
+    node.requiredProperties = [...json.required];
+    modelled.push('required');
+  }
+  const extras = collectExtras(json, modelled);
+  if (extras) node.extras = extras;
+  return node;
+}
+
 function parseRef(json, ctx) {
   const ref = json.$ref;
+  const shared = sharedSchemaRef(ref);
+  if (shared) return parseSharedRef(json, shared);
   if (typeof ref !== 'string' || !ref.startsWith('#')) {
     return unsupported(json, 'R8-external-ref');
   }
@@ -156,7 +174,6 @@ function parseNode(json, ctx) {
   if (missingType) node.missingType = true;
   let variant = kind === 'string' ? stringVariant(json) : undefined;
   if (kind === 'array' && ARRAY_VARIANTS.includes(json['x-semantic-type'])) variant = json['x-semantic-type'];
-  if (kind === 'object' && OBJECT_VARIANTS.includes(json['x-semantic-type'])) variant = json['x-semantic-type'];
   const mixed = kind === 'array' ? mixedChoices(json.items, ctx) : null;
   if (mixed) variant = 'mixed';
   if (variant) node.variant = variant;

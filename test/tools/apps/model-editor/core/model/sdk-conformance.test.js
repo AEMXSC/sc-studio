@@ -453,10 +453,9 @@ describe('SC SDK conformance', () => {
       date: { default: '2026-03-01' },
       time: { default: '09:30' },
       dateTime: { default: '2026-03-01T09:00:00Z' },
-      asset: { assetTypes: ['image'] },
       reference: { refSchemas: ['drug'] },
       tags: { taxonomyPath: '/taxonomy', taxonomyCategory: 'specialty' },
-      image: {},
+      image: { requiredProperties: ['alt'] },
       mixedList: {},
       group: {},
       list: { minItems: 1, maxItems: 4 },
@@ -472,7 +471,6 @@ describe('SC SDK conformance', () => {
       date: { kind: 'string', format: 'date' },
       time: { kind: 'string', format: 'time' },
       dateTime: { kind: 'string', format: 'date-time' },
-      asset: { kind: 'string' },
       reference: { kind: 'string' },
       tags: { kind: 'array' },
       image: { kind: 'object' },
@@ -499,8 +497,8 @@ describe('SC SDK conformance', () => {
       // A Group needs a field and a List an entry type: the editor asks for them before Save.
       // a list with several models needs its components chosen in its settings first
       const expected = {
-        group: ['list', 'image'].includes(from) ? [] : ['empty-group'],
-        list: ['group', 'list', 'tags', 'image'].includes(from) ? [] : ['R6-missing-items'],
+        group: ['list'].includes(from) ? [] : ['empty-group'],
+        list: ['group', 'list', 'tags'].includes(from) ? [] : ['R6-missing-items'],
         mixedList: ['mixed-choices'],
       };
       expect(codes, label).to.deep.equal(from === to ? [] : expected[to] ?? []);
@@ -579,6 +577,7 @@ describe('SC SDK conformance', () => {
       enum: [['Option 1', 'Option 2'], ['Beginner', 'Expert'], ['a', 'long-value']],
       number: [undefined, 0, 1, 5, 2.5, -10, 1000],
       boolean: [undefined, true, false],
+      assetRequired: [undefined, ['alt'], ['src', 'alt']],
     };
     const INVALID = {
       title: ['', '  ', '1st place', 'metadata', 'Section metadata', 'Name'],
@@ -595,6 +594,7 @@ describe('SC SDK conformance', () => {
       array: [['minItems', 'count'], ['maxItems', 'count']],
       object: [],
       ref: [],
+      shared: [['requiredProperties', 'assetRequired']],
     };
     FIELDS.integer = FIELDS.number;
     const DEF_NAMES = ['Card', 'Address', 'card_2', '1bad', 'Card'];

@@ -246,9 +246,6 @@ function lintNode(entry, report, model) {
     if (problem) report('default-invalid', 'error', `Default: ${problem}`, { field: 'default' });
   }
 
-  if (node.kind === 'object' && node.variant === 'image' && !node.children?.some((c) => c.key === 'src')) {
-    report('image-src', 'error', 'An Image needs a src field: the image URL.', {});
-  }
   if (node.kind === 'object') {
     if (!node.children?.length) {
       const message = entry.path.length || entry.def
