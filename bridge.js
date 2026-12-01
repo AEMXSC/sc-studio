@@ -162,6 +162,7 @@
     editing = null;
     el.removeAttribute('contenteditable');
     el.classList.remove('sc-editing');
+    el.style.removeProperty('text-transform');
     show(el, value);
   }
 
@@ -179,6 +180,9 @@
   /** Editable at once, with the text the app shows; Studio's stored value replaces it in onRecord. */
   function startEditing(el, path, field) {
     const type = typeOf(el);
+    // innerText applies CSS text-transform: show and read the text as stored (an uppercase
+    // eyebrow would otherwise save in capitals); stopEditing puts the app's style back
+    el.style.textTransform = 'none';
     const base = valueOf(el, type);
     el.innerText = base;
     el.setAttribute('contenteditable', 'plaintext-only');
