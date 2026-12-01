@@ -123,6 +123,23 @@ Opening a record from a mapped folder in Experience Workspace's browse (`https:/
 
 ## Set it up on your site
 
+### Fastest: let your code editor do it
+
+Open your app's folder in Claude Code, GitHub Copilot, Cursor or Codex, and paste:
+
+> Use https://github.com/AEMXSC/sc-studio (read its AGENTS.md) to make this app editable in SC Studio. The Experience Workspace site is `<org>/<site>`. Show me the config changes before you apply them.
+
+The agent follows this repo's [AGENTS.md](../AGENTS.md):
+
+1. It reads your app and tells you what it will change.
+2. It adds the bridge and the markup (step 5 below).
+3. It writes steps 1–3 of the config with [`scripts/setup-site.mjs`](../scripts/setup-site.mjs). You get a dry run first; it only adds rows and backs up both configs.
+4. It has you check the result in the visual editor on localhost.
+
+Org config changes need an AEMXSC org admin. If you aren't one, the agent gives you the lines to send to them.
+
+### By hand
+
 Everything below is configuration in Experience Workspace except step 5, which is a few lines in your app. Full details are in the [README](../README.md).
 
 ### 0. Structured content (once per site)
