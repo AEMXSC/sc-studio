@@ -17,6 +17,7 @@
 
 import { ANNOTATION_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS } from './elements.js';
 import { encodePointerToken } from './parse.js';
+import { sharedSchemaId } from './shared.js';
 
 function defRef(name) {
   return `#/$defs/${encodePointerToken(name)}`;
@@ -38,7 +39,6 @@ function serializeStringKeywords(out, node) {
     out['x-content-type'] = 'html';
   }
   if (ANNOTATION_VARIANTS.includes(variant)) out['x-semantic-type'] = variant;
-  if (variant === 'asset' && node.assetTypes?.length) out['x-asset'] = { types: [...node.assetTypes] };
   if (variant === 'reference' && node.refSchemas) out['x-reference'] = { schemas: [...node.refSchemas] };
   if (variant === 'choice') put(out, 'enum', Array.isArray(node.enum) ? [...node.enum] : node.enum);
   put(out, 'minLength', node.minLength);
@@ -68,7 +68,6 @@ function serializeAnnotations(out, node) {
     if (Object.keys(taxonomy).length) out['x-taxonomy'] = taxonomy;
   }
   if (node.kind === 'object' && hasText(node.governance)) out['x-governance'] = node.governance;
-  if (node.kind === 'object' && node.variant === 'image') out['x-semantic-type'] = 'image';
 }
 
 /** `defName(id)` resolves component ids to names. */
@@ -81,6 +80,15 @@ export function serializeNode(node, defName) {
     out.$ref = defRef(defName(node.refDefId) ?? '');
     if (hasText(node.title)) out.title = node.title;
     if (hasText(node.description)) out.description = node.description;
+    return appendExtras(out, node.extras);
+  }
+  if (node.kind === 'shared') {
+    out.$ref = sharedSchemaId(node.variant, node.sharedVersion);
+    if (hasText(node.title)) out.title = node.title;
+    if (hasText(node.description)) out.description = node.description;
+    if (Array.isArray(node.requiredProperties)) out.required = [...node.requiredProperties];
+    put(out, 'default', node.default);
+    if (typeof node.readOnly === 'boolean') out.readOnly = node.readOnly;
     return appendExtras(out, node.extras);
   }
 

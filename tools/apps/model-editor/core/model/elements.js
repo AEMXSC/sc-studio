@@ -32,17 +32,16 @@ export const SEMANTIC_VARIANTS = Object.freeze(['long-text', 'rich-text']);
  * SC Model Editor: Content Fragment features as `x-` annotations the SC SDK ignores
  * (AEMXSC sc-hls-prototype docs/annotations.md). String variants stored as `x-semantic-type`.
  */
-export const ANNOTATION_VARIANTS = Object.freeze(['asset', 'reference']);
+export const ANNOTATION_VARIANTS = Object.freeze(['reference']);
 /** Array variants: a list of tag ids from the site taxonomy. */
 export const ARRAY_VARIANTS = Object.freeze(['tags', 'mixed']);
-/** Object variants: David Nuescheler's image (an object with src, alt, width, height). */
-export const OBJECT_VARIANTS = Object.freeze(['image']);
 export const PRIMITIVE_KINDS = Object.freeze(['string', 'number', 'integer', 'boolean']);
 
 // named as in AEM's Content Fragment Model editor
 const PALETTE_SECTIONS = Object.freeze([
   { id: 'basic', label: 'Data types' },
   { id: 'datetime', label: 'Date and time' },
+  { id: 'assets', label: 'Assets' },
   { id: 'references', label: 'References and tags' },
   { id: 'structure', label: 'Composite' },
 ]);
@@ -150,14 +149,16 @@ export const ELEMENTS = freezeAll({
     description: 'An exact moment, stored in UTC.',
     sections: ['general', 'default'],
   },
-  asset: {
-    label: 'Content Reference',
+  // Adrian Kozma's Image: the SC SDK's shared image schema, referenced by its `$id` (shared.js)
+  image: {
+    label: 'Image',
     icon: 'image',
-    kind: 'string',
-    variant: 'asset',
-    class: 'reference',
-    palette: 'references',
-    description: 'An image or other asset from AEM Assets, stored as its delivery URL.',
+    kind: 'shared',
+    variant: 'image',
+    version: '1.0.0',
+    class: 'shared',
+    palette: 'assets',
+    description: 'An image: its source and alt text.',
     sections: ['general', 'asset'],
   },
   reference: {
@@ -179,16 +180,6 @@ export const ELEMENTS = freezeAll({
     palette: 'references',
     description: 'Tags from the site taxonomy, stored as their ids.',
     sections: ['general', 'taxonomy'],
-  },
-  image: {
-    label: 'Image',
-    icon: 'image',
-    kind: 'object',
-    variant: 'image',
-    class: 'image',
-    palette: 'references',
-    description: 'An image with its alt text and size, previewed and edited in a dialog (David\'s image type).',
-    sections: ['general', 'fields'],
   },
   group: {
     label: 'Composite',
@@ -228,8 +219,9 @@ export function elementOf(node) {
   if (node.kind === 'string') {
     return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? 'text';
   }
-  if (node.kind === 'object' && OBJECT_VARIANTS.includes(node.variant)) {
-    return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? null;
+  if (node.kind === 'shared') {
+    return Object.values(ELEMENTS)
+      .find((el) => el.kind === 'shared' && el.variant === node.variant)?.id ?? null;
   }
   if (node.kind === 'array' && ARRAY_VARIANTS.includes(node.variant)) {
     return Object.values(ELEMENTS).find((el) => el.variant === node.variant)?.id ?? null;
@@ -249,22 +241,12 @@ export function createNode(elementId, { siblingKeys = null, title } = {}) {
   const node = { id: createId(), kind: el.kind, title: title ?? el.label };
   if (el.variant) node.variant = el.variant;
   if (el.variant === 'choice') node.enum = [...DEFAULT_CHOICES];
+  if (el.kind === 'shared') node.sharedVersion = el.version;
   if (el.kind === 'object') node.children = [];
   if (el.kind === 'array') node.item = null;
   if (el.variant === 'tags') node.item = { id: createId(), kind: 'string', title: 'Tag' };
   if (el.variant === 'reference') node.refSchemas = [];
   if (el.variant === 'mixed') node.choices = [];
-  if (el.variant === 'image') {
-    const part = (kind, key, title, extra = {}) => ({
-      id: createId(), kind, key, title, keyLocked: false, keyManual: true, ...extra,
-    });
-    node.children = [
-      part('string', 'src', 'Image URL', { required: true }),
-      part('string', 'alt', 'Alt text', { translatable: true }),
-      part('integer', 'width', 'Width', { minimum: 0 }),
-      part('integer', 'height', 'Height', { minimum: 0 }),
-    ];
-  }
   if (Array.isArray(siblingKeys)) node.key = deriveKey(node.title, siblingKeys);
   return node;
 }

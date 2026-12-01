@@ -9,6 +9,7 @@ import { html, nothing } from 'da-lit';
 import { section, switchField, textField } from './controls.js';
 import { addDiscriminators } from '../../../core/model/commands.js';
 import { discriminatorOf } from '../../../core/model/lint.js';
+import { optionalProperties, sharedSchemaOf } from '../../../core/model/shared.js';
 
 /** The site's model names, for the reference and governance pickers. Listed once per site. */
 const siteModels = new Map();
@@ -51,17 +52,26 @@ export function flags(ctx) {
   `);
 }
 
-const ASSET_TYPES = [
-  { value: 'image', text: 'Images' },
-  { value: 'video', text: 'Videos' },
-  { value: 'document', text: 'Documents' },
-];
+// Adrian Kozma's asset section: which properties of an image (a shared schema) authors must fill
+// in. The SDK fixes the rest of its shape.
+function toggleRequired(ctx, key, on) {
+  const rest = (ctx.node.requiredProperties ?? []).filter((k) => k !== key);
+  const next = on ? [...rest, key] : rest;
+  ctx.update({ requiredProperties: next.length ? next : undefined });
+}
 
 export function asset(ctx) {
-  const selected = ctx.node.assetTypes ?? [];
-  return section('asset', 'Content Reference', html`
-    <p class="hint">Authors pick from AEM Assets or upload; the record stores the delivery URL.</p>
-    ${checkList(ASSET_TYPES, selected, (assetTypes) => ctx.update({ assetTypes: assetTypes.length ? assetTypes : undefined }), { label: 'Accept' })}
+  const { node } = ctx;
+  const properties = optionalProperties(node);
+  if (!properties.length) return nothing;
+  const { title } = sharedSchemaOf(node);
+  const required = node.requiredProperties ?? [];
+  return section('asset', title, html`
+    ${properties.map((p) => html`
+      <se-checkbox .checked=${required.includes(p.key)}
+        description=${`Authors must fill in the ${p.title.toLowerCase()} of the ${title.toLowerCase()}.`}
+        @change=${(e) => toggleRequired(ctx, p.key, e.target.checked)}>Require ${p.title.toLowerCase()}</se-checkbox>
+    `)}
   `);
 }
 

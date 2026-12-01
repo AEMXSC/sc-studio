@@ -4,9 +4,10 @@
   "type": "module",
   "description": "SC Studio and SC Model Editor: da.live apps for Structured Content",
   "scripts": {
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "build:da-sc-sdk": "esbuild --format=esm --minify ./tools/deps/da-sc-sdk/src/index.js --bundle --outfile=./tools/deps/da-sc-sdk/dist/index.js"
   },
   "devDependencies": {
-    "@adobe/da-sc-sdk": "0.6.1"
+    "@adobe/da-sc-sdk": "0.7.0"
   }
 }
