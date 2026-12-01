@@ -20,7 +20,32 @@ One copy of this app serves every site: each site configures it in Experience Wo
 
 ---
 
+## Set it up with your code editor
+
+Point your coding agent (Claude Code, GitHub Copilot, Cursor, Codex) at this repo. It reads [AGENTS.md](AGENTS.md), instruments your app and writes the site's config in Experience Workspace. Open your app's folder in the editor and paste:
+
+> Use https://github.com/AEMXSC/sc-studio (read its AGENTS.md) to make this app editable in SC Studio. The Experience Workspace site is `<org>/<site>`. Show me the config changes before you apply them.
+
+What it does:
+
+1. **Reads your app** to find which components render which records and fields, and tells you what it will change.
+2. **Adds the bridge:** the `sc:site` meta tag and `bridge.js`, in the right place for Next.js, React/Vite, Astro or EDS.
+3. **Marks up your components** with `data-content-path` and `data-aue-*`, so clicks select records and text edits in place.
+4. **Writes the config** with [`scripts/setup-site.mjs`](scripts/setup-site.mjs): `editor.path` rows, `channels` rows and `sc-studio.form` = `live`. It shows you a dry run first, only adds rows, and backs both configs up before saving.
+5. **Checks it** with your app on localhost in the visual editor.
+
+The org config write needs an org admin. You can also run the script yourself:
+
+```bash
+npx github:adobe-rnd/da-auth-helper token     # once: an Experience Workspace token in ~/.aem/da-token.json
+node scripts/setup-site.mjs --site <org>/<site> --folders offers,heroes \
+  --channel "offer|App · offers|https://my-app.vercel.app/?tier={tier}|desktop"          # dry run
+# the same with --apply to write
+```
+
 ## Use it on a site (three steps)
+
+These are the steps the script and the agent do for you.
 
 ### 1. Point a records folder at the app (org config)
 
