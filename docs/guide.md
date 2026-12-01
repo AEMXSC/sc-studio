@@ -1,128 +1,192 @@
-# SC Studio setup guide
+# SC Studio: team guide
 
-*For the XSC team. A shareable web version of this guide also exists; this copy lives with the code so it stays current.*
+*For the XSC team: how to demo SC Studio, how to get access, and how to set it up on your own site.*
 
-SC Studio puts the AEM structured content form next to a live preview of every channel that uses the record: an app, a kiosk, a website page or a phone. Authors press **Send** and the preview refreshes on its own. It's the structured-content version of a Content Fragment preview URL.
+SC Studio is an **Experience Workspace app for AEM structured content**. It has two editors that open the same records:
+
+| | **Visual editor** | **SC Editor** |
+|---|---|---|
+| **What it is** | Your app on the canvas. Click any content and edit it in place, as in Universal Editor. | One record with all its fields, its channels, metadata, versions and references, as in the Content Fragment editor. |
+| **Open it** | [`da.live/app/aemxsc/sc-studio/studio`](https://da.live/app/aemxsc/sc-studio/studio), then paste the app's address | Open a record in a mapped folder from Experience Workspace's browse, or `studio#/<org>/<site>/<record>` |
+| **Best for** | Marketers and demos: "edit the experience, not a form" | Content owners and regulated content: review, metadata, history, where it's used |
+
+Both editors save to the same record in Experience Workspace, and every channel that reads that record updates. **Open in SC Editor** and **Open in visual editor** move between them.
+
+**Contents:** [Try it now](#try-it-now) · [Get access](#get-access) · [Visual editor](#visual-editor) · [SC Editor](#sc-editor) · [Demo talk tracks](#demo-talk-tracks) · [Set it up on your site](#set-it-up-on-your-site) · [Troubleshooting](#troubleshooting) · [Links](#links)
+
+---
+
+## Try it now
+
+| Open | Link |
+|---|---|
+| Visual editor on the WKND app | [studio?app=wknd-next-sc.vercel.app](https://da.live/app/aemxsc/sc-studio/studio?app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F) |
+| Visual editor on Citizens offers (an EDS page) | [studio?app=…citizens…/sc-demo](https://da.live/app/aemxsc/sc-studio/studio?app=https%3A%2F%2Fmain--citizens--aemxsc.aem.live%2Fsc-demo) |
+| SC Editor on a healthcare safety record (ISI) | [Corvanta ISI](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/hls-structured/safety-info/corvanta-isi) |
+| SC Editor on a WKND trail alert | [Leave No Trace](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/alerts/leave-no-trace) |
+
+Sign in to Experience Workspace with your Adobe ID when asked.
+
+## Get access
+
+You need **write** access to the site in the `aemxsc` Experience Workspace org. Without it, Studio opens but can't load or save records.
+
+Ask an AEMXSC org admin to add your Adobe ID to these rows of the org's permissions sheet (`https://da.live/config#/aemxsc/`):
+
+| Path | Actions | Gives you |
+|---|---|---|
+| `/<site>/ + **` | `write` | The site's records and models |
+| `/<site>/CONFIG` | `read` | The site's channels and settings, which Studio reads |
+
+The WKND and healthcare sites (`wknd-adventures`, `hls-structured`) are already open to the `aemxsc` IMS org, so most of the team has access already.
+
+---
+
+## Visual editor
+
+![The visual editor in Experience Workspace: the WKND app on the canvas, the Torres del Paine alert title selected and editable in place, and its record in the panel on the right](images/01-visual-editor.png)
+
+*The WKND app in the visual editor. The trail alert's title is selected on the page. Its record is open on the right, with that field outlined.*
+
+1. **Open an app.** Go to `https://da.live/app/aemxsc/sc-studio/studio` and paste the app's address into the address bar at the top. Studio reads which site the app uses from the page itself and reports **"aemxsc/wknd-adventures · 15 records on this page"**.
+2. **Click to edit.** In **✎ Edit** mode, hovering outlines what you can change. Clicking selects it and opens its record on the right.
+   - **Text** can be typed straight into the page. Enter finishes a one-line field, and Esc undoes.
+   - **Images, links, lists and other fields** are edited in the panel. Images come from AEM Assets or an upload.
+3. **Watch it update.** As you type, every place on the page that shows that record changes too, and the record saves itself. The alert above shows in three places on the WKND home page.
+4. **Preview and publish.** **▶ Preview** turns editing off, so links and buttons work. **Publish** sends the records you changed to **Preview** (the AEM preview tier) or **Live**.
+5. **Go deeper.** **Open in SC Editor** at the top of the panel opens the same record with every field, its metadata and its history. **Open in visual editor** there brings you back.
+
+Other controls: the device button (desktop, tablet, phone), **↗** opens the app in a new tab, **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z). Studio remembers the last app you opened.
+
+**Which apps work:** any web app (Next.js, React, Astro, an EDS page) that adds the bridge script and Universal Editor-style markup. See [Make your app editable](../README.md#make-your-app-editable-three-additions).
+
+---
+
+## SC Editor
+
+![SC Editor in Experience Workspace: the Corvanta ISI record, its fields on the left and the drug page that uses it on the right](images/02-sc-editor.png)
+
+*A safety record (ISI) in SC Editor. Its fields are on the left. On the right is the drug page that uses it, updating as you type.*
+
+Opening a record from a mapped folder in Experience Workspace's browse (`https://da.live/#/<org>/<site>/<folder>`) opens SC Editor.
+
+**Header**
+
+- **‹ folder › title ▾**: the folder goes back to browse. The **▾** menu lists the folder's other records, to switch without going back.
+- **Open in visual editor**: the same record, on the app page that shows it.
+- **Editor | JSON preview**: the form, or the record as the JSON that apps receive.
+- **Edit model**: opens this record's model in SC Model Editor, in a new tab.
+- **Preview** and **Publish**: send the record to the AEM preview tier, or live. The status next to them says where it is: *Saved, not previewed yet*, *Previewed, not published*, or *Published*.
+
+**Left: Fields.** Every field in the model. Click one to jump to it. Required fields are marked with *, and a field with an error is flagged.
+
+**Middle: the form.** Changes save to Experience Workspace as you type. Rich text fields have a small toolbar. Reference fields (a drug, an alert) have **Open**, to open the referenced record.
+
+**Right: the channel preview.** Every channel that uses this record, from the site's `channels` sheet. Pick one from the menu. **Draft** shows your changes as you type, and **Live** shows what visitors see. **Open channel ↗** opens it full screen.
+
+**Far right: the rail.** ⓘ **Info**, ⟲ **Versions** and 🔗 **References** open a panel beside the preview. Click the same icon again to close it.
 
 | | |
 |---|---|
-| **App URL** | `https://da.live/app/aemxsc/sc-studio/studio#` |
-| **Repo** | [AEMXSC/sc-studio](https://github.com/AEMXSC/sc-studio) |
-| **Already on** | Fréscopa `/roasts` · WKND `/wknd-next` |
-| **Setup per site** | Two config entries, no code |
+| ![The Info panel's Basic tab: status, title, location, model, first and last versions, previewed and published dates](images/03-sc-editor-info.png) | ![The Info panel's Metadata tab: content owner, MLR status, job code, approved and expiry dates, audience, regions](images/04-sc-editor-metadata.png) |
+| **Info · Basic.** Where the record is: its status, location, model, versions, and when it was last previewed and published, and by whom. | **Info · Metadata.** Metadata kept beside the record and never delivered to apps. For healthcare, it's the MLR review: owner, status, job code, approval and expiry dates. Each site picks its own fields. |
+| ![Versions: a label box with Save version, and the record's history with Compare and Restore](images/05-sc-editor-versions.png) | ![References: Used by (2), the drug and the landing page; Uses (1), the drug](images/06-sc-editor-references.png) |
+| **Versions.** Save a labelled version ("Before MLR"), compare any version with the current one field by field, and restore it. Publishing saves a version too. | **References.** **Used by** lists the records that point at this one, so you know what a change reaches. **Uses** lists the records it points at. |
+| ![JSON preview: the record as JSON](images/07-sc-editor-json.png) | ![The record switcher open on a WKND alert, listing the folder's other alerts](images/08-sc-editor-switcher.png) |
+| **JSON preview.** Exactly what apps get from the Structured Content API. Read-only. | **Switcher.** The **▾** next to the title lists the other records in the folder. |
 
-![SC Studio: the WKND trail alert form on the left, and the WKND app preview on the right with the alert highlighted](images/01-studio-app.png)
-
-*A WKND trail alert open in SC Studio. The form is on the left. On the right is the **App · trail alert** channel, with the record highlighted in the app. Inside DA, the DA header sits above this view.*
-
-**Contents:** [Use it in a demo](#use-it-in-a-demo) · [WKND talk track](#wknd-talk-track-3-minutes) · [Set it up on your site](#set-it-up-on-your-site) · [Troubleshooting](#troubleshooting) · [Links](#links)
+**On a laptop:** under 1600 px wide, the Fields list shows icons only. Under 1440 px, the Info, Versions and References panel covers the preview while it's open.
 
 ---
 
-## Use it in a demo
+## Demo talk tracks
 
-1. **Open a record in DA.** Browse to a records folder that's mapped to SC Studio (for example `/wknd-next/alerts` on wknd-adventures) and open a record. It opens in SC Studio instead of the plain form.
-2. **Pick a channel.** The menu at the top right lists only the channels for this record's schema: app, phone or website for a WKND alert. Each one is framed at its real size (desktop 1280×800, phone 390×844, kiosk 1080×1920) and scaled to fit.
-3. **Edit, then press Send.** Change a field and press the form's **Send**. Within about 4 seconds SC Studio sees the new version, reindexes that record and reloads the channel. You don't need to refresh anything yourself.
-   - **Live form** (`?form=live`, or `sc-studio.form` = `live` in the site config): the channel shows changes as you type, changes save to DA automatically, and **Preview** and **Publish** sit above the form. An app that doesn't listen for drafts updates after **Preview**.
-4. **Compare draft and live.** **Draft** shows the previewed version (and live drafts). **Live** shows what visitors see. Use **Open channel ↗** to open the channel full screen in a new tab, and **↻** to reload it.
+### WKND: edit the experience, not a form (3 minutes)
 
-| Phone channel | Website channel |
-|---|---|
-| ![The same trail alert in the WKND app at phone size](images/02-studio-phone.png) | ![The same alert on the wknd-adventures /trip-companion EDS page, Published tier](images/03-studio-website.png) |
-| **Phone · trail alert**: the same record in the app at phone size. | **Website · trip companion** on **Live**: the same alert on the EDS site, rendered by the `wknd-sc-list` block. |
+1. **Frame it.** *"WKND keeps its trail alerts, adventures and heroes as structured content in AEM. One record feeds the member app, the phone view and the website."*
+2. **Open the app** in the [visual editor](https://da.live/app/aemxsc/sc-studio/studio?app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F). *"This is the real Next.js app, not a mock-up."*
+3. **Edit in place.** Click the Torres del Paine alert's title and type. *"It changes in the alerts band, on the Patagonia card and in My Trip: one record, three places."*
+4. **Show the record.** **Open in SC Editor**. *"Same content as a governed record: every field, the channels that use it, its versions."* Switch the channel to **Website · trip companion** to show the EDS site using the same alert.
+5. **Publish.** **Publish** → **Live**. *"Every channel picks it up on its next load. No rebuild, no deploy."*
+6. **Optional contrast.** The Content Fragment version of the same app at [wknd-next.vercel.app](https://wknd-next.vercel.app), in Universal Editor. Same app, different back end.
 
-![The Maya Surfer hero record: the form keeps the profile.name token, the app shows "Maya, the swell is lining up"](images/04-studio-hero.png)
+### Healthcare: regulated content in one place (3 minutes)
 
-*A personalized hero record. The form keeps the `{{profile.name}}` token. The preview resolves it for the persona the record belongs to, so you see **"Maya, the swell is lining up"** with the surf image.*
-
----
-
-## WKND talk track (3 minutes)
-
-1. **Frame it.** *"WKND keeps its trail alerts as structured content in AEM Edge Delivery. One record feeds the member app, the phone experience and the website."*
-2. **Show the record.** Open `/wknd-next/alerts/leave-no-trace`. Point out the typed fields from the schema, and the app preview on the right with that alert highlighted.
-3. **Make a change.** Change the fine in the Details field and press **Send**. The app preview refreshes with the new text.
-4. **Same content, other channels.** Switch to **Phone**, then **Website · trip companion**. It's one edit on all three surfaces.
-5. **Personalization.** Open `/wknd-next/hero/maya-surfer`. The author writes `{{profile.name}}` once and each persona sees their own copy and image.
-6. **Optional contrast.** Show the Content Fragment version of the same app at [wknd-next.vercel.app](https://wknd-next.vercel.app), edited in Universal Editor. The app is the same, and only the backend differs.
-
-![The WKND Patagonia W Trek adventure record: layout set to featured and a linked trail alert; the app shows the featured card with that alert](images/05-studio-adventure.png)
-
-*A WKND adventure record. **Layout** set to `featured` gives it the large card. **Linked trail alert** points at another record by path, and that alert appears on the card. Change either field, press Send, and the app shows the change.*
+1. **Frame it.** *"A pharma brand reuses its Important Safety Information on every drug page, ad and app. Changing it needs MLR approval."*
+2. **Open the [Corvanta ISI](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/hls-structured/safety-info/corvanta-isi).** The drug page that uses it is on the right.
+3. **Metadata.** ⓘ → **Metadata**: MLR status, job code, approval and expiry dates. *"Review data lives with the content but is never published."*
+4. **Where it's used.** 🔗 **References**: the drug and the landing page. *"Before changing it, you know exactly what it reaches."*
+5. **Versions.** ⟲ → save "Before MLR", edit a sentence, then **Compare**. *"Reviewers see exactly what changed, field by field. Restore is one click."*
+6. **Publish** once approved. Every page and channel that uses the ISI gets the new version.
 
 ---
 
 ## Set it up on your site
 
-You need a DA site with structured content: schemas, records, and an index. SC Studio itself takes two config entries and no code.
+Everything below is configuration in Experience Workspace except step 5, which is a few lines in your app. Full details are in the [README](../README.md).
 
-### 0. Before you start (once per site)
+### 0. Structured content (once per site)
 
-- **Schemas** are made in the schema manager at `https://da.live/app/aemsites/sc-editor/schemas#/<org>/<site>`. They're plain JSON Schema stored at `/.da/forms/schemas/<name>.html`. Use `"x-semantic-type": "long-text"` for multi-line fields.
-- **Records** go in one folder per type, for example `/wknd-next/alerts/`. Create them in the form editor, or seed them with a script. For an example, see [`scripts/seed-sc.mjs`](https://github.com/AEMXSC/wknd-next/blob/main/scripts/seed-sc.mjs) in wknd-next.
-- **Index:** a new site has no query index until someone builds it, once per tier (`POST https://sc-api.adobeaem.workers.dev/{preview|live}/<org>/<site>/query.json`). After that, each publish reindexes its record.
+- **Models** are JSON Schema, made in SC Model Editor and stored at `/.da/forms/schemas/<name>.html`.
+- **Records** live in one folder per type, for example `/wknd-next/alerts/`.
+- **Index:** build the site's query index once per tier (`POST https://sc-api.adobeaem.workers.dev/{preview|live}/<org>/<site>/query.json`). After that, each publish reindexes its record. Apps only ever GET it.
 
-> **Build the index once, on purpose.** A POST to `query.json` rebuilds the whole index. Channel apps must only ever GET it.
+### 1. Open the folder in SC Studio (org config)
 
-### 1. Map your records folder to SC Studio (org config)
-
-Open `https://da.live/config#/<org>/` and add one `editor.path` row in the **data** sheet for each folder of records. Keep the trailing `#`. The path is case-sensitive.
+In `https://da.live/config#/<org>/`, **data** sheet, add one row per records folder. Keep the trailing `#`; the path is case-sensitive.
 
 | key | value |
 |---|---|
 | `editor.path` | `/<org>/<site>/<folder>=https://da.live/app/aemxsc/sc-studio/studio#` |
 
-Example from aemxsc:
+> **The org config is shared.** Every site in the org reads it, and it holds permissions too. Add your rows and leave the others as they are.
 
-```
-/aemxsc/wknd-adventures/wknd-next=https://da.live/app/aemxsc/sc-studio/studio#
-```
+### 2. List the channels (site config)
 
-> **The org config is shared.** Every site in the org reads it, and it also holds permissions. Add your row and leave every other row as it is.
-
-### 2. List the channels to preview (site config)
-
-Open `https://da.live/config#/<org>/<site>/` and add a sheet named exactly **`channels`** with these four columns. The older name, `previews`, also works. `channels` is the name Frescopa Studio reads too. Devices are `phone`, `tablet`, `desktop`, `kiosk` and `car`. Add one row per channel. The WKND rows are below:
+In `https://da.live/config#/<org>/<site>/`, add a sheet named **`channels`**, one row per place a record shows:
 
 | schema | label | url | device |
 |---|---|---|---|
 | `wknd-trail-alert` | App · trail alert | `https://wknd-next-sc.vercel.app/?tier={tier}&cf={path}` | `desktop` |
-| `wknd-trail-alert` | Phone · trail alert | `https://wknd-next-sc.vercel.app/?tier={tier}&cf={path}` | `phone` |
 | `wknd-trail-alert` | Website · trip companion | `https://main--{site}--{org}.aem.{tld}/trip-companion` | `desktop` |
-| `wknd-hero` | App · hero for this persona | `https://wknd-next-sc.vercel.app/?tier={tier}&persona={slug}` | `desktop` |
-| `roast` | Kiosk · roast | `https://frescopa-kiosk.vercel.app/?tier={tier}&product={path}` | `kiosk` |
+| `safety-info` | On a drug page that uses it | `https://sc-hls-prototype.vercel.app/view{path}?tier={tier}&context=page` | `desktop` |
 
-**URL tokens**
+Tokens: `{tier}` (`preview` or `live`), `{tld}` (`page` or `live`), `{path}`, `{slug}`, `{org}`, `{site}`. Devices: `phone`, `tablet`, `desktop`, `kiosk`, `car`. An empty **schema** shows the row for every record. The visual editor only lets an app edit when its address matches a `url` here (apps on `localhost` always can).
 
-| Token | Becomes | Example |
+### 3. Turn on SC Editor (site config)
+
+In the site config's **data** sheet, add `sc-studio.form` = `live`. Without it, records open in the older embedded form. All AEMXSC sites have it. For one visit, `?form=live` on the Studio URL does the same.
+
+### 4. Add metadata (optional)
+
+To give every model a **Metadata** tab, run SC Studio's script once. It's a dry run unless you add `--apply`, and it backs up every model first:
+
+```bash
+node scripts/add-metadata.mjs --site <org>/<site> --name <site>-metadata --apply
+```
+
+Use `--template <file>` for your own fields, as healthcare does. See [Metadata](../README.md#metadata-any-project).
+
+### 5. Make your app editable in the visual editor
+
+Add the site meta tag, the bridge script and Universal Editor-style markup. See [Make your app editable](../README.md#make-your-app-editable-three-additions). wknd-next, the healthcare prototype and Citizens' `sc-offer` block are working examples.
+
+### Check it
+
+1. Open a record from browse. It opens in SC Editor, the channel menu lists your rows, and the preview shows the record.
+2. Edit a field. The **Draft** preview changes as you type.
+3. Paste your app's address into the visual editor. The address bar reports your site and the number of records on the page.
+
+---
+
+## Sites using it
+
+| Site | Folders in SC Editor | Visual editor app |
 |---|---|---|
-| `{tier}` | the Draft / Live toggle | `preview`, `live` |
-| `{tld}` | the matching EDS host | `page` (aem.page), `live` (aem.live) |
-| `{path}` | record path | `/wknd-next/alerts/leave-no-trace` |
-| `{slug}` | last path segment | `leave-no-trace` |
-| `{org}`, `{site}` | from the record | `aemxsc`, `wknd-adventures` |
-
-- **schema** must match the record's schema name. A row with an empty schema shows for every record.
-- **url** must start with `https://`. **device** is `phone`, `tablet`, `desktop`, `kiosk` or `car`, and `phone` when it's empty.
-- Without either sheet, SC Studio shows the form plus a note saying no channels are configured.
-- **Live as you type:** to show drafts before they're previewed, the channel app listens for SC Studio's messages. See "Live drafts" in the [README](../README.md#live-drafts). wknd-next does this.
-
-### 3. Make your channel app read the record (your app)
-
-The preview frame simply loads your URL, so the app decides what `{path}` and `{tier}` mean. The [wknd-next](https://github.com/AEMXSC/wknd-next) app does three things you can copy:
-
-- It reads `?tier=preview` and queries the preview tier: `https://sc-api.adobeaem.workers.dev/preview/<org>/<site>/query.json`.
-- It re-reads each record from `https://da-sc.adobeaem.workers.dev/<tier>/<org>/<site><path>`, so an edit shows up before the index catches up.
-- It finds `?cf=<path>` through a `data-content-path` attribute, then scrolls to that record and highlights it.
-
-The page must be allowed to load inside a frame on da.live. Next.js and EDS pages allow that by default.
-
-### 4. Check it (2 minutes)
-
-1. Open a record: `https://da.live/app/aemxsc/sc-studio/studio#/<org>/<site>/<folder>/<record>`.
-2. The status at the top should read **Schema: &lt;your-schema&gt; · watching for changes**, and the channel menu should list your rows.
-3. Edit a field and press **Send**. The preview reloads within a few seconds.
+| `aemxsc/wknd-adventures` | `/wknd-next` | [wknd-next-sc.vercel.app](https://wknd-next-sc.vercel.app) |
+| `aemxsc/hls-structured` (healthcare) | `/drugs`, `/safety-info`, `/medication-guides`, `/providers`, `/landing-pages` | [sc-hls-prototype.vercel.app](https://sc-hls-prototype.vercel.app) |
+| `aemxsc/frescopa26` | `/roasts`, `/product-stories` | Fréscopa kiosk (channels only) |
+| `aemxsc/citizens` | `/sc` | [`/sc-demo`](https://main--citizens--aemxsc.aem.live/sc-demo) on the EDS site |
 
 ---
 
@@ -130,25 +194,26 @@ The page must be allowed to load inside a frame on da.live. Next.js and EDS page
 
 | You see | Likely cause | Fix |
 |---|---|---|
-| The record opens in the plain form, not SC Studio | The `editor.path` row is missing, has no trailing `#`, or has a different case | Fix the row in the org config |
-| "No previews configured" | The site config has no `previews` sheet, or no row has a valid url and device | Add the sheet (step 2) |
-| The channel menu shows other schemas' rows | No row matches this record's schema, so all rows are shown | Check that **schema** matches the schema name exactly |
-| The preview is blank or refuses to load | The channel blocks framing (X-Frame-Options or CSP), or the URL isn't https | Allow da.live to frame it, or use **Open channel ↗** |
-| Send works but the preview shows old content | The channel app caches, or reads only the index | Re-read records from da-sc and skip the CDN cache |
-| A new record doesn't appear in lists | The site's index was never built | Build it once per tier (step 0) |
+| A record opens in the plain form or canvas, not SC Editor | No `editor.path` row for its folder, no trailing `#`, or a different case | Fix the row in the org config (step 1) |
+| Opening a record from **canvas's** Browse panel opens canvas | Canvas's own Browse panel ignores `editor.path` (Experience Workspace design) | Open records from the main browse (`da.live/#/…`), or use **Open in SC Editor** |
+| The old form with **Send**, not SC Editor | The site has no `sc-studio.form` = `live` | Add it (step 3) |
+| Studio opens but records don't load or save | No write access to the site | [Get access](#get-access) |
+| The app opens read-only with "isn't listed in channels" | The app's address isn't in the site's `channels` sheet | Add a row with its address (step 2) |
+| Clicking in the app selects nothing | The app has no bridge, or no `data-content-path` / `data-aue-prop` markup | Step 5 |
+| The preview is blank | The channel refuses to be framed (X-Frame-Options, CSP), or it isn't https | Allow `da.live` to frame it, or use **Open channel ↗** |
+| No **Metadata** fields, only a note | The model names no metadata model | Step 4 |
+| A new record is missing from lists and **References** | The site's index was never built | Build it once per tier (step 0) |
 
-> **Experimental API.** The Structured Content API (`sc-api` and `da-sc` workers) is experimental and not a supported product API. Keep those hosts in one constant in your app. There's no asset picker in the form yet, so image fields take a published https URL.
+> **Experimental API.** The Structured Content API (`sc-api` and `da-sc` workers) is experimental, not a supported product API.
 
 ---
 
 ## Links
 
-- Try a record: [WKND trail alert in SC Studio](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/alerts/leave-no-trace)
-- WKND app on structured content: [wknd-next-sc.vercel.app](https://wknd-next-sc.vercel.app) · on Content Fragments: [wknd-next.vercel.app](https://wknd-next.vercel.app)
-- Website page: [wknd-adventures /trip-companion](https://main--wknd-adventures--aemxsc.aem.live/trip-companion)
-- App source: [AEMXSC/wknd-next](https://github.com/AEMXSC/wknd-next) (README section "Structured content mode")
+- SC Studio: [`da.live/app/aemxsc/sc-studio/studio`](https://da.live/app/aemxsc/sc-studio/studio) · repo [AEMXSC/sc-studio](https://github.com/AEMXSC/sc-studio)
+- Apps: [wknd-next](https://github.com/AEMXSC/wknd-next) ([structured content](https://wknd-next-sc.vercel.app), [Content Fragments](https://wknd-next.vercel.app)) · [healthcare prototype](https://sc-hls-prototype.vercel.app)
 - Adobe docs: [Structured content custom editor](https://www.aem.live/docs/ew/administering/structured-content-custom-editor) · [Structured Content API](https://www.aem.live/docs/ew/developing/structured-content-api)
 
-**Changing SC Studio itself:** to test a change before every site gets it, push a branch to this repo and open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>#/<org>/<site>/<record>`. Merging to `main` updates every site that uses it.
+**Changing SC Studio itself:** push a branch to this repo and open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>`. Merging to `main` updates every site that uses it.
 
-*Screenshots are real captures of SC Studio running on the live WKND records, taken with Studio hosted outside DA, so DA's top bar is not shown.*
+*Screenshots are real captures on live AEMXSC content. The first two are inside Experience Workspace. The rest are SC Studio on its own, with email addresses replaced.*

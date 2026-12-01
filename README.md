@@ -1,18 +1,26 @@
 # SC Studio
 
-A Document Authoring (DA) app for **AEM structured content**. It puts the structured content form side by side with a live preview of every channel that uses the record: an app, a kiosk, a website page, a phone view. Authors edit on the left, press **Send**, and the preview on the right refreshes by itself. With the opt-in [live form](#choose-the-form), the channel shows the change **as they type**.
+An Experience Workspace app for **AEM structured content**, with two editors that open the same records:
 
-It works like a Content Fragment preview URL, but each site configures it, so one copy of this app serves every site. Originally built as Kiosk Studio for the Fréscopa demo. The live form, live drafts and fragment picker are adapted from Kunwar Saluja's [Frescopa Studio](https://github.com/scdemos/demo/tree/main/tools/frescopa-studio) (Apache-2.0), and the two Studios use the same config sheet and messages.
+- **Visual editor:** open any app (Next.js, React, Astro, an EDS page), click its content and edit it in place, as in Universal Editor. Every place on the page that shows the record updates as you type.
+- **SC Editor:** one record with all its fields, a live preview of every channel that uses it, and **Info** (with **Metadata**), **Versions** and **References** panels, as in the Content Fragment editor.
 
-**App URL:** `https://da.live/app/aemxsc/sc-studio/studio#/<org>/<site>/<path-to-record>`
+One copy of this app serves every site: each site configures it in Experience Workspace. Originally built as Kiosk Studio for the Fréscopa demo. The live form, live drafts and fragment picker are adapted from Kunwar Saluja's [Frescopa Studio](https://github.com/scdemos/demo/tree/main/tools/frescopa-studio) (Apache-2.0), and the two Studios use the same config sheet and messages.
 
-**New to SC Studio?** Start with the **[team guide](docs/guide.md)**. It has screenshots, a demo talk track, step-by-step setup and troubleshooting.
+| | URL |
+|---|---|
+| Visual editor | `https://da.live/app/aemxsc/sc-studio/studio`, then paste the app's address (or `?app=<url-encoded address>`) |
+| SC Editor | `https://da.live/app/aemxsc/sc-studio/studio#/<org>/<site>/<path-to-record>`, or open the record from Experience Workspace's browse |
 
-![SC Studio with a WKND trail alert](docs/images/01-studio-app.png)
+**New to SC Studio?** Start with the **[team guide](docs/guide.md)**: links to try it, access, a tour of both editors, demo talk tracks, setup and troubleshooting.
+
+![The visual editor in Experience Workspace: the WKND app with a trail alert selected and its record on the right](docs/images/01-visual-editor.png)
+
+![SC Editor in Experience Workspace: a healthcare safety record's fields, and the drug page that uses it](docs/images/02-sc-editor.png)
 
 ---
 
-## Use it on a site (two steps)
+## Use it on a site (three steps)
 
 ### 1. Point a records folder at the app (org config)
 
@@ -49,16 +57,20 @@ In the **site** config (`https://da.live/config#/<org>/<site>/`), add a sheet na
 
 A site with neither sheet still opens the form, with a note saying no channels are configured.
 
-## Page mode: open any app and edit it in place
+### 3. Turn on SC Editor (site config)
+
+In the site config's **data** sheet, add `sc-studio.form` = `live`. Records then open in SC Editor. Without it they open in the older embedded form (see [Choose the form](#choose-the-form)).
+
+## Visual editor: open any app and edit it in place
 
 Open `https://da.live/app/aemxsc/sc-studio/studio` and paste your app's address (a Next.js, React or Astro app, or any web page) into the location in the middle of the header. Studio is laid out like Universal Editor: the app is the canvas, the record you click opens in the properties rail on the right, and the header has the same controls.
 - **✎ Edit** (the default): hovering outlines what you can change. Clicking selects it, shows its name in a label above it, and opens its record in the rail with the field outlined.
 - **Text and long text** can be typed straight into the app. Esc undoes the edit, Enter finishes a one-line field.
 - **Images and other fields** are edited in the rail. An image field is a card with its thumbnail.
-  - **+ Add** offers **Upload from computer**, into the record's DA media folder (`<folder>/.<record>/`, as in EW), and **AEM Assets**: Adobe's Assets Selector with Content Advisor, on the site's `aem.repositoryId`.
+  - **+ Add** offers **Upload from computer**, into the record's media folder in Experience Workspace (`<folder>/.<record>/`, as in canvas), and **AEM Assets**: Adobe's Assets Selector with Content Advisor, on the site's `aem.repositoryId`.
   - Clicking the card reopens AEM Assets in that image's folder.
-  - Being checked: an uploaded file's `content.da.live` address needs a DA sign-in, so confirm the published record's image is public before relying on uploads.
-- **As you type,** every place on the page that shows the same record updates, and the record autosaves to DA.
+  - Being checked: an uploaded file's `content.da.live` address needs an Experience Workspace sign-in, so confirm the published record's image is public before relying on uploads.
+- **As you type,** every place on the page that shows the same record updates, and the record autosaves to Experience Workspace.
 - **▶ Preview** turns editing off, so links and buttons work.
 - **Other header controls:** the device button sizes the app (desktop, tablet, phone), and ↗ opens it in a new tab.
 - **Publish** works as in Universal Editor:
@@ -67,14 +79,14 @@ Open `https://da.live/app/aemxsc/sc-studio/studio` and paste your app's address 
   - Publish previews each selected record (and, for Live, publishes it). A toast reports the result.
 - **Studio reopens the last app** you opened.
 - **The address follows the app** as you navigate inside it.
-- **Edit schema** is in the rail's "…" menu.
+- **Edit schema** is in the rail's "…" menu, and **Open in SC Editor** at the top of the rail opens the record in SC Editor (its **Open in visual editor** brings you back).
 
 Studio opens the app with `tier=preview` added to its address, so the app shows previewed records along with the drafts. `?app=<url-encoded address>` on Studio's URL opens an app straight away.
 
 ### Make your app editable (three additions)
 
 ```html
-<!-- 1. which DA site the records come from -->
+<!-- 1. which Experience Workspace site the records come from -->
 <meta name="sc:site" content="<org>/<site>">
 <!-- 2. the bridge (a classic script; inert unless SC Studio frames the page) -->
 <script src="https://main--sc-studio--aemxsc.aem.live/bridge.js" defer></script>
@@ -109,21 +121,23 @@ Studio opens the app with `tier=preview` added to its address, so the app shows 
 
 | Step | What happens | Who sees it |
 |---|---|---|
-| You type | The draft shows in the app, and the record is saved to DA | Only you, in Studio |
+| You type | The draft shows in the app, and the record is saved to Experience Workspace | Only you, in Studio |
 | **Preview** | The record goes to the preview tier | Apps reading `tier=preview` |
 | **Publish** | The record goes live | Everyone, on their next load |
 
-The app's own code only changes when you deploy it. Studio edits content, never code. A local app edits the same records as production, so for rehearsals point it at a separate DA site.
+The app's own code only changes when you deploy it. Studio edits content, never code. A local app edits the same records as production, so for rehearsals point it at a separate site.
 
 ## Choose the form
 
-By default SC Studio embeds the stock form, with its **Send** and **Edit schema**. The opt-in **live** form is drawn by SC Studio on DA's structured content SDK, the same engine as DA's own form, so both open the same record. It autosaves to DA, and has **Preview**, **Publish** and **Edit schema** next to it. It's the form that sends live drafts. If someone changes the record in DA while Studio is in the background, Studio reloads it instead of overwriting their change.
+**SC Editor** is the `live` form: drawn by SC Studio on the structured content SDK, the same engine as Experience Workspace's own form, so both open the same record. It autosaves, has **Preview**, **Publish** and **Edit model** next to it, and is the form that sends live drafts. If someone changes the record elsewhere while Studio is in the background, Studio reloads it instead of overwriting their change. Every AEMXSC site uses it (`sc-studio.form` = `live`).
+
+Without that setting, SC Studio embeds the stock form, with its **Send** and **Edit schema**.
 
 The stock form is still available. It moved from `aemsites/sc-editor` into da-live ([adobe/da-live#1477](https://github.com/adobe/da-live/pull/1477)), and its **asset picker** (image and file fields from AEM Assets, including Dynamic Media) ships there with [adobe/da-live#1520](https://github.com/adobe/da-live/pull/1520). Embedded forms don't send live drafts: the channel updates after the form's **Send**.
 
 | key | form | live drafts | asset picker |
 |---|---|---|---|
-| `headless` (default) | stock sc-editor form, hosted inside Studio without a second DA header | no | no |
+| `headless` (default) | stock sc-editor form, hosted inside Studio without a second Experience Workspace header | no | no |
 | `live` | drawn by SC Studio | yes | no |
 | `shell` | the same form as a full da.live page | no | no |
 | `dalive` | the da-live form at `da.live/form` | no | when #1520 ships |
@@ -131,7 +145,7 @@ The stock form is still available. It moved from `aemsites/sc-editor` into da-li
 
 Pick one for a site with a row in the site config's **data** sheet, `sc-studio.form` = `assets`, or for one visit with `?form=assets` on the app URL. Unknown values fall back to the default. Full-page forms sign in by themselves.
 
-**Fragment picker (live form):** a string field with `"format": "fragment"` gets a **Choose** button that opens the [AEM Apps fragment picker](https://github.com/adobe-rnd/aem-apps/tree/main/tools/plugins/fragments). The picker is served from `adobe-rnd/aem-apps` and receives the author's DA token, the way a DA library plugin does.
+**Fragment picker (live form):** a string field with `"format": "fragment"` gets a **Choose** button that opens the [AEM Apps fragment picker](https://github.com/adobe-rnd/aem-apps/tree/main/tools/plugins/fragments). The picker is served from `adobe-rnd/aem-apps` and receives the author's token, the way an Experience Workspace library plugin does.
 
 For the picker, a field references the SDK's image or file type instead of being a URL string. The stored value becomes an object, `{ src, altText }` for images and `{ src }` for files, so channel apps must read `image.src` as well as a plain string:
 
@@ -161,7 +175,7 @@ Record mode's Info panel (ⓘ) has a **Metadata** tab, as the Content Fragment e
 A model gets that form by naming a metadata model: `"x-governance": "<model>"`. The healthcare site uses `hls-governance`, with MLR status, job code and reviewers. To give every model on a site one in a single step:
 
 ```bash
-npx github:adobe-rnd/da-auth-helper token      # once: a DA token in ~/.aem/da-token.json
+npx github:adobe-rnd/da-auth-helper token      # once: an Experience Workspace token in ~/.aem/da-token.json
 node scripts/add-metadata.mjs --site <org>/<site>                     # dry run: what it would do
 node scripts/add-metadata.mjs --site <org>/<site> --name <site>-metadata --apply
 ```
@@ -175,8 +189,9 @@ Fields can be changed later in SC Model Editor like any model. WKND uses `wknd-m
 
 ## How it works
 
-- **Live form:** `live.js` loads the record and its schema from DA, runs the SDK engine, autosaves, and previews and publishes with the AEM admin API. `form.js` draws the inputs, and `picker.js` adds fragment pickers.
-- **Embedded forms:** Studio hosts the stock form in an iframe and passes DA's token and the record path to it.
+- **Visual editor:** `page.js` frames the app, and `bridge.js` (loaded by the app) reports its records and the author's clicks and edits.
+- **SC Editor:** `live.js` loads the record and its schema from Experience Workspace (`admin.da.live`), runs the SDK engine, autosaves, and previews and publishes with the AEM admin API. `form.js` draws the inputs, and `picker.js` adds fragment pickers. `switcher.js`, `outline.js`, `info.js`, `versions.js` and `references.js` are the header menu, Fields list and side panels.
+- **Embedded forms:** Studio hosts the stock form in an iframe and passes the author's token and the record path to it.
 - **Watching:** every 4 seconds Studio reads the record from `da-sc` for the selected tier. When the record changes (a Preview, a Send or a publish), it reindexes that path in the Structured Content API and reloads the channel.
 - **Cache-busting:** the channel URL gets a `studio=<timestamp>` value on each reload.
 
@@ -184,13 +199,15 @@ Your channel pages must allow being framed by `da.live`. Next.js and EDS pages d
 
 ## Sites using it
 
-| Site | Folder | Channels |
-|---|---|---|
-| `aemxsc/frescopa26` | `/roasts` | Fréscopa kiosk, roast pages |
-| `aemxsc/wknd-adventures` | `/wknd-next` | wknd-next-sc app, `/trip-companion` |
+| Site | Folders | Channels | Visual editor app |
+|---|---|---|---|
+| `aemxsc/wknd-adventures` | `/wknd-next` | wknd-next-sc app (desktop, phone), `/trip-companion` | `wknd-next-sc.vercel.app` |
+| `aemxsc/hls-structured` | `/drugs`, `/safety-info`, `/medication-guides`, `/providers`, `/landing-pages` | Record page, drug page that uses it | `sc-hls-prototype.vercel.app` |
+| `aemxsc/frescopa26` | `/roasts`, `/product-stories` | Fréscopa kiosk, roast pages | none |
+| `aemxsc/citizens` | `/sc` | `/sc-demo` offers page | `main--citizens--aemxsc.aem.live/sc-demo` |
 
 ## Develop
 
-There's no build step. `studio.html`, `studio.js`, `live.js`, `form.js`, `picker.js` and `studio.css` are served as-is by AEM Code Sync from `main`. To try a change before it reaches every site, push a branch. Then open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>#/<org>/<site>/<record>`.
+There's no build step. Everything (`studio.html`, `studio.js`, `bridge.js` and the rest) is served as-is by AEM Code Sync from `main`. Run `npm test` for the unit tests. To try a change before it reaches every site, push a branch. Then open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>#/<org>/<site>/<record>`.
 
 The Structured Content API (`sc-api` / `da-sc` workers) is experimental, not a supported product API.
