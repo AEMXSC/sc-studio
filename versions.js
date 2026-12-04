@@ -73,7 +73,7 @@ export default function startVersions({
     const savedCount = rows.filter((r) => r.url).length;
     container.replaceChildren(...[
       form,
-      note('A saved version keeps a copy you can compare and restore. Publish saves one too.'),
+      note('A saved version keeps a copy you can compare and restore. Preview & Publish saves one too.'),
       rows.length && !savedCount ? note('No saved versions yet. The edits below have no copy to compare or restore.') : null,
       rows.length ? list : note('No history yet.'),
     ].filter(Boolean));

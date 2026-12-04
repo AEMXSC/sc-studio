@@ -202,7 +202,7 @@ let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
 let outline = null; // record mode's Fields rail (outline.js), not for a page built from sections
 let info = null; // record mode's Info panel (info.js)
-let versions = null; // its Versions view (versions.js): Publish saves a version
+let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
 function sendDraft() {
   const frame = $('preview-frame');
