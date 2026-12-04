@@ -71,3 +71,11 @@ test('addSiteSettings: uses an existing previews sheet, skips duplicates, keeps 
   assert.match(changes.at(-1), /was headless/);
   assert.equal(except(cfg, ['data', 'previews']), except(site, ['data', 'previews']));
 });
+
+test('editor.path rows are relative, so Studio opens on the host Experience Workspace runs on', () => {
+  assert.equal(STUDIO, '/app/aemxsc/sc-studio/studio#');
+  const org = multi({ data: [{ key: 'editor.path', value: '/o/s/abs=https://da.live/app/aemxsc/sc-studio/studio#' }] });
+  const { cfg, changes } = addEditorPaths(org, 'o', 's', ['abs']);
+  assert.equal(cfg.data.data[0].value, '/o/s/abs=/app/aemxsc/sc-studio/studio#', 'an absolute Studio row is re-pointed');
+  assert.match(changes[0], /re-point/);
+});

@@ -26,7 +26,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CONFIG = 'https://admin.da.live/config';
-export const STUDIO = 'https://da.live/app/aemxsc/sc-studio/studio#';
+// Relative, so Experience Workspace opens Studio on the host it runs on (da.live or author.aem.live)
+export const STUDIO = '/app/aemxsc/sc-studio/studio#';
 const DEVICES = ['phone', 'tablet', 'desktop', 'kiosk', 'car'];
 
 const sheet = (rows) => ({ total: rows.length, limit: rows.length, offset: 0, data: rows });

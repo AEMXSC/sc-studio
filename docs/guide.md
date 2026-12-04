@@ -167,7 +167,7 @@ In `https://da.live/config#/<org>/`, **data** sheet, add one row per records fol
 
 | key | value |
 |---|---|
-| `editor.path` | `/<org>/<site>/<folder>=https://da.live/app/aemxsc/sc-studio/studio#` |
+| `editor.path` | `/<org>/<site>/<folder>=/app/aemxsc/sc-studio/studio#` |
 
 > **The org config is shared.** Every site in the org reads it, and it holds permissions too. Add your rows and leave the others as they are.
 
