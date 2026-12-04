@@ -23,6 +23,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aemAdminUrl } from '../record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -79,6 +80,10 @@ async function main() {
     return r;
   };
 
+  // Source Bus (Helix 6) sites take preview and publish on api.aem.live, not admin.hlx.page
+  const ping = await fetch(`${AEM_ADMIN}/ping/${org}/${site}`).catch(() => null);
+  const sourceBus = ping?.headers.has('x-api-upgrade-available') ?? false;
+
   // every model on the site
   const listing = await (await get(`/list/${org}/${site}${SCHEMAS}`)).json();
   const names = listing.filter((i) => i.ext === 'html').map((i) => i.name);
@@ -86,7 +91,7 @@ async function main() {
   const models = Object.fromEntries(Object.entries(pages).map(([n, html]) => [n, modelFromHtml(html)]));
   const change = modelsToChange(models, name, only);
   const create = !models[name];
-  console.log(`${org}/${site}: ${names.length} models. Metadata model "${name}": ${create ? 'to create' : 'exists'}.`);
+  console.log(`${org}/${site}${sourceBus ? ' (Source Bus)' : ''}: ${names.length} models. Metadata model "${name}": ${create ? 'to create' : 'exists'}.`);
   console.log(`To point at it: ${change.length ? change.join(', ') : 'none'}.`);
   const named = Object.entries(models).filter(([n, m]) => n !== name && m?.['x-governance']).map(([n, m]) => `${n} → ${m['x-governance']}`);
   if (named.length) console.log(`Already name one (unchanged): ${named.join(', ')}.`);
@@ -107,7 +112,7 @@ async function main() {
     if (!r.ok) throw new Error(`save ${n}: ${r.status}`);
     // apps read models from the site, so publish as SC Model Editor does on save
     for (const tier of ['preview', 'live']) {
-      const p = await fetch(`${AEM_ADMIN}/${tier}/${org}/${site}/main${SCHEMAS}/${n}`, { method: 'POST', headers: hlx });
+      const p = await fetch(aemAdminUrl(tier, { org, site, path: `${SCHEMAS}/${n}` }, sourceBus), { method: 'POST', headers: hlx });
       if (!p.ok) console.warn(`  ${tier} ${n}: ${p.status} ${p.headers.get('x-error') ?? ''}`);
     }
     console.log(`  saved ${n}`);
