@@ -617,7 +617,7 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   channels = channelsFor(config, schema);
   $('channel').replaceChildren(...channels.map((c) => new Option(c.label)));
   if (!channels.length) {
-    setStatus('No channels configured: add a "channels" sheet to this site\'s DA config (see the sc-studio README).', 'err');
+    setStatus('No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
     return;
   }
   setStatus(schema ? `Schema: ${schema} · watching for changes` : 'Schema not detected: showing all channels');

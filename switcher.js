@@ -39,7 +39,7 @@ export default function startSwitcher({ el, doc, daFetch }) {
     className: 'switch-back',
     href: `${ewOrigin()}/#/${org}/${site}${folder}`,
     target: '_top',
-    title: `Back to ${folder || '/'} in DA`,
+    title: `Back to ${folder || '/'} in Experience Workspace`,
     textContent: folder.split('/').pop() || site,
   });
   const title = make('h1', { className: 'switch-title', textContent: slug, title: path });

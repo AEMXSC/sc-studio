@@ -118,7 +118,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       .map((path) => ({ path, label: (typeof labels?.[path] === 'string' && labels[path]) || path.split('/').pop() }));
     const [, org, name] = SITE.exec(site ?? '') ?? [];
     if (!org) {
-      setStatus('This app doesn\'t say which DA site it reads. Add <meta name="sc:site" content="org/site"> (see the README).', 'err');
+      setStatus('This app doesn\'t say which Experience Workspace site it reads. Add <meta name="sc:site" content="org/site"> (see the README).', 'err');
       return;
     }
     if (org !== state.org || name !== state.site || !state.check) {
