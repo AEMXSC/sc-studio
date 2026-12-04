@@ -47,12 +47,12 @@ Structured content in Experience Workspace is a set of JSON records that any cha
 |---|---|
 | **Info · Basic** | Status (Draft, Previewed, Published), title, location with a copy button, model (opens it in SC Model Editor), first version, last modified, number of versions, last previewed and last published, each with who did it |
 | **Info · Metadata** | A form defined by the model's metadata model: for example owner, MLR status, job code, approval and expiry dates, audience and regions. It's stored beside the record and never previewed, published or delivered. See [Metadata](#metadata-any-project). |
-| **Versions** | Save a labelled version, see who changed what and when, compare any version with the current one field by field, and restore it. Publishing saves a version too. |
+| **Versions** | Save a labelled version, see who changed what and when, compare any saved version with the current one field by field, and restore it. Publishing saves a version too. Edits made without a saved copy are listed as history only. |
 | **References** | **Used by:** the records that point at this one, so you know what a change reaches. **Uses:** the records it points at. |
 
 | | | |
 |---|---|---|
-| ![Info, Basic tab: status, title, location, model, versions, previewed and published](docs/images/03-sc-editor-info.png) | ![Info, Metadata tab: content owner, MLR status, job code, approval and expiry dates, audience, regions](docs/images/04-sc-editor-metadata.png) | ![Versions: a label box with Save version and the record's history](docs/images/05-sc-editor-versions.png) |
+| ![Info, Basic tab: status, title, location, model, versions, previewed and published](docs/images/03-sc-editor-info.png) | ![Info, Metadata tab: content owner, MLR status, job code, approval and expiry dates, audience, regions](docs/images/04-sc-editor-metadata.png) | ![Versions: Save version, a saved Published version compared with now, and edits listed as history](docs/images/05-sc-editor-versions.png) |
 | **Info · Basic** | **Info · Metadata** | **Versions** |
 | ![References: Used by (2) and Uses (1)](docs/images/06-sc-editor-references.png) | ![JSON preview: the record as apps receive it](docs/images/07-sc-editor-json.png) | ![The record switcher listing the folder's other alerts](docs/images/08-sc-editor-switcher.png) |
 | **References** | **JSON preview** | **Switcher** |

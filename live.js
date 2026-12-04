@@ -118,6 +118,20 @@ export async function startLiveForm({
     return (await resp.json()).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
   }
 
+  /**
+   * Saves a DA version of the record (best effort), then takes its new last-saved time as
+   * Studio's own, so the change watcher doesn't reload the record for it.
+   */
+  async function createVersion(label) {
+    const resp = await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${path}.html`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(label ? { label } : {}),
+    }).catch(() => null);
+    known = await lastEdited().catch(() => known);
+    return Boolean(resp?.ok);
+  }
+
   async function showPublishState() {
     if (sourceOnly) return setStatus('Saved to DA source only: governance is never published');
     const [resp, edited] = await Promise.all([admin('status', 'GET'), lastEdited()]);
@@ -273,6 +287,13 @@ export async function startLiveForm({
         return;
       }
       if (checkErrors()) return;
+      // as in the Content Fragment editor, publishing keeps a version to compare and restore.
+      // First: a DA version moves the record's last-saved time, which must stay before the
+      // preview and live times, or the record would read as changed since it was published.
+      if (steps.some(([route]) => route === 'live')) {
+        setStatus('Saving a version…');
+        await createVersion('Published');
+      }
       // eslint-disable-next-line no-restricted-syntax
       for (const [route, label] of steps) {
         setStatus(`${label}…`);
@@ -363,10 +384,16 @@ export async function startLiveForm({
     setField: (pointer, value) => engine.setField(pointer, value),
     /** For page mode's Publish: wait for the last save, count errors, redraw the state line. */
     saved: () => save.done(),
+    /** Saves a DA version once the last save is done (Versions' Save version and Restore). */
+    createVersion: async (label) => (await save.done()) && createVersion(label),
     errors: () => errorCount(),
     /** The fields with a validation error, as pointers (/data/sections/2/heading). */
     errorPointers: () => Object.keys(engine.getState().validation.errors),
-    refresh: () => showPublishState().catch(() => {}),
+    /** After page mode's Publish, which saved a version: take its last-saved time, redraw the state. */
+    refresh: async () => {
+      known = await lastEdited().catch(() => known);
+      await showPublishState().catch(() => {});
+    },
     /** Stop listening, then wait for the last save, before another record opens. */
     close: () => {
       listeners.abort();
