@@ -2249,7 +2249,7 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
 
 .version-diff th,
 .version-diff td {
-  padding: 4px 6px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
