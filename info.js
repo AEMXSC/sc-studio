@@ -45,8 +45,9 @@ export function versionSpan(list) {
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.rail the icon rail: one button per view (data-view)
- * @param {HTMLElement} o.panel the panel
+ * @param {HTMLElement} o.toggle the button that shows the panel while it is closed
+ * @param {HTMLElement} o.panel the panel: its views are tabs in its header, as in Experience
+ *   Workspace's page editor (Browse, Outline, Versions), and it closes from that header
  * @param {{ org: string, site: string, path: string }} o.doc
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @param {string} o.token for AEM's status (the content source token)
@@ -55,11 +56,11 @@ export function versionSpan(list) {
  * @param {((container: HTMLElement) => Promise<void>) | null} o.governance renders the
  *   governance form into the Metadata tab, or null when the model has none
  * @param {Object<string, { title: string, render: (container: HTMLElement) => Promise<void> }>} o.views
- *   the rail's other views (versions, references), drawn each time they open
+ *   the panel's other views (versions, references), drawn each time they open
  * @returns {{ refresh: () => void }}
  */
 export default function startInfo({
-  rail, panel, doc, daFetch, token, model, title, governance, views: extra = {},
+  toggle, panel, doc, daFetch, token, model, title, governance, views: extra = {},
 }) {
   const { org, site, path } = doc;
   const tabs = make('div', { className: 'info-tabs', role: 'tablist' });
@@ -73,13 +74,21 @@ export default function startInfo({
   const basicTab = tab('Basic', basic);
   const metaTab = tab('Metadata', meta);
   tabs.append(basicTab, metaTab);
-  const close = make('button', { type: 'button', className: 'icon info-close', ariaLabel: 'Close', title: 'Close', textContent: '✕' });
-  const heading = make('h2');
+  const close = make('button', {
+    type: 'button', className: 'icon info-close', ariaLabel: 'Close panel', title: 'Close panel', innerHTML: '<i class="i i-splitright" aria-hidden="true"></i>',
+  });
   const views = {
-    info: { title: 'Structured content', el: make('div', { className: 'info-view' }, tabs, basic, meta) },
+    info: { title: 'Info', el: make('div', { className: 'info-view' }, tabs, basic, meta) },
     ...Object.fromEntries(Object.entries(extra).map(([name, v]) => [name, { ...v, el: make('div', { className: 'info-body info-view' }) }])),
   };
-  panel.replaceChildren(make('div', { className: 'info-head' }, heading, close), ...Object.values(views).map((v) => v.el));
+  const viewTabs = Object.entries(views).map(([name, v]) => {
+    const b = make('button', { type: 'button', role: 'tab', className: 'panel-tab', textContent: v.title });
+    b.dataset.view = name;
+    b.addEventListener('click', () => open(name)); // eslint-disable-line no-use-before-define
+    return b;
+  });
+  const tabBar = make('div', { className: 'panel-tabs', role: 'tablist', ariaLabel: 'Record details' }, ...viewTabs);
+  panel.replaceChildren(make('div', { className: 'info-head' }, tabBar, close), ...Object.values(views).map((v) => v.el));
 
   let metaStarted = false;
   function select(button, body) {
@@ -96,26 +105,25 @@ export default function startInfo({
   }
   select(basicTab, basic);
 
-  // one view at a time; its button again, or ✕, closes the panel
+  // one view at a time. The panel closes from its header; while it is closed, the preview's
+  // toolbar shows the button that opens it again, on the view it last showed
   let current = null;
-  const buttons = [...rail.querySelectorAll('[data-view]')];
+  let last = 'info';
   const draw = () => (current === 'info' ? refresh() : views[current]?.render(views[current].el));
   function open(name) {
     current = name && views[name] ? name : null;
+    if (current) last = current;
     panel.hidden = !current;
-    rail.parentElement.classList.toggle('info-open', Boolean(current)); // the preview narrows beside it
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === current)));
+    toggle.hidden = Boolean(current);
+    panel.parentElement.classList.toggle('info-open', Boolean(current)); // the preview narrows beside it
+    viewTabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === current)));
     if (!current) return;
     Object.entries(views).forEach(([n, v]) => { v.el.hidden = n !== current; });
-    heading.textContent = views[current].title;
     draw();
   }
-  buttons.forEach((b) => {
-    b.hidden = !views[b.dataset.view];
-    b.addEventListener('click', () => open(current === b.dataset.view ? null : b.dataset.view));
-  });
-  close.addEventListener('click', () => open(null));
-  rail.hidden = false;
+  close.addEventListener('click', () => { open(null); toggle.focus(); });
+  toggle.addEventListener('click', () => { open(last); viewTabs.find((b) => b.dataset.view === last)?.focus(); });
+  toggle.hidden = false;
 
   const row = (label, ...value) => make('div', { className: 'info-row' }, make('dt', { textContent: label }), make('dd', {}, ...value));
   const byline = (at, by) => (at ? `${when(at)}${by ? ` by ${by}` : ''}` : '—');

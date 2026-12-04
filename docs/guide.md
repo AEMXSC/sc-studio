@@ -53,7 +53,7 @@ The WKND and healthcare sites (`wknd-adventures`, `hls-structured`) are already 
    - **Text** can be typed straight into the page. Enter finishes a one-line field, and Esc undoes.
    - **Images, links, lists and other fields** are edited in the panel. Images come from AEM Assets or an upload.
 3. **Watch it update.** As you type, every place on the page that shows that record changes too, and the record saves itself. The alert above shows in three places on the WKND home page.
-4. **Preview and publish.** **▶ Preview** turns editing off, so links and buttons work. **Publish** sends the records you changed to **Preview** (the AEM preview tier) or **Live**.
+4. **Preview and publish.** **▶ Preview** turns editing off, so links and buttons work. **Send** sends the records you changed to **Preview** (the AEM preview tier) or **Preview & Publish** (live).
 5. **Go deeper.** **Open in SC Editor** at the top of the panel opens the same record with every field, its metadata and its history. **Open in visual editor** there brings you back.
 
 Other controls: the device button (desktop, tablet, phone), **↗** opens the app in a new tab, **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z). Studio remembers the last app you opened.
@@ -75,8 +75,8 @@ Opening a record from a mapped folder in Experience Workspace's browse (`https:/
 - **‹ folder › title ▾**: the folder goes back to browse. The **▾** menu lists the folder's other records, to switch without going back.
 - **Open in visual editor**: the same record, on the app page that shows it.
 - **Editor | JSON preview**: the form, or the record as the JSON that apps receive.
-- **Edit model**: opens this record's model in SC Model Editor, in a new tab.
-- **Preview** and **Publish**: send the record to the AEM preview tier, or live. The status next to them says where it is: *Saved, not previewed yet*, *Previewed, not published*, or *Published*.
+- **···** → **Edit model**: opens this record's model in SC Model Editor, in a new tab.
+- **Send** → **Preview**, or **Preview & Publish**: send the record to the AEM preview tier, or live. The status in the toolbar says where it is: *Saved, not previewed yet*, *Previewed, not published*, or *Published*.
 
 **Left: Fields.** Every field in the model. Click one to jump to it. Required fields are marked with *, and a field with an error is flagged.
 
@@ -84,7 +84,7 @@ Opening a record from a mapped folder in Experience Workspace's browse (`https:/
 
 **Right: the channel preview.** Every channel that uses this record, from the site's `channels` sheet. Pick one from the menu. **Draft** shows your changes as you type, and **Live** shows what visitors see. **Open channel ↗** opens it full screen.
 
-**Far right: the rail.** ⓘ **Info**, ⟲ **Versions** and 🔗 **References** open a panel beside the preview. Click the same icon again to close it.
+**Right: the details panel.** The split-panel button at the end of the preview's toolbar opens it beside the preview, as Experience Workspace's page editor opens its right panel. **Info**, **Versions** and **References** are its tabs; the split-panel button in its header closes it.
 
 | | |
 |---|---|
@@ -107,17 +107,17 @@ Opening a record from a mapped folder in Experience Workspace's browse (`https:/
 2. **Open the app** in the [visual editor](https://da.live/app/aemxsc/sc-studio/studio?app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F). *"This is the real Next.js app, not a mock-up."*
 3. **Edit in place.** Click the Torres del Paine alert's title and type. *"It changes in the alerts band, on the Patagonia card and in My Trip: one record, three places."*
 4. **Show the record.** **Open in SC Editor**. *"Same content as a governed record: every field, the channels that use it, its versions."* Switch the channel to **Website · trip companion** to show the EDS site using the same alert.
-5. **Publish.** **Publish** → **Live**. *"Every channel picks it up on its next load. No rebuild, no deploy."*
+5. **Publish.** **Send** → **Preview & Publish**. *"Every channel picks it up on its next load. No rebuild, no deploy."*
 6. **Optional contrast.** The Content Fragment version of the same app at [wknd-next.vercel.app](https://wknd-next.vercel.app), in Universal Editor. Same app, different back end.
 
 ### Healthcare: regulated content in one place (3 minutes)
 
 1. **Frame it.** *"A pharma brand reuses its Important Safety Information on every drug page, ad and app. Changing it needs MLR approval."*
 2. **Open the [Corvanta ISI](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/hls-structured/safety-info/corvanta-isi).** The drug page that uses it is on the right.
-3. **Metadata.** ⓘ → **Metadata**: MLR status, job code, approval and expiry dates. *"Review data lives with the content but is never published."*
-4. **Where it's used.** 🔗 **References**: the drug and the landing page. *"Before changing it, you know exactly what it reaches."*
-5. **Versions.** ⟲ → save "Before MLR", edit a sentence, then **Compare**. *"Reviewers see exactly what changed, field by field. Restore is one click."*
-6. **Publish** once approved. Every page and channel that uses the ISI gets the new version.
+3. **Metadata.** The details panel's **Info** tab → **Metadata**: MLR status, job code, approval and expiry dates. *"Review data lives with the content but is never published."*
+4. **Where it's used.** The **References** tab: the drug and the landing page. *"Before changing it, you know exactly what it reaches."*
+5. **Versions.** The **Versions** tab: save "Before MLR", edit a sentence, then **Compare**. *"Reviewers see exactly what changed, field by field. Restore is one click."*
+6. **Send** → **Preview & Publish** once approved. Every page and channel that uses the ISI gets the new version.
 
 ### Fréscopa kiosk: change a device's screens without a release (3 minutes)
 

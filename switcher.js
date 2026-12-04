@@ -48,7 +48,7 @@ export default function startSwitcher({ el, doc, daFetch }) {
     className: 'icon switch-toggle',
     title: 'Other records in this folder',
     ariaLabel: 'Other records in this folder',
-    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>',
+    innerHTML: '<i class="i i-chevrondown" aria-hidden="true"></i>',
   });
   const menu = make('div', { className: 'menu switch-menu', id: 'record-switch-menu', popover: 'auto' });
   toggle.setAttribute('popovertarget', menu.id);
@@ -58,7 +58,7 @@ export default function startSwitcher({ el, doc, daFetch }) {
     target: '_top',
     title: 'This record on the app page, editable in context (the visual editor)',
     hidden: true,
-    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg>Open in visual editor',
+    innerHTML: '<i class="i i-devicedesktop" aria-hidden="true"></i>Open in visual editor',
   });
   el.replaceChildren(back, make('span', { className: 'switch-sep', textContent: '›', ariaHidden: 'true' }), title, toggle, menu, page);
   el.hidden = false;
