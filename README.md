@@ -1,22 +1,86 @@
 # SC Studio
 
-An Experience Workspace app for **AEM structured content**, with two editors that open the same records:
+**Edit AEM structured content where people see it, in any app, and govern it like a Content Fragment.**
 
-- **Visual editor:** open any app (Next.js, React, Astro, an EDS page), click its content and edit it in place, as in Universal Editor. Every place on the page that shows the record updates as you type.
-- **SC Editor:** one record with all its fields, a live preview of every channel that uses it, and **Info** (with **Metadata**), **Versions** and **References** panels, as in the Content Fragment editor.
+Structured content in Experience Workspace is a set of JSON records that any channel can read: a Next.js or React app, a kiosk, an EDS page. SC Studio is the Experience Workspace app for authoring those records, with two editors that open the same records:
 
-One copy of this app serves every site: each site configures it in Experience Workspace. Originally built as Kiosk Studio for the Fréscopa demo. The live form, live drafts and fragment picker are adapted from Kunwar Saluja's [Frescopa Studio](https://github.com/scdemos/demo/tree/main/tools/frescopa-studio) (Apache-2.0), and the two Studios use the same config sheet and messages.
+- **Visual editor:** open any app by its address, click its content and type in place, as in Universal Editor. Every place on the page that shows the record updates as you type.
+- **SC Editor:** one record with all its fields, a live preview of every channel that uses it, and its metadata, versions and references, as in the Content Fragment editor.
+
+![The visual editor in Experience Workspace: the WKND app with a trail alert's title selected and editable in place, and its record in the panel on the right](docs/images/01-visual-editor.png)
+
+## Why SC Studio
+
+- **Edit the experience, not a form.** Authors work on the real app, not on a field list. What they change is what visitors see.
+- **One record, every channel.** The same record feeds the app, the website and the kiosk. Before publishing, authors preview each channel, as a draft or as it's live.
+- **Governed like a Content Fragment.** Status, metadata that's never published, saved versions with field-by-field compare and restore, and references both ways: what uses this record and what it uses.
+- **Any front end, two additions.** A meta tag and a script, plus Universal Editor's `data-aue-*` attributes. A coding agent can do it all from [AGENTS.md](AGENTS.md).
+- **One app for every site.** Each site turns it on in its Experience Workspace config. There's nothing to deploy per site.
+
+## Features
+
+### Visual editor
+
+| | |
+|---|---|
+| **Open any app** | Paste its address. Studio reads the site from the app's `sc:site` tag and reports how many records are on the page. It remembers the last app you opened, and `?app=<address>` links open an app directly. |
+| **Click to edit** | In Edit mode, hovering outlines what can change, with the field's label. A click opens that record on the right with the field selected. |
+| **Type in place** | Text and rich text are edited on the page (Enter finishes, Esc undoes). Images, links, lists and other fields are edited in the panel. Images come from AEM Assets or an upload. |
+| **Live drafts** | Every copy of the record on the page updates as you type, and the record saves itself. |
+| **Preview and devices** | Preview mode lets links and buttons work. Desktop, tablet and phone sizes, open in a new tab, undo and redo. |
+| **Publish** | Sends the records you changed to the AEM preview tier or live. |
+| **Safe by default** | An app can edit only if its address is in the site's `channels` sheet (localhost is always allowed). No token is ever sent to the app. |
+
+### SC Editor
+
+![SC Editor in Experience Workspace: the Lofoten Sea Kayak record's fields on the left, and the WKND app showing it on the right](docs/images/02-sc-editor.png)
+
+| | |
+|---|---|
+| **Header** | A record switcher for the folder, **Open in visual editor**, **Editor \| JSON preview**, **Edit model**, and **Preview** and **Publish** with the record's status. |
+| **Form** | Every field in the model, with a Fields list to jump around, required and error markers, autosave, rich text, and pickers for referenced records and tags. Values are checked against the model with the SC SDK. |
+| **Channel preview** | Every channel that uses the record, from the site's `channels` sheet: Draft (as you type) or Live, at the channel's device size, or full screen. |
+
+**The right panel** (ⓘ ⟲ 🔗 on the rail):
+
+| Panel | What it shows |
+|---|---|
+| **Info · Basic** | Status (Draft, Previewed, Published), title, location with a copy button, model (opens it in SC Model Editor), first version, last modified, number of versions, last previewed and last published, each with who did it |
+| **Info · Metadata** | A form defined by the model's metadata model: for example owner, MLR status, job code, approval and expiry dates, audience and regions. It's stored beside the record and never previewed, published or delivered. See [Metadata](#metadata-any-project). |
+| **Versions** | Save a labelled version, see who changed what and when, compare any version with the current one field by field, and restore it. Publishing saves a version too. |
+| **References** | **Used by:** the records that point at this one, so you know what a change reaches. **Uses:** the records it points at. |
+
+| | | |
+|---|---|---|
+| ![Info, Basic tab: status, title, location, model, versions, previewed and published](docs/images/03-sc-editor-info.png) | ![Info, Metadata tab: content owner, MLR status, job code, approval and expiry dates, audience, regions](docs/images/04-sc-editor-metadata.png) | ![Versions: a label box with Save version and the record's history](docs/images/05-sc-editor-versions.png) |
+| **Info · Basic** | **Info · Metadata** | **Versions** |
+| ![References: Used by (2) and Uses (1)](docs/images/06-sc-editor-references.png) | ![JSON preview: the record as apps receive it](docs/images/07-sc-editor-json.png) | ![The record switcher listing the folder's other alerts](docs/images/08-sc-editor-switcher.png) |
+| **References** | **JSON preview** | **Switcher** |
+
+### SC Model Editor
+
+![SC Model Editor: the healthcare drug model's fields as cards, and the Properties of its Fragment Reference to safety information](docs/images/09-model-editor.png)
+
+Models (JSON Schema) are edited the way Content Fragment models are, at `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/<org>/<site>`:
+
+- **Data types** with Content Fragment names: single line, multi line and rich text, enumeration, number, integer, boolean, date and time, **Image** (the SC SDK's shared image type), **Fragment Reference** with allowed models, **Tags** from a taxonomy, Composite, and Multiple field (one model or several).
+- **Field settings:** required, read-only, translatable, unique, length limits and patterns.
+- **A metadata model** on the model itself, which gives its records the Metadata tab.
+- **Build, Components and Schema** views, an Issues list, and checks with the SC SDK before every save. Saving previews and publishes the model.
+
+See [its README](tools/apps/model-editor/README.md).
+
+## Open it
 
 | | URL |
 |---|---|
 | Visual editor | `https://da.live/app/aemxsc/sc-studio/studio`, then paste the app's address (or `?app=<url-encoded address>`) |
 | SC Editor | `https://da.live/app/aemxsc/sc-studio/studio#/<org>/<site>/<path-to-record>`, or open the record from Experience Workspace's browse |
+| SC Model Editor | `https://da.live/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor#/<org>/<site>` |
 
 **New to SC Studio?** Start with the **[team guide](docs/guide.md)**: links to try it, access, a tour of both editors, demo talk tracks, setup and troubleshooting.
 
-![The visual editor in Experience Workspace: the WKND app with a trail alert selected and its record on the right](docs/images/01-visual-editor.png)
-
-![SC Editor in Experience Workspace: a healthcare safety record's fields, and the drug page that uses it](docs/images/02-sc-editor.png)
+One copy of this app serves every site. Originally built as Kiosk Studio for the Fréscopa demo. The live form, live drafts and fragment picker are adapted from Kunwar Saluja's [Frescopa Studio](https://github.com/scdemos/demo/tree/main/tools/frescopa-studio) (Apache-2.0), and the two Studios use the same config sheet and messages. SC Model Editor is based on Adrian Kozma's Schema Editor.
 
 ---
 
