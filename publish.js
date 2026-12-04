@@ -130,6 +130,15 @@ export default function wirePublish({
     const steps = target === 'live' ? ['preview', 'live'] : ['preview'];
     const results = await Promise.all(ready.map(async (item) => {
       try {
+        // as SC Editor does: publishing keeps a version to compare and restore (best effort).
+        // First, as a DA version moves the record's last-saved time past its preview and live
+        if (target === 'live') {
+          await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${item.path}.html`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ label: 'Published' }),
+          }).catch(() => null);
+        }
         // eslint-disable-next-line no-restricted-syntax
         for (const route of steps) {
           // eslint-disable-next-line no-await-in-loop

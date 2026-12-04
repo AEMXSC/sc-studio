@@ -25,13 +25,18 @@ const make = (tag, props = {}, ...children) => {
  * @param {() => object} o.draft the record's data as it is now
  * @param {() => Promise<void>} o.saved resolves when the live form's pending save is done
  * @param {(title: string) => string} o.labelFor a field's title, for the comparison
+ * @param {(label: string) => Promise<boolean>} [o.createVersion] the live form's, which also
+ *   keeps its change watcher from reloading for the version's new last-saved time
  * @returns {{ render: (container: HTMLElement) => Promise<void>, create: (label: string) => Promise<boolean> }}
  */
-export default function startVersions({ doc, daFetch, draft, saved, labelFor }) {
+export default function startVersions({
+  doc, daFetch, draft, saved, labelFor, createVersion,
+}) {
   const { org, site, path } = doc;
   const source = `${DA_ADMIN}/source/${org}/${site}${path}.html`;
 
   async function create(label) {
+    if (createVersion) return createVersion(label);
     await saved();
     const r = await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${path}.html`, {
       method: 'POST',
@@ -77,11 +82,14 @@ export default function startVersions({ doc, daFetch, draft, saved, labelFor }) 
 
     const list = make('ol', { className: 'version-list' });
     rows.forEach((row) => list.append(item(row, container)));
-    container.replaceChildren(
+    // DA's history also lists edits it kept no copy of: those can't be compared or restored
+    const savedCount = rows.filter((r) => r.url).length;
+    container.replaceChildren(...[
       form,
       note('A saved version keeps a copy you can compare and restore. Publish saves one too.'),
+      rows.length && !savedCount ? note('No saved versions yet. The edits below have no copy to compare or restore.') : null,
       rows.length ? list : note('No history yet.'),
-    );
+    ].filter(Boolean));
   }
 
   function item(row, container) {
@@ -89,7 +97,7 @@ export default function startVersions({ doc, daFetch, draft, saved, labelFor }) 
     li.append(...[
       make('div', { className: 'version-when', textContent: when(row.at) }),
       row.label ? make('div', { className: 'version-label', textContent: row.label }) : null,
-      make('div', { className: 'version-by', textContent: row.url ? `Saved version${row.by ? ` · ${row.by}` : ''}` : `Edited${row.by ? ` by ${row.by}` : ''}` }),
+      make('div', { className: 'version-by', textContent: row.url ? `Saved version${row.by ? ` · ${row.by}` : ''}` : `Edited${row.by ? ` by ${row.by}` : ''} · no saved copy` }),
     ].filter(Boolean));
     if (!row.url) return li;
     const actions = make('div', { className: 'version-actions' });

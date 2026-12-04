@@ -509,9 +509,7 @@ async function liveForm(sdk, doc, config) {
           console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
         }));
         watch(); // picks up the new version now, not on the next tick
-        // as the CF editor: publishing keeps a version to compare and restore
-        if (tiers.includes('live')) versions?.create('Published').finally(() => info?.refresh());
-        else info?.refresh();
+        info?.refresh(); // the live form saved a version first, for Live
       },
       onHistory: () => showHistory(),
     });
@@ -565,6 +563,7 @@ async function liveForm(sdk, doc, config) {
     const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
     versions = startVersions({
       doc, daFetch, draft: () => live.draft(), saved: () => live.saved(), labelFor: fieldTitle,
+      createVersion: (label) => live.createVersion(label),
     });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
