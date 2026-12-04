@@ -396,8 +396,18 @@ select {
 }
 
 /* Publish, like Universal Editor's: destination cards, then the items with their status */
+/* page mode sends from its own toolbar: the record's Send and its menu stay out of the side panel */
 .page-mode #live-preview,
-.page-mode #live-publish {
+.page-mode #live-publish,
+.page-mode #live-send,
+.page-mode #send-panel,
+.page-mode #live-more,
+.page-mode #live-more-menu {
+  display: none;
+}
+
+/* "···" only when its menu has something in it (Edit model shows once the record's model is known) */
+#live-more:has(+ #live-more-menu > #edit-schema[hidden]) {
   display: none;
 }
 
