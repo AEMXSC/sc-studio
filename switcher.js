@@ -6,7 +6,7 @@
  * hash, which DA's shell ignores, so a plain click also reloads Studio on the new record.
  */
 import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { studioRecordUrl } from './live.js';
+import { ewOrigin, studioRecordUrl } from './live.js';
 import { recordTitle } from './record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -37,7 +37,7 @@ export default function startSwitcher({ el, doc, daFetch }) {
   const slug = path.slice(folder.length + 1);
   const back = make('a', {
     className: 'switch-back',
-    href: `https://da.live/#/${org}/${site}${folder}`,
+    href: `${ewOrigin()}/#/${org}/${site}${folder}`,
     target: '_top',
     title: `Back to ${folder || '/'} in DA`,
     textContent: folder.split('/').pop() || site,

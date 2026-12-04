@@ -9,7 +9,7 @@ const end = ['// Models read in the last few seconds', 'export async function st
   .map((s) => src.indexOf(s)).filter((i) => i > 0);
 const fn = src.slice(src.indexOf('function studioRef'), Math.min(...end));
 // eslint-disable-next-line no-new-func
-const { studioRecordUrl, studioPageUrl } = new Function(`${fn.replaceAll('export ', '')}; return { studioRecordUrl, studioPageUrl };`)();
+const { studioRecordUrl, studioPageUrl, ewOrigin } = new Function(`${fn.replaceAll('export ', '')}; return { studioRecordUrl, studioPageUrl, ewOrigin };`)();
 
 test('Open goes to the record in Studio, on the code Studio runs now, in the live form', () => {
   const at = (host) => studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/adventures/x', host);
@@ -31,4 +31,22 @@ test('View on page opens the app in page mode with the record in the rail', () =
     'https://da.live/app/aemxsc/sc-studio/studio?ref=feat-x&app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F&record=%2Fwknd-next%2Falerts%2Fa',
   );
   assert.ok(!studioPageUrl('https://a.example/', '/x', 'localhost').includes('#'), 'no record hash: Studio opens in page mode');
+});
+
+test('Links go back to the Experience Workspace host that frames Studio', () => {
+  assert.equal(ewOrigin(['https://author.aem.live']), 'https://author.aem.live');
+  assert.equal(ewOrigin(['https://da.live']), 'https://da.live');
+  assert.equal(ewOrigin([], 'https://author.aem.live/app/aemxsc/sc-studio/studio'), 'https://author.aem.live', 'referrer when there are no ancestors (Firefox)');
+  assert.equal(ewOrigin(['https://evil.example'], 'https://evil.example/'), 'https://da.live', 'only EW hosts, else da.live');
+  assert.equal(ewOrigin([], 'not a url'), 'https://da.live');
+  assert.equal(ewOrigin(), 'https://da.live', 'no browser: da.live, as before');
+});
+
+test('Record and page links use the EW host they are given', () => {
+  const ew = 'https://author.aem.live';
+  assert.equal(
+    studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/adventures/x', 'main--sc-studio--aemxsc.aem.live', { ew }),
+    'https://author.aem.live/app/aemxsc/sc-studio/studio?form=live#/aemxsc/wknd-adventures/wknd-next/adventures/x',
+  );
+  assert.ok(studioPageUrl('https://a.example/', '/x', 'localhost', ew).startsWith('https://author.aem.live/app/aemxsc/sc-studio/studio?ref=local&'));
 });

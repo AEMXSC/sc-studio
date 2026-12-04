@@ -35,22 +35,36 @@ function studioRef(host) {
   return host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
 }
 
+// Experience Workspace runs at da.live and author.aem.live. Links back into it (browse, Studio,
+// SC Model Editor) go to the one that frames Studio, so an author never changes host mid-task.
+const EW_HOSTS = ['https://da.live', 'https://author.aem.live'];
+
+/** The Experience Workspace origin framing Studio: its frame ancestors, else the referrer; da.live if neither says. */
+export function ewOrigin(
+  ancestors = [...(globalThis.location?.ancestorOrigins || [])],
+  referrer = globalThis.document?.referrer || '',
+) {
+  let from = '';
+  try { from = referrer ? new URL(referrer).origin : ''; } catch { /* not a URL */ }
+  return [...ancestors, from].find((o) => EW_HOSTS.includes(o)) || EW_HOSTS[0];
+}
+
 /**
  * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
  * from an aem.page/aem.live host, main otherwise. It opens in the live form (form=live), the
  * form it's opened from, whatever form the site uses by default. `from` is the app page it
  * was opened from, for record mode's Open in visual editor.
  */
-export function studioRecordUrl(org, site, path, host = window.location.hostname, { from = '' } = {}) {
+export function studioRecordUrl(org, site, path, host = window.location.hostname, { from = '', ew = ewOrigin() } = {}) {
   const ref = studioRef(host);
   const back = from ? `&from=${encodeURIComponent(from)}` : '';
-  return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}form=live${back}#/${org}/${site}${path}`;
+  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}form=live${back}#/${org}/${site}${path}`;
 }
 
 /** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
-export function studioPageUrl(app, record, host = window.location.hostname) {
+export function studioPageUrl(app, record, host = window.location.hostname, ew = ewOrigin()) {
   const ref = studioRef(host);
-  return `https://da.live/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
+  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
 }
 
 // Models read in the last few seconds, so clicking from record to record on a page doesn't
@@ -69,7 +83,7 @@ function cachedSchema(key, load) {
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
   // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
-  // (Studio runs in DA's frame on another origin: it can't change the da.live page's own URL.)
+  // (Studio runs in EW's frame on another origin: it can't change the EW page's own URL.)
   openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
   // governance records: saved to source only, never previewed or published
   sourceOnly = false,
