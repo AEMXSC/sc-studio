@@ -64,9 +64,9 @@ Other controls: the device button (desktop, tablet, phone), **↗** opens the ap
 
 ## SC Editor
 
-![SC Editor in Experience Workspace: the Corvanta ISI record, its fields on the left and the drug page that uses it on the right](images/02-sc-editor.png)
+![SC Editor in Experience Workspace: the Lofoten Sea Kayak record, its fields on the left and the WKND app that shows it on the right](images/02-sc-editor.png)
 
-*A safety record (ISI) in SC Editor. Its fields are on the left. On the right is the drug page that uses it, updating as you type.*
+*A WKND adventure in SC Editor. Its fields are on the left. On the right is the WKND app that shows it, updating as you type.*
 
 Opening a record from a mapped folder in Experience Workspace's browse (`https://da.live/#/<org>/<site>/<folder>`) opens SC Editor.
 
