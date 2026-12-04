@@ -8,10 +8,10 @@
  * times (AEM admin status), the same comparison the live form makes for one record.
  */
 import { busy, toast } from './notify.js';
-import versionApi from './version-api.js';
+import versionApi, { isSourceBus } from './version-api.js';
+import { aemAdminUrl } from './record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
-const AEM_ADMIN = 'https://admin.hlx.page';
 
 const $ = (id) => document.getElementById(id);
 const time = (date) => (date ? new Date(date).getTime() : 0);
@@ -35,7 +35,7 @@ export default function wirePublish({
   let items = []; // { path, label, edited, preview, live, selected }
   let filter = 'all';
   const dest = () => document.querySelector('input[name="publish-dest"]:checked')?.value ?? 'live';
-  const admin = (route, org, site, path, method = 'GET') => daFetch(`${AEM_ADMIN}/${route}/${org}/${site}/main${path}`, {
+  const admin = async (route, org, site, path, method = 'GET') => daFetch(aemAdminUrl(route, { org, site, path }, await isSourceBus(daFetch, org, site)), {
     method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
   });
 

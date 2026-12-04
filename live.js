@@ -20,10 +20,10 @@ import { annotateForm, annotatedFields } from './annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { fromPolymorphic } from './polymorphic.js';
 import { busy as showBusy, toast } from './notify.js';
-import versionApi from './version-api.js';
+import versionApi, { isSourceBus } from './version-api.js';
+import { aemAdminUrl } from './record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
-const AEM_ADMIN = 'https://admin.hlx.page';
 
 const when = (date) => new Date(date).toLocaleString([], {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -103,8 +103,8 @@ export async function startLiveForm({
   showView('form');
   const setStatus = (text) => { els.status.textContent = text; };
   const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
-  // admin.hlx.page for DA sites needs the content source token as well
-  const admin = (route, method = 'POST') => daFetch(`${AEM_ADMIN}/${route}/${org}/${site}/main${path}`, {
+  // AEM's admin API (api.aem.live for Source Bus sites) needs the content source token as well
+  const admin = async (route, method = 'POST') => daFetch(aemAdminUrl(route, { org, site, path }, await isSourceBus(daFetch, org, site)), {
     method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
   });
 
