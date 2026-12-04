@@ -31,8 +31,10 @@ export function toast(text, kind = 'info') {
 export function busy(button, label) {
   if (!button) return () => {};
   clearTimeout(button.scDoneTimer);
-  const text = button.dataset.scLabel ?? button.textContent;
-  button.dataset.scLabel = text;
+  // the button's own content (its label, and an icon if it has one), put back when done
+  const original = button.scOriginal ?? button.innerHTML;
+  button.scOriginal = original;
+  const restore = () => { button.innerHTML = original; };
   button.classList.remove('is-done');
   button.classList.add('is-busy');
   button.setAttribute('aria-busy', 'true');
@@ -41,14 +43,14 @@ export function busy(button, label) {
     button.classList.remove('is-busy');
     button.removeAttribute('aria-busy');
     if (!ok || !doneLabel) {
-      button.textContent = text;
+      restore();
       return;
     }
     button.textContent = doneLabel;
     button.classList.add('is-done');
     button.scDoneTimer = setTimeout(() => {
       button.classList.remove('is-done');
-      button.textContent = text;
+      restore();
     }, DONE_MS);
   };
 }

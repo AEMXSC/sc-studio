@@ -53,6 +53,13 @@ const DEVICES = {
 const LOCAL = window.location.hostname === 'localhost';
 
 const $ = (id) => document.getElementById(id);
+
+// Send, as in Experience Workspace's page editor: choosing Preview or Preview & Publish closes the
+// popover; the editor's status line then reports the progress
+document.addEventListener('click', (e) => {
+  const option = e.target.closest('.send-option');
+  if (option) option.closest('[popover]')?.hidePopover();
+});
 let ctx;
 let channels = [];
 let tier = 'preview';
@@ -567,7 +574,7 @@ async function liveForm(sdk, doc, config) {
     });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
-      rail: $('info-rail'),
+      toggle: $('info-toggle'),
       panel: $('info-panel'),
       doc,
       daFetch,

@@ -182,17 +182,17 @@ function list(node, engine, rerender) {
       : null;
     const title = [model, text || (model ? '' : `${node.itemLabel} ${index + 1}`)].filter(Boolean).join(': ');
     const tools = el('div', { class: 'item-tools' });
-    const tool = (text, label, action, disabled, focusAfter) => {
+    const tool = (icon, label, action, disabled, focusAfter) => {
       const button = el('button', {
-        type: 'button', class: 'item-tool', 'aria-label': `${label}: ${title}`, disabled,
-      }, text);
+        type: 'button', class: 'item-tool', title: label, 'aria-label': `${label}: ${title}`, disabled,
+      }, el('i', { class: `i i-${icon}`, 'aria-hidden': 'true' }));
       button.addEventListener('click', change(action, focusAfter));
       tools.append(button);
     };
     const moved = (to) => `[data-item="${node.pointer}/${to}"] .item-tool:not(:disabled)`;
-    tool('↑', 'Move up', () => engine.moveItem(node.pointer, index, index - 1), index === 0, moved(index - 1));
-    tool('↓', 'Move down', () => engine.moveItem(node.pointer, index, index + 1), index === count - 1, moved(index + 1));
-    tool('✕', 'Remove', () => engine.removeItem(item.pointer), false, `[data-add="${node.pointer}"]`);
+    tool('chevronup', 'Move up', () => engine.moveItem(node.pointer, index, index - 1), index === 0, moved(index - 1));
+    tool('chevrondown', 'Move down', () => engine.moveItem(node.pointer, index, index + 1), index === count - 1, moved(index + 1));
+    tool('delete', 'Remove', () => engine.removeItem(item.pointer), false, `[data-add="${node.pointer}"]`);
     const body = { object: () => [fields(item, engine, rerender)], array: () => [list(item, engine, rerender)] }[item.kind]
       ?.() ?? [field(item, engine)];
     return el('li', { class: 'item', 'data-item': item.pointer }, el('div', { class: 'item-head' }, el('span', { class: 'item-title' }, title), tools), ...body);

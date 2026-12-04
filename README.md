@@ -28,7 +28,7 @@ Structured content in Experience Workspace is a set of JSON records that any cha
 | **Type in place** | Text and rich text are edited on the page (Enter finishes, Esc undoes). Images, links, lists and other fields are edited in the panel. Images come from AEM Assets or an upload. |
 | **Live drafts** | Every copy of the record on the page updates as you type, and the record saves itself. |
 | **Preview and devices** | Preview mode lets links and buttons work. Desktop, tablet and phone sizes, open in a new tab, undo and redo. |
-| **Publish** | Sends the records you changed to the AEM preview tier or live. |
+| **Send** | Sends the records you changed to the AEM preview tier (**Preview**) or live (**Preview & Publish**), as Experience Workspace's page editor names them. |
 | **Safe by default** | An app can edit only if its address is in the site's `channels` sheet (localhost is always allowed). No token is ever sent to the app. |
 
 ### SC Editor
@@ -37,11 +37,11 @@ Structured content in Experience Workspace is a set of JSON records that any cha
 
 | | |
 |---|---|
-| **Header** | A record switcher for the folder, **Open in visual editor**, **Editor \| JSON preview**, **Edit model**, and **Preview** and **Publish** with the record's status. |
+| **Header** | A record switcher for the folder and **Open in visual editor**; below it, as in Experience Workspace's page editor, **Editor \| JSON preview**, the record's status, **···** (**Edit model**) and **Send** (**Preview**, or **Preview & Publish**). |
 | **Form** | Every field in the model, with a Fields list to jump around, required and error markers, autosave, rich text, and pickers for referenced records and tags. Values are checked against the model with the SC SDK. |
 | **Channel preview** | Every channel that uses the record, from the site's `channels` sheet: Draft (as you type) or Live, at the channel's device size, or full screen. |
 
-**The right panel** (ⓘ ⟲ 🔗 on the rail):
+**The details panel**, a card beside the preview as in Experience Workspace's page editor. The split-panel button at the end of the preview's toolbar opens it; **Info**, **Versions** and **References** are its tabs, and it closes from its header:
 
 | Panel | What it shows |
 |---|---|
@@ -162,10 +162,10 @@ Open `https://da.live/app/aemxsc/sc-studio/studio` and paste your app's address 
 - **As you type,** every place on the page that shows the same record updates, and the record autosaves to Experience Workspace.
 - **▶ Preview** turns editing off, so links and buttons work.
 - **Other header controls:** the device button sizes the app (desktop, tablet, phone), and ↗ opens it in a new tab.
-- **Publish** works as in Universal Editor:
-  - Choose the destination, **Preview** (the AEM preview tier) or **Live**.
+- **Send** publishes, with Experience Workspace's names:
+  - Choose the destination, **Preview** (the AEM preview tier) or **Preview & Publish** (live).
   - **View** lists the records on the page with their status (Modified, Published, Not published). Changed ones are selected.
-  - Publish previews each selected record (and, for Live, publishes it). A toast reports the result.
+  - Send previews each selected record (and, for Preview & Publish, publishes it). A toast reports the result.
 - **Studio reopens the last app** you opened.
 - **The address follows the app** as you navigate inside it.
 - **Edit schema** is in the rail's "…" menu, and **Open in SC Editor** at the top of the rail opens the record in SC Editor (its **Open in visual editor** brings you back).
@@ -212,13 +212,13 @@ Studio opens the app with `tier=preview` added to its address, so the app shows 
 |---|---|---|
 | You type | The draft shows in the app, and the record is saved to Experience Workspace | Only you, in Studio |
 | **Preview** | The record goes to the preview tier | Apps reading `tier=preview` |
-| **Publish** | The record goes live | Everyone, on their next load |
+| **Preview & Publish** | The record goes live | Everyone, on their next load |
 
 The app's own code only changes when you deploy it. Studio edits content, never code. A local app edits the same records as production, so for rehearsals point it at a separate site.
 
 ## Choose the form
 
-**SC Editor** is the `live` form: drawn by SC Studio on the structured content SDK, the same engine as Experience Workspace's own form, so both open the same record. It autosaves, has **Preview**, **Publish** and **Edit model** next to it, and is the form that sends live drafts. If someone changes the record elsewhere while Studio is in the background, Studio reloads it instead of overwriting their change. Every AEMXSC site uses it (`sc-studio.form` = `live`).
+**SC Editor** is the `live` form: drawn by SC Studio on the structured content SDK, the same engine as Experience Workspace's own form, so both open the same record. It autosaves, has **Send** (**Preview**, or **Preview & Publish**) and **Edit model** next to it, and is the form that sends live drafts. If someone changes the record elsewhere while Studio is in the background, Studio reloads it instead of overwriting their change. Every AEMXSC site uses it (`sc-studio.form` = `live`).
 
 Without that setting, SC Studio embeds the stock form, with its **Send** and **Edit schema**.
 
@@ -259,7 +259,7 @@ An app that doesn't listen still works in Studio. It shows the change after **Pr
 
 ## Metadata (any project)
 
-Record mode's Info panel (ⓘ) has a **Metadata** tab, as the Content Fragment editor has. It's a form for metadata kept beside each record, under `/.governance/<record path>`. It's never previewed, published or delivered: not in the record's JSON, pages or index.
+Record mode's details panel has a **Metadata** tab under **Info**, as the Content Fragment editor has. It's a form for metadata kept beside each record, under `/.governance/<record path>`. It's never previewed, published or delivered: not in the record's JSON, pages or index.
 
 A model gets that form by naming a metadata model: `"x-governance": "<model>"`. The healthcare site uses `hls-governance`, with MLR status, job code and reviewers. To give every model on a site one in a single step:
 

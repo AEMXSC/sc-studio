@@ -27,16 +27,24 @@
         <nav class="record-switch" id="record-switch" aria-label="Record" hidden></nav>
         <!-- record mode: the record's fields, as the Content Fragment editor lists them (outline.js) -->
         <nav class="fields-outline" id="fields-outline" aria-label="Fields" hidden></nav>
+        <!-- the editor's toolbar, as Experience Workspace's page editor: the view switch, where the
+             record stands, then "···" (secondary actions) and Send (Preview, or Preview & Publish) -->
         <div class="live-head">
-          <span id="live-status" class="status" role="status">Loading…</span>
-          <!-- Form | JSON, as SC Model Editor's Build | Components | Schema -->
+          <!-- Editor | JSON preview, as the page editor's Layout | Content -->
           <div class="segmented" id="live-json-toggle" role="group" aria-label="View" hidden>
             <button type="button" class="segment is-selected" data-view="form" aria-pressed="true">Editor</button>
             <button type="button" class="segment" data-view="json" aria-pressed="false" title="The record as JSON, as Experience Workspace stores it (read-only)">JSON preview</button>
           </div>
-          <a class="ghost" id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in SC Model Editor, in a new tab" hidden>Edit model</a>
-          <button type="button" class="ghost" id="live-preview" disabled>Preview</button>
-          <button type="button" class="primary" id="live-publish" disabled>Publish</button>
+          <span id="live-status" class="status" role="status">Loading…</span>
+          <button type="button" class="icon" id="live-more" popovertarget="live-more-menu" title="More" aria-label="More actions for this record"><i class="i i-more" aria-hidden="true"></i></button>
+          <div class="menu" id="live-more-menu" popover>
+            <a id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in SC Model Editor, in a new tab" hidden>Edit model</a>
+          </div>
+          <button type="button" class="send" id="live-send" popovertarget="send-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
+          <div class="panel send-panel" id="send-panel" popover>
+            <button type="button" class="send-option" id="live-preview" disabled>Preview</button>
+            <button type="button" class="send-option" id="live-publish" disabled>Preview &amp; Publish</button>
+          </div>
         </div>
         <!-- page mode: the record's name and a way to the whole record, as Contentful and Contentstack head their edit panels -->
         <div class="record-bar" id="record-bar" hidden>
@@ -46,7 +54,7 @@
         <div class="record-field" id="record-field" hidden>
           <span class="field-icon" id="field-icon" aria-hidden="true"></span><span id="field-name"></span>
           <button type="button" class="icon" popovertarget="record-menu" title="More" aria-label="More for this record">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="5" cy="12" r="1.8"/><circle class="fill" cx="12" cy="12" r="1.8"/><circle class="fill" cx="19" cy="12" r="1.8"/></svg>
+            <i class="i i-more" aria-hidden="true"></i>
           </button>
           <div class="menu" id="record-menu" popover></div>
         </div>
@@ -82,10 +90,10 @@
         <!-- page mode only (.pm): laid out like Universal Editor's header -->
         <!-- no Home button: DA's own shell has one -->
         <button type="button" class="icon pm" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <i class="i i-undo" aria-hidden="true"></i>
         </button>
         <button type="button" class="icon pm" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          <i class="i i-redo" aria-hidden="true"></i>
         </button>
         <form class="address" id="address" hidden>
           <span class="scheme" id="app-scheme" aria-hidden="true">https</span>
@@ -93,14 +101,14 @@
         </form>
         <div class="modes pm" id="mode" role="group" aria-label="Edit content or preview the app">
           <button type="button" class="icon on" data-mode="edit" title="Edit: click content to select it" aria-label="Edit">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.5L19.5 9 15 4.5 4 15.5zM13 6.5l4.5 4.5"/></svg>
+            <i class="i i-edit" aria-hidden="true"></i>
           </button>
           <button type="button" class="icon" data-mode="browse" title="Preview: use the app, links and buttons work" aria-label="Preview the app">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg>
+            <i class="i i-play" aria-hidden="true"></i>
           </button>
         </div>
         <button type="button" class="icon pm" id="device-btn" popovertarget="device-menu" title="Device" aria-label="Device size">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M9 20.5h6M12 16.5v4"/></svg>
+          <i class="i i-devicedesktop" aria-hidden="true"></i>
         </button>
         <div class="menu" id="device-menu" popover>
           <button type="button" data-size="desktop" class="on">Desktop</button>
@@ -108,16 +116,16 @@
           <button type="button" data-size="phone">Phone</button>
         </div>
         <a class="icon pm" id="open-app" target="_blank" rel="noopener" title="Open the app in a new tab" aria-label="Open the app in a new tab">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4.5h6v6M19.5 4.5 11 13M10 6H4.5v13.5H18V14"/></svg>
+          <i class="i i-openin" aria-hidden="true"></i>
         </a>
-        <button type="button" class="publish pm" id="publish-btn" popovertarget="publish-panel">Publish</button>
+        <button type="button" class="send pm" id="publish-btn" popovertarget="publish-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
         <div class="panel" id="publish-panel" popover>
           <div id="publish-main">
-            <h2>Publish</h2>
+            <h2>Send</h2>
             <h3>Destination</h3>
             <div class="dest" role="radiogroup" aria-label="Destination">
               <label class="dest-card"><input type="radio" name="publish-dest" value="preview"> Preview</label>
-              <label class="dest-card"><input type="radio" name="publish-dest" value="live" checked> Live</label>
+              <label class="dest-card"><input type="radio" name="publish-dest" value="live" checked> Preview &amp; Publish</label>
             </div>
             <h3>Items</h3>
             <div class="items-row">
@@ -125,7 +133,7 @@
               <span id="publish-count">…</span>
               <button type="button" class="pill" id="publish-view">View</button>
             </div>
-            <div class="panel-foot"><button type="button" class="publish" id="publish-go" disabled>Publish</button></div>
+            <div class="panel-foot"><button type="button" class="publish" id="publish-go" disabled>Send</button></div>
           </div>
           <div id="publish-items" hidden>
             <div class="items-head">
@@ -141,7 +149,7 @@
           </div>
         </div>
         <button type="button" class="icon pm" id="more-btn" popovertarget="more-menu" title="More" aria-label="More">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="5" cy="12" r="1.8"/><circle class="fill" cx="12" cy="12" r="1.8"/><circle class="fill" cx="19" cy="12" r="1.8"/></svg>
+          <i class="i i-more" aria-hidden="true"></i>
         </button>
         <div class="menu" id="more-menu" popover>
           <button type="button" id="reload-app">Reload the app</button>
@@ -153,26 +161,17 @@
           <button type="button" data-tier="live" title="Show published content">Live</button>
         </div>
         <span id="status" class="status" role="status"></span>
-        <a class="ghost" id="open" target="_blank" rel="noopener" title="Open this channel in a new tab">Open channel ↗</a>
-        <button type="button" class="ghost" id="reload" title="Reload preview" aria-label="Reload preview">↻</button>
+        <a class="icon" id="open" target="_blank" rel="noopener" title="Open this channel in a new tab" aria-label="Open this channel in a new tab"><i class="i i-openin" aria-hidden="true"></i></a>
+        <button type="button" class="icon" id="reload" title="Reload preview" aria-label="Reload preview"><i class="i i-refresh" aria-hidden="true"></i></button>
+        <!-- record mode: shows the details panel (Info, Versions, References) while it is closed -->
+        <button type="button" class="icon" id="info-toggle" title="Show details" aria-label="Show details: info, versions and references" hidden><i class="i i-splitright" aria-hidden="true"></i></button>
       </div>
       <div class="device-wrap" id="device-wrap">
         <div class="device" id="device">
           <iframe id="preview-frame" title="Channel preview"></iframe>
         </div>
       </div>
-      <!-- record mode: the Content Fragment editor's right icon rail and panel (info.js) -->
-      <div class="info-rail" id="info-rail" hidden>
-        <button type="button" class="icon" data-view="info" aria-pressed="false" title="Info: status, dates, metadata" aria-label="Info">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
-        </button>
-        <button type="button" class="icon" data-view="versions" aria-pressed="false" title="Versions: compare and restore" aria-label="Versions" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
-        </button>
-        <button type="button" class="icon" data-view="references" aria-pressed="false" title="References: what uses this record, what it uses" aria-label="References" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-        </button>
-      </div>
+      <!-- record mode: the details panel, as the page editor's right panel: Info, Versions and References as tabs (info.js) -->
       <aside class="info-panel" id="info-panel" aria-label="Record info" hidden></aside>
     </section>
   </main>

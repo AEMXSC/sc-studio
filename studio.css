@@ -1981,34 +1981,9 @@ body:not(.page-mode) .studio:not(.compose) .live-form {
   border-radius: 6px;
 }
 
-/* Editor | JSON preview, as the Content Fragment editor's tabs */
+/* Editor | JSON preview keeps the segmented control, as the page editor's Layout | Content */
 .record-view #live-json-toggle {
-  gap: 0;
-  margin-right: auto;
   order: -1;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.record-view #live-json-toggle .segment {
-  height: auto;
-  padding: 6px 12px;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  font-size: 13px;
-}
-
-.record-view #live-json-toggle .segment.is-selected {
-  border-bottom-color: var(--ink);
-  background: none;
-  box-shadow: none;
-  font-weight: 600;
-}
-
-.record-view #live-json-toggle .segment:hover:not(.is-selected) {
-  background: none;
-  color: var(--ink);
 }
 
 /* the Info rail and panel, over the preview's right edge */
@@ -2809,4 +2784,291 @@ button.is-done:disabled,
   button.is-done {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------------------------------
+   Experience Workspace's page editor (author.aem.live/canvas) as the reference: white cards on
+   the workspace grey, 48px toolbars, Spectrum 2 workflow icons (local copies in icons/), the
+   view switch as a segmented control, secondary actions under "···", and one Send button
+   (Preview, or Preview & Publish). The details panel (Info, Versions, References) is a card
+   on the right with its views as tabs in its header, closed from that header and opened again
+   from the preview's toolbar. The workspace header belongs to the shell, so Send stays here.
+   ------------------------------------------------------------------------------------------ */
+.i {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentcolor;
+  mask: var(--m) center / 20px 20px no-repeat;
+}
+
+.i-undo { --m: url("icons/undo.svg"); }
+.i-redo { --m: url("icons/redo.svg"); }
+.i-more { --m: url("icons/more.svg"); }
+.i-send { --m: url("icons/send.svg"); }
+.i-splitright { --m: url("icons/splitright.svg"); }
+.i-chevronup { --m: url("icons/chevronup.svg"); }
+.i-chevrondown { --m: url("icons/chevrondown.svg"); }
+.i-delete { --m: url("icons/delete.svg"); }
+.i-edit { --m: url("icons/edit.svg"); }
+.i-play { --m: url("icons/play.svg"); }
+.i-devicedesktop { --m: url("icons/devicedesktop.svg"); }
+.i-openin { --m: url("icons/openin.svg"); }
+.i-refresh { --m: url("icons/refresh.svg"); }
+
+.icon {
+  border-radius: 8px;
+}
+
+.icon:hover,
+.modes .icon.on {
+  background: var(--s2-gray-100, #e9e9e9);
+}
+
+/* cards on the workspace grey */
+body {
+  background: var(--s2-gray-50, #f8f8f8);
+}
+
+.studio {
+  gap: 12px;
+  padding: 0 0 12px;
+}
+
+.form-pane {
+  overflow: hidden;
+  border-right: 0;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.preview-head {
+  min-height: 48px;
+  padding: 8px 12px;
+  gap: 8px;
+  border-radius: 16px 16px 0 0;
+}
+
+.device-wrap {
+  border-radius: 0 0 16px 16px;
+}
+
+/* the record's header: ‹ folder › title ▾, then Open in visual editor as a quiet action */
+.record-switch {
+  min-height: 56px;
+  padding: 8px 12px 0 16px;
+}
+
+.switch-page {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.switch-page:hover {
+  background: var(--s2-gray-100, #e9e9e9);
+  color: var(--ink);
+}
+
+/* the editor's toolbar: Editor | JSON preview, the status, ···, Send */
+.live-head {
+  min-height: 48px;
+  padding: 8px 12px 8px 16px;
+  gap: 8px;
+}
+
+#live-more { anchor-name: --live-more; }
+#live-more-menu { position-anchor: --live-more; }
+#live-send { anchor-name: --send; }
+#send-panel { position-anchor: --send; }
+
+.send {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: var(--s2-corner-radius-800, 16px);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.13s ease-out;
+}
+
+.send:hover {
+  background: var(--s2-blue-1000, #2c4ff0);
+}
+
+.send-panel {
+  width: 300px;
+  padding: 12px;
+}
+
+.send-panel:popover-open {
+  display: grid;
+  gap: 8px;
+}
+
+.send-option {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.send-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--s2-blue-100, #f5f9ff);
+}
+
+.send-option:disabled {
+  color: var(--s2-gray-400, #c6c6c6);
+  cursor: default;
+}
+
+/* Draft | Live, in the same segmented control as Editor | JSON preview */
+.tier {
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--s2-gray-100, #e9e9e9);
+}
+
+.tier button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: transparent;
+  color: #505050;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tier button.on {
+  background: #fff;
+  color: #292929;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+/* list items: move and remove as quiet icon buttons */
+.item-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+}
+
+.item-tool:hover:not(:disabled) {
+  background: var(--s2-gray-200, #e1e1e1);
+}
+
+.item-tool .i {
+  width: 18px;
+  height: 18px;
+  mask-size: 18px 18px;
+}
+
+/* the details panel: a card beside the preview, its views as tabs in its header */
+.preview-pane.info-open .device-wrap,
+.preview-pane.info-open .preview-head {
+  margin-right: 352px;
+}
+
+.info-panel {
+  top: 0;
+  right: 0;
+  bottom: 12px;
+  width: 340px;
+  border: 0;
+  border-radius: 16px;
+}
+
+.info-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 48px;
+  padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.panel-tab {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.panel-tab:hover {
+  background: var(--s2-gray-100, #e9e9e9);
+}
+
+.panel-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: #f8f8f8;
+}
+
+@media (max-width: 1439px) {
+  .preview-pane.info-open .device-wrap,
+  .preview-pane.info-open .preview-head {
+    display: none;
+  }
+
+  .preview-pane.info-open .info-panel {
+    left: 0;
+    width: auto;
+  }
+}
+
+/* with the details panel open, the preview's toolbar keeps one line: the status gives way */
+.preview-pane.info-open .preview-head {
+  flex-wrap: nowrap;
+}
+
+.preview-pane.info-open .preview-head #status {
+  display: none;
+}
+
+.preview-pane.info-open #channel {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.preview-pane.info-open #open {
+  margin-left: auto;
+}
+
+.preview-head .tier {
+  flex: none;
 }
