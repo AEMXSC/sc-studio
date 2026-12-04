@@ -3050,3 +3050,25 @@ body {
     width: auto;
   }
 }
+
+/* with the details panel open, the preview's toolbar keeps one line: the status gives way */
+.preview-pane.info-open .preview-head {
+  flex-wrap: nowrap;
+}
+
+.preview-pane.info-open .preview-head #status {
+  display: none;
+}
+
+.preview-pane.info-open #channel {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.preview-pane.info-open #open {
+  margin-left: auto;
+}
+
+.preview-head .tier {
+  flex: none;
+}
