@@ -117,9 +117,9 @@ In `https://da.live/config#/<org>/`, add an `editor.path` row for each folder of
 
 | key | value |
 |---|---|
-| `editor.path` | `/<org>/<site>/<folder>=https://da.live/app/aemxsc/sc-studio/studio#` |
+| `editor.path` | `/<org>/<site>/<folder>=/app/aemxsc/sc-studio/studio#` |
 
-Keep the trailing `#`. The path is case-sensitive. Opening a record in that folder now opens SC Studio instead of the plain form.
+Keep the trailing `#`. The path is case-sensitive. The value is relative, so records open in Studio on whichever host Experience Workspace runs on (`da.live` or `author.aem.live`); older rows with `https://da.live/…` still work but always open on `da.live`. Opening a record in that folder now opens SC Studio instead of the plain form.
 
 ### 2. Tell it what to preview (site config)
 
