@@ -61,7 +61,7 @@ export default function startVersions({
     // Sites moved to Helix 6 keep versions in AEM's API instead: DA's own History has them
     const ping = await daFetch(`${AEM_ADMIN}/ping/${org}/${site}`).catch(() => null);
     if (ping?.headers?.get('x-api-upgrade-available') != null) {
-      container.replaceChildren(note('This site uses AEM\'s newer versions API. Open the record in DA\'s editor for its History.'));
+      container.replaceChildren(note('This site uses AEM\'s newer versions API. Open the record in Experience Workspace\'s editor for its History.'));
       return;
     }
     const resp = await daFetch(`${DA_ADMIN}/versionlist/${org}/${site}${path}.html`).catch(() => null);

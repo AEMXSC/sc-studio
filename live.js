@@ -109,7 +109,7 @@ export async function startLiveForm({
 
   async function loadDocument() {
     const resp = await read(`/source/${org}/${site}${path}.html`);
-    if (resp.status === 404) throw new Error(`${path} isn't in DA yet. Create it in the form editor first.`);
+    if (resp.status === 404) throw new Error(`${path} isn't in Experience Workspace yet. Create it in the form editor first.`);
     if (!resp.ok) throw new Error(`Couldn't load the record (${resp.status}).`);
     const { json, error } = convertHtmlToJson({ html: await resp.text() });
     if (error) throw new Error(error);
@@ -148,7 +148,7 @@ export async function startLiveForm({
   }
 
   async function showPublishState() {
-    if (sourceOnly) return setStatus('Saved to DA source only: governance is never published');
+    if (sourceOnly) return setStatus('Saved to EW source only: governance is never published');
     const [resp, edited] = await Promise.all([admin('status', 'GET'), lastEdited()]);
     if (!resp.ok) return setStatus(`Couldn't check the publish status (${resp.status}).`);
     const { preview, live } = await resp.json();
@@ -206,7 +206,7 @@ export async function startLiveForm({
     }
     lastOk = ok;
     if (!ok) setStatus("Couldn't save. Your changes are kept here; edit any field to try again.");
-    else if (!checkErrors()) setStatus(sourceOnly ? 'Saved to DA source only: governance is never published' : 'Saved, not previewed yet');
+    else if (!checkErrors()) setStatus(sourceOnly ? 'Saved to EW source only: governance is never published' : 'Saved, not previewed yet');
     return ok;
   };
   const save = {
