@@ -296,8 +296,6 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     }));
     $('record-menu').append($('edit-schema'));
     $('edit-schema').className = '';
-    // Edit model was the form toolbar's only "···" item: here it's in the record bar's menu
-    $('live-more').hidden = true;
     document.querySelectorAll('.menu').forEach((menu) => menu.addEventListener('click', (e) => {
       if (e.target.closest('button, a')) menu.hidePopover();
     }));
