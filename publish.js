@@ -7,9 +7,10 @@
  * Status: the record's last save in DA (DA's folder list) against its preview and live
  * times (AEM admin status), the same comparison the live form makes for one record.
  */
+import { busy, toast } from './notify.js';
+
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
-const TOAST_MS = 5000;
 
 const $ = (id) => document.getElementById(id);
 const time = (date) => (date ? new Date(date).getTime() : 0);
@@ -17,15 +18,6 @@ const WORDS = {
   preview: { never: 'Not previewed', changed: 'Modified', done: 'Previewed' },
   live: { never: 'Not published', changed: 'Modified', done: 'Published' },
 };
-
-function toast(text, kind = 'info') {
-  const el = $('toast');
-  $('toast-text').textContent = text;
-  el.className = `toast ${kind}`;
-  el.hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { el.hidden = true; }, TOAST_MS);
-}
 
 /**
  * @param {object} options
@@ -125,6 +117,7 @@ export default function wirePublish({
     const target = dest();
     const chosen = items.filter((i) => i.selected);
     $('publish-panel').hidePopover();
+    const done = busy($('publish-btn'), target === 'live' ? 'Publishing…' : 'Previewing…');
     const blocked = new Set(await beforePublish());
     const ready = chosen.filter((i) => !blocked.has(i.path));
     const steps = target === 'live' ? ['preview', 'live'] : ['preview'];
@@ -152,7 +145,8 @@ export default function wirePublish({
     }));
     const failed = results.filter((ok) => !ok).length + blocked.size;
     const where = target === 'live' ? 'Live' : 'Preview';
-    if (!failed) toast(`Published ${ready.length} ${ready.length === 1 ? 'item' : 'items'} to ${where}`);
+    done(!failed, target === 'live' ? '✓ Published' : '✓ Previewed');
+    if (!failed) toast(`Published ${ready.length} ${ready.length === 1 ? 'item' : 'items'} to ${where}`, 'success');
     else if (blocked.size) toast(`Fix the highlighted fields first: ${failed} of ${chosen.length} items weren't published.`, 'error');
     else toast(`${failed} of ${chosen.length} items couldn't be published to ${where}. Try again.`, 'error');
     afterPublish();

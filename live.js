@@ -19,6 +19,7 @@ import { addPickers, fragmentFields } from './picker.js';
 import { annotateForm, annotatedFields } from './annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { fromPolymorphic } from './polymorphic.js';
+import { busy as showBusy, toast } from './notify.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -281,16 +282,23 @@ export async function startLiveForm({
     busy = true;
     els.form.inert = true;
     checkErrors();
+    const live = steps.some(([route]) => route === 'live');
+    const done = showBusy(live ? els.publish : els.preview, live ? 'Publishing…' : 'Previewing…');
+    let failure = '';
+    const fail = (text) => { failure = text; setStatus(text); };
     try {
       if (!await save.done()) {
-        setStatus("Couldn't save. Your changes are kept here; edit any field to try again.");
+        fail("Couldn't save. Your changes are kept here; edit any field to try again.");
         return;
       }
-      if (checkErrors()) return;
+      if (checkErrors()) {
+        failure = `Fix ${errorCount()} ${errorCount() === 1 ? 'field' : 'fields'} before you ${live ? 'publish' : 'preview'}.`;
+        return;
+      }
       // as in the Content Fragment editor, publishing keeps a version to compare and restore.
       // First: a DA version moves the record's last-saved time, which must stay before the
       // preview and live times, or the record would read as changed since it was published.
-      if (steps.some(([route]) => route === 'live')) {
+      if (live) {
         setStatus('Saving a version…');
         await createVersion('Published');
       }
@@ -300,18 +308,21 @@ export async function startLiveForm({
         // eslint-disable-next-line no-await-in-loop
         const resp = await admin(route);
         if (!resp.ok) {
-          setStatus(`${label} failed (${resp.status}).`);
+          fail(`${label} failed (${resp.status}).`);
           return;
         }
       }
       onPublished(steps.map(([route]) => route));
       await showPublishState();
     } catch {
-      setStatus(`${steps.at(-1)[1]} failed (network error).`);
+      fail(`${steps.at(-1)[1]} failed (network error).`);
     } finally {
       busy = false;
       els.form.inert = false;
       checkErrors();
+      done(!failure, live ? '✓ Published' : '✓ Previewed');
+      if (failure) toast(failure, 'error');
+      else toast(live ? 'Published to Live' : 'Sent to Preview', 'success');
     }
   };
   els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
