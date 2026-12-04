@@ -119,6 +119,19 @@ Opening a record from a mapped folder in Experience Workspace's browse (`https:/
 5. **Versions.** ⟲ → save "Before MLR", edit a sentence, then **Compare**. *"Reviewers see exactly what changed, field by field. Restore is one click."*
 6. **Publish** once approved. Every page and channel that uses the ISI gets the new version.
 
+### Fréscopa kiosk: change a device's screens without a release (3 minutes)
+
+The kiosk's attract loop and menu are sent to it as [A2UI](https://a2ui.org): which components, in which order, with which words. It's how an in-flight screen, an in-car display or a native app can change without a release.
+
+1. **Frame it.** *"Airlines, carmakers and retailers wait months to change a screen on a device. Here the layout itself is content in AEM, and the kiosk draws it with its own components."*
+2. **Open the [menu screen record](https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/frescopa26/kiosk/menu).** The kiosk is on the right (**Kiosk · A2UI screen**). Press **J** in the kiosk to show the A2UI messages.
+3. **Change the layout.** Move the **Machines** section up with its arrow. *"The kiosk rearranged itself: one `updateComponents` message. No app release."*
+4. **Change the words.** Edit the banner's heading. *"Only an `updateDataModel` this time: layout and words travel separately."* Then open a roast from the menu: its story comes from its own record, its price from Adobe Commerce.
+5. **Ask the barista.** In the [kiosk](https://frescopa-kiosk.vercel.app/?ui=a2ui&start=menu), tap **Ask the barista**, then **Bright and fruity**. *"An agent arranged that screen, but every word and picture is from an AEM record. The agent arranges; AEM speaks."*
+6. **Publish.** Every kiosk picks it up on its next sync (15 seconds).
+
+Native apps get the same messages from `https://frescopa-kiosk.vercel.app/api/a2ui/menu`. See the kiosk's [A2UI mode](https://github.com/AEMXSC/frescopa-kiosk#a2ui-mode-screens-without-a-release).
+
 ---
 
 ## Set it up on your site
@@ -202,7 +215,7 @@ Add the site meta tag, the bridge script and Universal Editor-style markup. See 
 |---|---|---|
 | `aemxsc/wknd-adventures` | `/wknd-next` | [wknd-next-sc.vercel.app](https://wknd-next-sc.vercel.app) |
 | `aemxsc/hls-structured` (healthcare) | `/drugs`, `/safety-info`, `/medication-guides`, `/providers`, `/landing-pages` | [sc-hls-prototype.vercel.app](https://sc-hls-prototype.vercel.app) |
-| `aemxsc/frescopa26` | `/roasts`, `/product-stories` | Fréscopa kiosk (channels only) |
+| `aemxsc/frescopa26` | `/roasts`, `/product-stories`, `/kiosk` (A2UI screens) | Fréscopa kiosk (channels only) |
 | `aemxsc/citizens` | `/sc` | [`/sc-demo`](https://main--citizens--aemxsc.aem.live/sc-demo) on the EDS site |
 
 ---
