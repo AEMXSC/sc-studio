@@ -1,6 +1,7 @@
 /*
  * Pure helpers for record mode's Versions and References views (no DOM, no network), so they
- * can be unit tested: versions.js and references.js import the SDK from da.live.
+ * can be unit tested: versions.js and references.js import the SDK from da.live, and
+ * version-api.js reads from the network.
  */
 
 /** DA's version list as rows, newest first: saved versions (with a copy) and plain edits. */
@@ -16,6 +17,35 @@ export function versionRows(list) {
       label: v.label ?? '',
       url: v.url ?? '',
     }));
+}
+
+/**
+ * The Source Bus's versions (`.versions`, snapshots by ULID) and history (`.history` entries,
+ * which name the snapshot they made, if any) as DA's version list, so the same rows and counts
+ * apply to both backends. Snapshots without a history entry are listed on their own.
+ * @param {object[]} snapshots `{ version, 'version-date', 'version-by', 'version-comment' }`
+ * @param {object[]} entries `{ timestamp, users: string[], snapshot? }`
+ * @param {string} base the `.versions` URL a snapshot's copy is read from
+ */
+export function sourceBusVersions(snapshots, entries, base) {
+  const snaps = (Array.isArray(snapshots) ? snapshots : []).filter((v) => v?.version);
+  const byId = new Map(snaps.map((v) => [v.version, v]));
+  const asEntry = (v, extra = {}) => ({
+    timestamp: Date.parse(v['version-date'] ?? v['doc-last-modified']),
+    users: [v['version-by'] ?? v['doc-last-modified-by']].filter(Boolean).map((email) => ({ email })),
+    label: v['version-comment'] ?? '',
+    url: `${base}/${v.version}`,
+    ...extra,
+  });
+  const used = new Set();
+  const history = (Array.isArray(entries) ? entries : []).map((e) => {
+    const users = (e.users ?? []).map((email) => ({ email }));
+    const snap = byId.get(e.snapshot);
+    if (!snap) return { timestamp: e.timestamp, users };
+    used.add(snap.version);
+    return asEntry(snap, { timestamp: e.timestamp, users: users.length ? users : asEntry(snap).users });
+  });
+  return [...history, ...snaps.filter((v) => !used.has(v.version)).map((v) => asEntry(v))];
 }
 
 /** The top-level fields that differ between two records' data: key, then, now. */

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changedFields, references, versionRows } from '../record-helpers.js';
+import {
+  changedFields, references, sourceBusVersions, versionRows,
+} from '../record-helpers.js';
 
 test('history rows: newest first, saved versions keep their copy, duplicates collapse', () => {
   const rows = versionRows([
@@ -16,6 +18,30 @@ test('history rows: newest first, saved versions keep their copy, duplicates col
     [100, 'edit', '', 'a@x'],
   ]);
   assert.deepEqual(versionRows(null), []);
+});
+
+test('source bus versions: history entries take their snapshot\'s copy and label, lone snapshots follow', () => {
+  const base = 'https://api.aem.live/o/sites/s/source/r.html/.versions';
+  const list = sourceBusVersions(
+    [
+      { version: 'V1', 'version-date': '2026-12-04T10:00:00.000Z', 'version-by': 'a@x', 'version-comment': 'Published' },
+      { version: 'V0', 'version-date': '2026-12-01T10:00:00.000Z', 'version-by': 'c@x' },
+    ],
+    [
+      { timestamp: 300, users: ['b@x'], operation: 'edit' },
+      { timestamp: 200, users: ['a@x'], operation: 'version', snapshot: 'V1' },
+      { timestamp: 100, users: [], operation: 'create' },
+    ],
+    base,
+  );
+  assert.deepEqual(versionRows(list).map((r) => [r.at, r.url, r.label, r.by]), [
+    [Date.parse('2026-12-01T10:00:00.000Z'), `${base}/V0`, '', 'c@x'],
+    [300, '', '', 'b@x'],
+    [200, `${base}/V1`, 'Published', 'a@x'],
+    [100, '', '', ''],
+  ]);
+  assert.deepEqual(sourceBusVersions(null, undefined, base), []);
+  assert.deepEqual(versionRows(sourceBusVersions([], [{ timestamp: 5, users: ['z@x'] }], base)), [{ at: 5, by: 'z@x', label: '', url: '' }]);
 });
 
 test('compare: only the fields that changed, values as text', () => {

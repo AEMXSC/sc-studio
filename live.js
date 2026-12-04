@@ -20,6 +20,7 @@ import { annotateForm, annotatedFields } from './annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { fromPolymorphic } from './polymorphic.js';
 import { busy as showBusy, toast } from './notify.js';
+import versionApi from './version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -134,17 +135,13 @@ export async function startLiveForm({
   }
 
   /**
-   * Saves a DA version of the record (best effort), then takes its new last-saved time as
+   * Saves a version of the record (best effort; DA or the Source Bus), then takes its new last-saved time as
    * Studio's own, so the change watcher doesn't reload the record for it.
    */
   async function createVersion(label) {
-    const resp = await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${path}.html`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(label ? { label } : {}),
-    }).catch(() => null);
+    const ok = await versionApi({ org, site, path, daFetch }).create(label);
     known = await lastEdited().catch(() => known);
-    return Boolean(resp?.ok);
+    return ok;
   }
 
   async function showPublishState() {

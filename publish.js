@@ -8,6 +8,7 @@
  * times (AEM admin status), the same comparison the live form makes for one record.
  */
 import { busy, toast } from './notify.js';
+import versionApi from './version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -126,11 +127,9 @@ export default function wirePublish({
         // as SC Editor does: publishing keeps a version to compare and restore (best effort).
         // First, as a DA version moves the record's last-saved time past its preview and live
         if (target === 'live') {
-          await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${item.path}.html`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ label: 'Published' }),
-          }).catch(() => null);
+          await versionApi({
+            org, site, path: item.path, daFetch,
+          }).create('Published').catch(() => null);
         }
         // eslint-disable-next-line no-restricted-syntax
         for (const route of steps) {
