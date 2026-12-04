@@ -1,16 +1,16 @@
 /*
  * Record mode's Versions view (the Info rail's second icon), as the Content Fragment editor's:
- * the record's history from DA, newest first. Saved versions can be compared with the record
+ * the record's history from DA or, for sites moved to Helix 6, the Source Bus, newest first. Saved versions can be compared with the record
  * as it is now, field by field, and restored; edits without a saved copy are listed as history.
  * Restoring first saves the current record as a version, so a restore can itself be undone.
- * DA keeps a copy only when a version is created: "Save version" does that, and so does Publish.
+ * A copy is kept only when a version is created: "Save version" does that, and so does Publish.
  */
 import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { when } from './info.js';
 import { changedFields, versionRows } from './record-helpers.js';
+import versionApi from './version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
-const AEM_ADMIN = 'https://admin.hlx.page';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -34,22 +34,16 @@ export default function startVersions({
 }) {
   const { org, site, path } = doc;
   const source = `${DA_ADMIN}/source/${org}/${site}${path}.html`;
+  const api = versionApi({ ...doc, daFetch });
 
   async function create(label) {
     if (createVersion) return createVersion(label);
     await saved();
-    const r = await daFetch(`${DA_ADMIN}/versionsource/${org}/${site}${path}.html`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(label ? { label } : {}),
-    }).catch(() => null);
-    return Boolean(r?.ok);
+    return api.create(label);
   }
 
   async function versionData(url) {
-    const r = await daFetch(`${DA_ADMIN}${url}`);
-    if (!r.ok) throw new Error(`Couldn't read that version (${r.status}).`);
-    const html = await r.text();
+    const html = await api.read(url);
     const { json, error } = convertHtmlToJson({ html });
     if (error) throw new Error(error);
     return { html, json };
@@ -58,14 +52,7 @@ export default function startVersions({
   async function render(container) {
     const note = (text) => make('p', { className: 'info-note', textContent: text });
     container.replaceChildren(note('Loading…'));
-    // Sites moved to Helix 6 keep versions in AEM's API instead: DA's own History has them
-    const ping = await daFetch(`${AEM_ADMIN}/ping/${org}/${site}`).catch(() => null);
-    if (ping?.headers?.get('x-api-upgrade-available') != null) {
-      container.replaceChildren(note('This site uses AEM\'s newer versions API. Open the record in Experience Workspace\'s editor for its History.'));
-      return;
-    }
-    const resp = await daFetch(`${DA_ADMIN}/versionlist/${org}/${site}${path}.html`).catch(() => null);
-    const rows = versionRows(resp?.ok ? await resp.json() : []);
+    const rows = versionRows(await api.list().catch(() => []));
 
     const form = make('form', { className: 'version-new' });
     const input = make('input', { type: 'text', name: 'label', placeholder: 'Label (optional)', ariaLabel: 'Version label' });
@@ -82,7 +69,7 @@ export default function startVersions({
 
     const list = make('ol', { className: 'version-list' });
     rows.forEach((row) => list.append(item(row, container)));
-    // DA's history also lists edits it kept no copy of: those can't be compared or restored
+    // the history also lists edits with no copy kept: those can't be compared or restored
     const savedCount = rows.filter((r) => r.url).length;
     container.replaceChildren(...[
       form,

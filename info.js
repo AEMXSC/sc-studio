@@ -4,6 +4,7 @@
  * (the model's governance record, if it names one: MLR status, job code, reviewers). It docks
  * beside the channel preview, which narrows to make room and stays live.
  */
+import versionApi from './version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -32,7 +33,7 @@ export function publishState(status, edited) {
   return { label: 'Draft', tone: 'muted' };
 }
 
-/** The first and last saved versions from DA's version list (newest first or not). */
+/** The first and last versions from a version list in DA's shape (newest first or not). */
 export function versionSpan(list) {
   const items = (Array.isArray(list) ? list : []).filter((v) => Number.isFinite(v?.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp);
@@ -129,7 +130,7 @@ export default function startInfo({
     const [status, versions, listing] = await Promise.all([
       daFetch(`${AEM_ADMIN}/status/${org}/${site}/main${path}`, { headers: { 'x-content-source-authorization': `Bearer ${token}` } })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      daFetch(`${DA_ADMIN}/versionlist/${org}/${site}${path}.html`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      versionApi({ org, site, path, daFetch }).list().catch(() => null),
       daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const name = path.slice(folder.length + 1);
