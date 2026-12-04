@@ -1,8 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  changedFields, references, sourceBusVersions, versionRows,
+  aemAdminUrl, changedFields, references, sourceBusVersions, versionRows,
 } from '../record-helpers.js';
+
+test('admin URLs: admin.hlx.page for DA sites, api.aem.live for Source Bus sites', () => {
+  const doc = { org: 'o', site: 's', path: '/alerts/fire-ban' };
+  assert.equal(aemAdminUrl('preview', doc, false), 'https://admin.hlx.page/preview/o/s/main/alerts/fire-ban');
+  assert.equal(aemAdminUrl('live', doc, true), 'https://api.aem.live/o/sites/s/live/alerts/fire-ban');
+  assert.equal(aemAdminUrl('status', doc, true), 'https://api.aem.live/o/sites/s/status/alerts/fire-ban');
+});
 
 test('history rows: newest first, saved versions keep their copy, duplicates collapse', () => {
   const rows = versionRows([

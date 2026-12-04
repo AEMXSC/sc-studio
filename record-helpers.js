@@ -48,6 +48,19 @@ export function sourceBusVersions(snapshots, entries, base) {
   return [...history, ...snaps.filter((v) => !used.has(v.version)).map((v) => asEntry(v))];
 }
 
+/**
+ * AEM's admin URL for a record's status, preview or live. Source Bus (Helix 6) sites take
+ * these on api.aem.live: admin.hlx.page answers their preview and live with a 404.
+ * @param {'status'|'preview'|'live'} route
+ * @param {{ org: string, site: string, path: string }} doc path without .html
+ * @param {boolean} sourceBus
+ */
+export function aemAdminUrl(route, { org, site, path }, sourceBus) {
+  return sourceBus
+    ? `https://api.aem.live/${org}/sites/${site}/${route}${path}`
+    : `https://admin.hlx.page/${route}/${org}/${site}/main${path}`;
+}
+
 /** The top-level fields that differ between two records' data: key, then, now. */
 export function changedFields(then, now) {
   const keys = [...new Set([...Object.keys(then ?? {}), ...Object.keys(now ?? {})])];
