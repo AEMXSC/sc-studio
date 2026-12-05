@@ -31,8 +31,11 @@
   const STUDIO = /^https:\/\/[a-z0-9-]+--sc-studio--aemxsc\.(preview\.da\.live|aem\.(page|live))$/;
   const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
   // Studio served by `aem up` frames local apps only
-  // a bridge served by `aem up` (trying a bridge change) also trusts a Studio served by `aem up`
-  const SELF_LOCAL = LOCAL.test((() => { try { return new URL(document.currentScript?.src ?? '').origin; } catch { return ''; } })());
+  // a copy of the bridge under test, served by `aem up` or by the app itself (not from Studio's own
+  // hosts), also trusts a Studio served by `aem up`: a local Studio framed in Experience Workspace
+  // can't make the app load a script from localhost (Chrome's local network access)
+  const SELF = (() => { try { return new URL(document.currentScript?.src ?? '').origin; } catch { return ''; } })();
+  const SELF_LOCAL = LOCAL.test(SELF) || SELF === window.location.origin;
   const allowed = (origin) => STUDIO.test(origin)
     || ((LOCAL.test(window.location.origin) || SELF_LOCAL) && LOCAL.test(origin));
   const INLINE = new Set(['text', 'richtext']);
