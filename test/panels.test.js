@@ -34,13 +34,13 @@ test('a page opens in the app at the same path, index as /', () => {
 test('a record opens on the page its channel names for this app', () => {
   const rows = [
     { schema: 'offer', url: 'https://other.example/o/{slug}' },
-    { schema: 'dinner', url: 'https://app.example/recipes/{slug}?tier={tier}' },
+    { schema: 'article', url: 'https://app.example/articles/{slug}?tier={tier}' },
     { schema: '', url: 'https://app.example/all?p={path}' },
   ];
   const at = (schema) => channelUrl(rows, {
-    schema, path: '/records/dinners/paella', org: 'o', site: 's',
+    schema, path: '/records/articles/hello', org: 'o', site: 's',
   }, 'https://app.example');
-  assert.equal(at('dinner'), 'https://app.example/recipes/paella?tier=preview');
-  assert.equal(at('offer'), 'https://app.example/all?p=/records/dinners/paella', 'a row with no schema serves any');
+  assert.equal(at('article'), 'https://app.example/articles/hello?tier=preview');
+  assert.equal(at('offer'), 'https://app.example/all?p=/records/articles/hello', 'a row with no schema serves any');
   assert.equal(channelUrl(rows.slice(0, 1), { schema: 'offer', path: '/a', org: 'o', site: 's' }, 'https://app.example'), '', 'no row for this app');
 });
