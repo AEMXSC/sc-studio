@@ -211,14 +211,16 @@ export default function startPanels({
     });
   }
 
+  /** One row, as Experience Workspace's file explorer draws it: indented by depth, a › on folders. */
   function treeNode(item) {
+    const depth = item.path.split('/').length - 1;
     const row = make(
       'button',
       { type: 'button', className: `tree-row ${item.folder ? 'is-folder' : 'is-file'}`, title: item.path },
-      item.folder ? make('i', { className: 'i i-chevronright tree-chevron', ariaHidden: 'true' }) : make('span', { className: 'tree-chevron', ariaHidden: 'true' }),
       make('i', { className: `i ${item.folder ? 'i-folder' : 'i-filehtml'}`, ariaHidden: 'true' }),
-      make('span', { textContent: item.name }),
+      make('span', { className: 'tree-label', textContent: item.name }),
     );
+    row.style.setProperty('--depth', depth);
     row.dataset.path = item.path;
     const li = make('li', {}, row);
     if (item.folder) {
