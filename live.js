@@ -36,11 +36,11 @@ function studioRef(host) {
   return host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
 }
 
-// Experience Workspace runs at da.live and author.aem.live. Links back into it (browse, Studio,
+// Experience Workspace runs at author.aem.live and da.live. Links back into it (browse, Studio,
 // SC Model Editor) go to the one that frames Studio, so an author never changes host mid-task.
-const EW_HOSTS = ['https://da.live', 'https://author.aem.live'];
+const EW_HOSTS = ['https://author.aem.live', 'https://da.live'];
 
-/** The Experience Workspace origin framing Studio: its frame ancestors, else the referrer; da.live if neither says. */
+/** The Experience Workspace origin framing Studio: its frame ancestors, else the referrer; author.aem.live if neither says. */
 export function ewOrigin(
   ancestors = [...(globalThis.location?.ancestorOrigins || [])],
   referrer = globalThis.document?.referrer || '',
