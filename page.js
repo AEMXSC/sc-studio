@@ -71,7 +71,11 @@ function remember(value) {
  *   before it arrives (DA's shell hands it over a second or more after Studio loads), so the app
  *   loads meanwhile; only the channels check, records and Publish wait for it.
  */
+/** The site's files in Experience Workspace, on the host that frames Studio. */
+export const siteFilesUrl = (org, site, origin = ewOrigin()) => `${origin}/#/${org}/${site}`;
+
 export default function startPageMode({ connected, loadSiteConfig }) {
+  $('page-back').href = `${ewOrigin()}/`;
   const frame = $('preview-frame');
   const state = {
     origin: '', org: '', site: '', allowed: false, check: null, edit: true, live: null, path: '', opening: Promise.resolve(), records: [],
@@ -123,6 +127,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     }
     if (org !== state.org || name !== state.site || !state.check) {
       Object.assign(state, { org, site: name, allowed: false });
+      Object.assign($('page-back'), { href: siteFilesUrl(org, name), textContent: name, title: `Back to ${org}/${name} in Experience Workspace` });
       // one check per site, shared by the page reports that arrive while it runs
       state.check = connected.then(({ sdk }) => Promise.all([
         loadSiteConfig({ org, site: name }, sdk.token),

@@ -60,3 +60,9 @@ test('a menu button hides when every item in its menu starts hidden', () => {
     assert.ok(ok, `#${button} would open an empty #${menu}: hide it with "#${button}:has(+ #${menu} > …[hidden])"`);
   }
 });
+
+test('page mode has a back link to the site\'s files, like record mode\'s header', () => {
+  const head = html.slice(html.indexOf('<div class="preview-head">'), html.indexOf('id="undo"'));
+  assert.match(head, /<a class="switch-back pm" id="page-back"[^>]*target="_top"/, 'the back link opens before Undo, in the top window');
+  assert.ok(!hiding.includes('.page-mode #page-back'), 'page mode shows it');
+});

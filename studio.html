@@ -88,7 +88,10 @@
     <section class="pane preview-pane" aria-label="Channel preview">
       <div class="preview-head">
         <!-- page mode only (.pm): laid out like Universal Editor's header -->
-        <!-- no Home button: DA's own shell has one -->
+        <!-- back to the site's files in Experience Workspace, as record mode's header has it (switcher.js):
+             the workspace's root until the app names its site (page.js) -->
+        <a class="switch-back pm" id="page-back" href="https://author.aem.live/" target="_top" title="Back to Experience Workspace">Files</a>
+        <span class="switch-sep pm" aria-hidden="true">›</span>
         <button type="button" class="icon pm" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
           <i class="i i-undo" aria-hidden="true"></i>
         </button>
