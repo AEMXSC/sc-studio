@@ -2814,6 +2814,9 @@ button.is-done:disabled,
 }
 
 .i-undo { --m: url("icons/undo.svg"); }
+.i-file { --m: url("icons/file.svg"); }
+.i-folder { --m: url("icons/folder.svg"); }
+.i-chevronright { --m: url("icons/chevrondown.svg"); rotate: -90deg; }
 .i-redo { --m: url("icons/redo.svg"); }
 .i-more { --m: url("icons/more.svg"); }
 .i-send { --m: url("icons/send.svg"); }
@@ -3081,4 +3084,251 @@ body {
 
 .preview-head .tier {
   flex: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+   Page mode's rail panels (panels.js): Browse, Outline, Page, beside Properties, with the
+   page editor's tab style (the selected tab a dark pill).
+   ------------------------------------------------------------------------------------------ */
+.rail-tabs {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.rail-tabs[hidden],
+.rail-panel[hidden] {
+  display: none;
+}
+
+.rail-tabs [role="tab"] {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #292929;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.rail-tabs [role="tab"]:hover:not(.is-selected) {
+  background: #e9e9e9;
+}
+
+.rail-tabs [role="tab"].is-selected {
+  background: #131313;
+  color: #fff;
+}
+
+.rail-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rail-panel {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+}
+
+.panel-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.panel-note {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.panel-note:empty {
+  display: none;
+}
+
+.panel-note.err {
+  color: #d31510;
+}
+
+.panel-title {
+  margin: 0;
+  padding: 16px 16px 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Browse */
+.tree-root {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 16px 4px;
+  font-size: 15px;
+}
+
+.tree,
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree ul {
+  padding-left: 18px;
+}
+
+.tree {
+  padding: 0 8px 12px 20px;
+}
+
+.tree li.is-filtered {
+  display: none;
+}
+
+.tree-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-row:hover {
+  background: #f0f2fd;
+}
+
+.tree-row.is-folder[aria-expanded="true"] .i-chevronright {
+  rotate: 0deg;
+}
+
+/* Outline */
+.outline-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.outline-record,
+.outline-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 16px 6px calc(16px + var(--depth, 0) * 16px);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.outline-record {
+  flex-direction: column;
+  gap: 0;
+  align-items: flex-start;
+  background: #f4f4f4;
+  font-weight: 700;
+}
+
+.outline-record.is-selected {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.outline-path {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.outline-field {
+  padding-left: calc(32px + var(--depth, 0) * 16px);
+}
+
+.outline-record:hover,
+.outline-field:hover {
+  background: #f0f2fd;
+}
+
+.outline-kind {
+  width: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Page */
+.meta-row {
+  padding: 10px 16px;
+}
+
+.meta-label {
+  margin: 0 0 6px;
+  color: #505050;
+  font-size: 14px;
+}
+
+.meta-value {
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 2px solid #dadada;
+  border-radius: 8px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-from {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.meta-from.soft {
+  color: var(--muted);
+}
+
+.meta-from .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.meta-from .link:hover {
+  text-decoration: underline;
 }

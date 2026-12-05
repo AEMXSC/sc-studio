@@ -17,6 +17,29 @@
     <div class="divider" id="divider-rail" hidden></div>
     <section class="pane form-pane" aria-label="Content form">
       <iframe id="form-frame" title="Structured content form" hidden></iframe>
+      <!-- page mode: the rail's panels, as Experience Workspace's page editor has them (panels.js) -->
+      <div class="rail-tabs" id="rail-tabs" role="tablist" aria-label="Panels" hidden>
+        <button type="button" role="tab" data-tab="browse" aria-selected="false">Browse</button>
+        <button type="button" role="tab" data-tab="outline" aria-selected="false">Outline</button>
+        <button type="button" role="tab" data-tab="page" aria-selected="false">Page</button>
+        <button type="button" role="tab" data-tab="properties" class="is-selected" aria-selected="true">Properties</button>
+      </div>
+      <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
+        <div class="panel-bar">
+          <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
+          <input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files">
+        </div>
+        <p class="tree-root"><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></p>
+        <ul class="tree" id="browse-tree"></ul>
+        <p class="panel-note" id="browse-status" role="status"></p>
+      </section>
+      <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
+        <div class="outline-list" id="outline-list"></div>
+      </section>
+      <section class="rail-panel" id="panel-page" aria-label="Page" hidden>
+        <h2 class="panel-title">Page metadata</h2>
+        <div id="page-meta"></div>
+      </section>
       <div class="live" id="live" hidden>
         <div class="rail-empty">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 19 9 31l12 4 4 12z"/><path d="M41 9v12M35 15h12"/></svg>

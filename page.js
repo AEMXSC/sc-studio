@@ -5,10 +5,13 @@
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
+import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, startLiveForm, studioRecordUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import wirePublish from './publish.js';
 import { recordTitle } from './record-helpers.js';
+import { isSourceBus } from './version-api.js';
+import startPanels from './panels.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -113,7 +116,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
 
   /** The app told us which DA site it reads: only listed apps (or localhost) may edit. */
   async function onPage({
-    site, records, labels, url,
+    site, records, labels, url, outline, head,
   }) {
     showLocation(url);
     // the records on the page, named as the app shows them (for Publish)
@@ -134,6 +137,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
       ])).then(([config, orgConfig]) => {
         state.repo = repositoryConfig(config, orgConfig);
+        state.config = config;
         return LOCAL_HOST.test(new URL(state.origin).hostname) || channelOrigins(config, org, name).includes(state.origin);
       });
     }
@@ -143,6 +147,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       return;
     }
     post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
+    panels?.page({ outline, head });
     // back from record mode (Open in visual editor): that record opens in the rail
     if (pendingRecord) {
       const path = pendingRecord;
@@ -249,6 +254,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     if (!state.allowed || typeof path !== 'string' || !path.startsWith('/')) return;
     const name = typeof field === 'string' && FIELD.test(field) ? field : null;
     showSelection(label, name ? kind : 'record');
+    panels?.selected(path);
     // one record at a time: a second click waits for the first record to open
     state.opening = state.opening.then(async () => {
       await openRecord(path);
@@ -281,9 +287,41 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     else if (type === 'sc:edit') onEdit(msg);
   });
 
+  /** A site file: a record (structured content, opens in Properties) or a page (opens in the app). */
+  async function inspect(path) {
+    const { daFetch } = await connected;
+    const bus = await isSourceBus(daFetch, state.org, state.site);
+    const src = bus
+      ? `https://api.aem.live/${state.org}/sites/${state.site}/source${path}.html`
+      : `https://admin.da.live/source/${state.org}/${state.site}${path}.html`;
+    const resp = await daFetch(src, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`Couldn't read ${path} (${resp.status}).`);
+    const html = await resp.text();
+    if (!/class="da-form"/.test(html)) return { record: false };
+    const { json } = convertHtmlToJson({ html });
+    return { record: true, schema: json?.metadata?.schemaName ?? '' };
+  }
+
+  let panels = null;
+
   /** The header and rail menus, laid out like Universal Editor's. */
   function wireChrome() {
     document.body.classList.add('page-mode');
+    panels = startPanels({
+      post,
+      where: () => ({
+        org: state.org, site: state.site, origin: state.origin, url: state.href,
+      }),
+      connected: connected.then(({ daFetch }) => ({ daFetch, sourceBus: (org, site) => isSourceBus(daFetch, org, site) })),
+      navigate: (href) => {
+        const url = appUrl(href);
+        if (url) frame.src = url.href;
+      },
+      inspect,
+      channels: () => (state.config?.channels ?? state.config?.previews)?.data ?? [],
+      openRecord: (path) => { state.opening = state.opening.then(() => openRecord(path)); },
+      editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
+    });
     ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });
     $('address').hidden = false;
     $('address').after($('status'));
