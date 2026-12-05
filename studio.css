@@ -3088,7 +3088,7 @@ body {
    Page mode's rail panels (panels.js): Browse, Outline, Page, beside Properties, with the
    page editor's tab style (the selected tab a dark pill).
    ------------------------------------------------------------------------------------------ */
-.rail-tabs {
+.page-panel-tabs {
   display: flex;
   gap: 4px;
   align-items: center;
@@ -3097,12 +3097,12 @@ body {
   background: var(--panel);
 }
 
-.rail-tabs[hidden],
+.page-panel-tabs[hidden],
 .rail-panel[hidden] {
   display: none;
 }
 
-.rail-tabs [role="tab"] {
+.page-panel-tabs [role="tab"] {
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -3114,16 +3114,16 @@ body {
   cursor: pointer;
 }
 
-.rail-tabs [role="tab"]:hover:not(.is-selected) {
+.page-panel-tabs [role="tab"]:hover:not(.is-selected) {
   background: #e9e9e9;
 }
 
-.rail-tabs [role="tab"].is-selected {
+.page-panel-tabs [role="tab"].is-selected {
   background: #131313;
   color: #fff;
 }
 
-.rail-tabs [role="tab"]:focus-visible {
+.page-panel-tabs [role="tab"]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
