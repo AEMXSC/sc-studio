@@ -239,8 +239,9 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         createVersion: (label) => live.createVersion(label),
         // the form and the app show the restored record; the rail stays on Versions
         onRestored: async () => {
-          await live.refresh();
-          post('sc:draft', { path, data: live.draft() });
+          state.path = ''; // open it again, from the restored source
+          await openRecord(path);
+          if (state.live) post('sc:draft', { path, data: state.live.draft() });
         },
       });
       panels?.recordOpened();

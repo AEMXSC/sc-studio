@@ -117,8 +117,7 @@ export default function startVersions({
         const r = await daFetch(source, { method: 'POST', body });
         if (!r.ok) throw new Error(`Couldn't restore (${r.status}).`);
         if (onRestored) {
-          await onRestored();
-          render(container);
+          await onRestored(); // the caller redraws its views from the restored record
         } else {
           window.location.reload(); // the form, the channel and the history from the restored record
         }
