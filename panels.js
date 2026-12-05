@@ -272,6 +272,8 @@ export default function startPanels({
 
   return {
     show,
+    /** Whether a panel is the one on screen. */
+    showing: (name) => current === name,
     /** What the bridge reported about the page now in the app. */
     page(msg) {
       outline = Array.isArray(msg.outline) ? msg.outline : [];

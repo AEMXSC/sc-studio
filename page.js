@@ -205,7 +205,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     showHistory(); // history is per record
     $('edit-schema').hidden = true;
     $('open-record').hidden = true;
-    $('live').hidden = false;
+    // the rail's tabs decide what shows (panels.js): the form stays hidden behind Versions
+    $('live').hidden = panels ? !panels.showing('properties') : false;
     $('live').classList.remove('empty');
     Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
     $('record-bar').hidden = false;
