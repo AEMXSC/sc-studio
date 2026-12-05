@@ -1,7 +1,8 @@
 /*
  * Page mode's rail panels, as Experience Workspace's page editor has them: Browse (the site's
  * files), Outline (what on this page can be edited) and Page (the page's metadata), beside
- * Properties (the selected record's form). They read what the bridge reports (sc:page: outline,
+ * Properties (the selected record's form) and Versions (that record's history, as record mode's
+ * Versions view: save, compare, restore). They read what the bridge reports (sc:page: outline,
  * head) and the site's file listing; nothing here writes content.
  *
  * - Browse: a page opens in the app at the same path (index is /); a record opens in Properties,
@@ -71,13 +72,16 @@ const HEAD_ROWS = [
  * @param {() => object[]} o.channels the site's channels rows
  * @param {(path: string) => void} o.openRecord
  * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} o.editPage the page editor's URL
+ * @param {() => ({ label: string, render: (el: HTMLElement) => Promise<void> } | null)} o.versions the open record's
  */
 export default function startPanels({
-  post, where, connected, navigate, inspect, channels, openRecord, editPage,
+  post, where, connected, navigate, inspect, channels, openRecord, editPage, versions,
 }) {
   const $ = (id) => document.getElementById(id);
   const tabs = $('rail-tabs');
-  const panels = { browse: $('panel-browse'), outline: $('panel-outline'), page: $('panel-page'), properties: $('live') };
+  const panels = {
+    browse: $('panel-browse'), outline: $('panel-outline'), page: $('panel-page'), versions: $('panel-versions'), properties: $('live'),
+  };
   let current = 'properties';
   let outline = [];
   let selectedPath = '';
@@ -94,6 +98,20 @@ export default function startPanels({
       b.setAttribute('aria-selected', String(on));
     });
     if (name === 'browse') browseRoot();
+    if (name === 'versions') renderVersions();
+  }
+
+  // ---- Versions ----
+  function renderVersions() {
+    const open = versions();
+    $('versions-title').textContent = open ? `Versions · ${open.label}` : 'Versions';
+    if (!open) {
+      $('versions-body').replaceChildren(make('p', { className: 'panel-note', textContent: 'Select content in the app, or a record in Outline, to see its versions.' }));
+      return;
+    }
+    open.render($('versions-body')).catch((error) => {
+      $('versions-body').replaceChildren(make('p', { className: 'panel-note err', textContent: error.message }));
+    });
   }
   tabs.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
@@ -262,11 +280,15 @@ export default function startPanels({
       renderPage();
       if (current === 'browse') browseRoot();
     },
-    /** Something was selected in the app (or in Outline): show its form. */
+    /** Something was selected in the app (or in Outline): show its form, or its versions if they're open. */
     selected(path) {
       selectedPath = path;
       renderOutline();
-      show('properties');
+      show(current === 'versions' ? 'versions' : 'properties');
+    },
+    /** The record in Properties changed (its form is ready): Versions follows it. */
+    recordOpened() {
+      if (current === 'versions') renderVersions();
     },
   };
 }

@@ -3332,3 +3332,8 @@ body {
 .meta-from .link:hover {
   text-decoration: underline;
 }
+
+/* Versions in page mode: record mode's Versions view, in the rail */
+.versions-body {
+  padding: 8px 16px 16px;
+}

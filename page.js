@@ -12,6 +12,7 @@ import wirePublish from './publish.js';
 import { recordTitle } from './record-helpers.js';
 import { isSourceBus } from './version-api.js';
 import startPanels from './panels.js';
+import startVersions from './versions.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -198,7 +199,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     if (state.path === path && state.live) return;
     const { sdk, daFetch } = await connected;
     await state.live?.close();
-    Object.assign(state, { live: null, path });
+    Object.assign(state, { live: null, path, versions: null });
     // the previous record's form is no longer connected: never leave it on screen
     els.form.replaceChildren();
     showHistory(); // history is per record
@@ -227,6 +228,22 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         }),
       });
       showHistory();
+      // its history, for the Versions panel: the same view as record mode's
+      const { live } = state;
+      state.versions = startVersions({
+        doc: { org: state.org, site: state.site, path },
+        daFetch,
+        draft: () => live.draft(),
+        saved: () => live.saved(),
+        labelFor: (key) => live.schema?.properties?.[key]?.title || key,
+        createVersion: (label) => live.createVersion(label),
+        // the form and the app show the restored record; the rail stays on Versions
+        onRestored: async () => {
+          await live.refresh();
+          post('sc:draft', { path, data: live.draft() });
+        },
+      });
+      panels?.recordOpened();
       $('record-label').textContent = recordTitle({ metadata: { title: state.live.title }, data: state.live.draft() }, path.split('/').pop());
       // the record's model in SC Model Editor, served with Studio
       const ref = LOCAL_HOST.test(window.location.hostname) ? '?ref=local' : ''; // Studio served by `aem up`
@@ -321,6 +338,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       channels: () => (state.config?.channels ?? state.config?.previews)?.data ?? [],
       openRecord: (path) => { state.opening = state.opening.then(() => openRecord(path)); },
       editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
+      versions: () => (state.versions && state.live ? {
+        label: $('record-label').textContent || state.path.split('/').pop(),
+        render: (el) => state.versions.render(el),
+      } : null),
     });
     ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });
     $('address').hidden = false;

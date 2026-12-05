@@ -27,10 +27,11 @@ const make = (tag, props = {}, ...children) => {
  * @param {(title: string) => string} o.labelFor a field's title, for the comparison
  * @param {(label: string) => Promise<boolean>} [o.createVersion] the live form's, which also
  *   keeps its change watcher from reloading for the version's new last-saved time
+ * @param {() => Promise<void>} [o.onRestored] after a restore; reloads Studio when not given
  * @returns {{ render: (container: HTMLElement) => Promise<void>, create: (label: string) => Promise<boolean> }}
  */
 export default function startVersions({
-  doc, daFetch, draft, saved, labelFor, createVersion,
+  doc, daFetch, draft, saved, labelFor, createVersion, onRestored,
 }) {
   const { org, site, path } = doc;
   const source = `${DA_ADMIN}/source/${org}/${site}${path}.html`;
@@ -115,7 +116,12 @@ export default function startVersions({
         body.append('data', new Blob([html], { type: 'text/html' }));
         const r = await daFetch(source, { method: 'POST', body });
         if (!r.ok) throw new Error(`Couldn't restore (${r.status}).`);
-        window.location.reload(); // the form, the channel and the history from the restored record
+        if (onRestored) {
+          await onRestored();
+          render(container);
+        } else {
+          window.location.reload(); // the form, the channel and the history from the restored record
+        }
       } catch (error) {
         restore.disabled = false;
         out.replaceChildren(make('p', { className: 'info-note', textContent: error.message }));
