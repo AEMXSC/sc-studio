@@ -273,7 +273,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     if (!state.allowed || typeof path !== 'string' || !path.startsWith('/')) return;
     const name = typeof field === 'string' && FIELD.test(field) ? field : null;
     showSelection(label, name ? kind : 'record');
-    panels?.selected(path);
+    panels?.selected(path, name);
     // one record at a time: a second click waits for the first record to open
     state.opening = state.opening.then(async () => {
       await openRecord(path);
@@ -326,6 +326,11 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   /** The header and rail menus, laid out like Universal Editor's. */
   function wireChrome() {
     document.body.classList.add('page-mode');
+    // who is signed in, for Versions' "Only me": the IMS profile, with the token Studio already holds
+    connected.then(({ sdk }) => fetch('https://ims-na1.adobelogin.com/ims/profile/v1', { headers: { Authorization: `Bearer ${sdk.token}` } }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => { state.email = p?.email ?? ''; if (panels?.showing('versions')) panels.show('versions'); })
+      .catch(() => {});
     panels = startPanels({
       post,
       where: () => ({
@@ -342,7 +347,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
       versions: () => (state.versions && state.live ? {
         label: $('record-label').textContent || state.path.split('/').pop(),
-        render: (el) => state.versions.render(el),
+        render: (el) => state.versions.renderTimeline(el, { email: state.email }),
       } : null),
     });
     ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });

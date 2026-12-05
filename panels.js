@@ -85,6 +85,7 @@ export default function startPanels({
   let current = 'properties';
   let outline = [];
   let selectedPath = '';
+  let selectedField = '';
   let head = null;
   let browsed = ''; // the site whose root Browse shows
   tabs.hidden = false;
@@ -104,41 +105,59 @@ export default function startPanels({
   // ---- Versions ----
   function renderVersions() {
     const open = versions();
-    $('versions-title').textContent = open ? `Versions · ${open.label}` : 'Versions';
+    $('versions-title').textContent = open ? open.label : '';
+    $('versions-refresh').hidden = !open;
     if (!open) {
-      $('versions-body').replaceChildren(make('p', { className: 'panel-note', textContent: 'Select content in the app, or a record in Outline, to see its versions.' }));
+      $('versions-body').replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Select content in the app, or a record in Outline, to see its version history.' }));
       return;
     }
     open.render($('versions-body')).catch((error) => {
       $('versions-body').replaceChildren(make('p', { className: 'panel-note err', textContent: error.message }));
     });
   }
+  $('versions-refresh').addEventListener('click', renderVersions);
   tabs.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
     if (b) show(b.dataset.tab);
   });
 
   // ---- Outline ----
+  // as Experience Workspace's Outline (da-live canvas/ew-page-outline): each record is a grey
+  // section header, its fields rows under it with a line of their text; the selection is blue.
+  const collapsed = new Set();
   function renderOutline() {
     const list = $('outline-list');
     if (!outline.length) {
-      list.replaceChildren(make('p', { className: 'panel-note', textContent: 'Nothing on this page is marked as editable content.' }));
+      list.replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Nothing on this page is marked as editable content.' }));
       return;
     }
     list.replaceChildren(...outline.map((r) => {
-      const head = make('button', {
-        type: 'button', className: 'outline-record', title: r.path,
-      }, make('span', { className: 'outline-name', textContent: r.label || r.path.split('/').pop() }), make('span', { className: 'outline-path', textContent: r.path }));
-      head.style.setProperty('--depth', r.depth);
-      head.classList.toggle('is-selected', r.path === selectedPath);
-      head.addEventListener('click', () => post('sc:reveal', { path: r.path }));
-      const fields = r.fields.map((f) => {
-        const b = make('button', { type: 'button', className: 'outline-field', title: f.text || f.field }, make('span', { className: 'outline-kind', textContent: { richtext: '¶', media: '▣' }[f.kind] ?? 'T', ariaHidden: 'true' }), f.label);
-        b.style.setProperty('--depth', r.depth);
+      const open = !collapsed.has(r.path);
+      const toggle = make('button', {
+        type: 'button', className: 'ol-chevron', ariaLabel: `${open ? 'Collapse' : 'Expand'} ${r.label || r.path}`, ariaExpanded: String(open),
+      });
+      toggle.addEventListener('click', () => {
+        if (collapsed.has(r.path)) collapsed.delete(r.path); else collapsed.add(r.path);
+        renderOutline();
+      });
+      const name = make('button', { type: 'button', className: 'ol-name', title: r.path, textContent: r.label || r.path.split('/').pop() });
+      name.addEventListener('click', () => post('sc:reveal', { path: r.path }));
+      const head = make('div', { className: 'ol-head' }, toggle, name);
+      head.style.setProperty('--depth', r.depth ?? 0);
+      head.classList.toggle('selected', r.path === selectedPath && !selectedField);
+      const fields = open ? r.fields.map((f) => {
+        const snippet = f.kind === 'media' ? (f.media || f.text || '').split('/').pop().split('?')[0] : (f.text || '').replace(/\s+/g, ' ').trim();
+        const b = make(
+          'button',
+          { type: 'button', className: `ol-field${snippet ? ' has-snippet' : ''}`, title: snippet || f.label },
+          make('span', { className: 'ol-stack' }, make('span', { className: 'ol-label', textContent: f.label }), snippet ? make('span', { className: 'ol-snippet', textContent: snippet }) : null),
+        );
+        b.style.setProperty('--depth', r.depth ?? 0);
+        b.classList.toggle('selected', r.path === selectedPath && f.field === selectedField);
         b.addEventListener('click', () => post('sc:reveal', { path: r.path, field: f.field }));
         return b;
-      });
-      return make('div', { className: 'outline-item' }, head, ...fields);
+      }) : [];
+      return make('div', { className: 'ol-section' }, head, ...fields);
     }));
   }
 
@@ -146,7 +165,7 @@ export default function startPanels({
   async function renderPage() {
     const box = $('page-meta');
     if (!head) {
-      box.replaceChildren(make('p', { className: 'panel-note', textContent: 'Waiting for the app…' }));
+      box.replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Waiting for the app…' }));
       return;
     }
     const rows = HEAD_ROWS.filter(([key]) => head[key]).map(([key, label]) => {
@@ -160,18 +179,17 @@ export default function startPanels({
         'div',
         { className: 'meta-row' },
         make('p', { className: 'meta-label', textContent: label }),
-        make('p', { className: 'meta-value', textContent: head[key], title: head[key] }),
+        // read-only: a headless page's head is built by the app, from the fields named under it
+        make('input', {
+          className: 'meta-value', type: 'text', readOnly: true, value: head[key], title: head[key], ariaLabel: label,
+        }),
         from.length
           ? make('p', { className: 'meta-from' }, 'From ', ...from.flatMap((l, i) => (i ? [', ', l] : [l])))
           : make('p', { className: 'meta-from soft', textContent: 'Set by the app' }),
       );
     });
     const doc = make('p', { className: 'panel-note' });
-    box.replaceChildren(
-      make('p', { className: 'panel-note', textContent: 'What the app put in this page\'s head. Change a value by editing the field it comes from.' }),
-      ...rows,
-      doc,
-    );
+    box.replaceChildren(...rows, doc);
     // a document at this path in the site (a page of an Edge Delivery site, or one kept for this route)
     const { org, site, url } = where();
     if (!org || !url) return;
@@ -324,9 +342,10 @@ export default function startPanels({
       if (current === 'browse') browseRoot();
       markCurrent();
     },
-    /** Something was selected in the app (or in Outline): show its form, or its versions if they're open. */
-    selected(path) {
+    /** Something was selected in the app (or in Outline), a record or one of its fields: show its form, or its versions if they're open. */
+    selected(path, field = '') {
       selectedPath = path;
+      selectedField = field || '';
       renderOutline();
       show(current === 'versions' ? 'versions' : 'properties');
     },

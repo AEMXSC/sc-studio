@@ -43,12 +43,16 @@
         <div class="outline-list" id="outline-list"></div>
       </section>
       <section class="rail-panel" id="panel-versions" aria-label="Versions" hidden>
-        <h2 class="panel-title" id="versions-title">Versions</h2>
+        <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
+        <div class="panel-bar">
+          <button type="button" class="icon" id="versions-refresh" title="Refresh" aria-label="Refresh version history"><i class="i i-refresh" aria-hidden="true"></i></button>
+          <span class="panel-bar-label" id="versions-title"></span>
+        </div>
         <div class="versions-body" id="versions-body"></div>
       </section>
       <section class="rail-panel" id="panel-page" aria-label="Page" hidden>
-        <h2 class="panel-title">Page metadata</h2>
-        <div id="page-meta"></div>
+        <div class="pm-header"><h3>Page Metadata</h3></div>
+        <div class="pm-fields" id="page-meta"></div>
       </section>
       <div class="live" id="live" hidden>
         <div class="rail-empty">
