@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { listingItems, pageUrl, channelUrl } from '../panels.js';
 
-test('Browse lists Source Bus folders and documents, folders first, without dot folders', () => {
+test('Browse lists Source Bus folders and documents by name, without dot folders', () => {
   const items = listingItems([
     { name: '.da/', 'content-type': 'application/folder' },
     { name: 'index.html', 'content-type': 'text/html' },
@@ -11,8 +11,8 @@ test('Browse lists Source Bus folders and documents, folders first, without dot 
     { name: 'logo.png', 'content-type': 'image/png' },
   ], '', true);
   assert.deepEqual(items, [
-    { name: 'shop', path: '/shop', folder: true, ext: '' },
     { name: 'index', path: '/index', folder: false, ext: 'html' },
+    { name: 'shop', path: '/shop', folder: true, ext: '' },
   ]);
 });
 
@@ -22,7 +22,7 @@ test('Browse lists DA folders and documents the same way', () => {
     { path: '/o/s/records', name: 'records' },
     { path: '/o/s/media/a.jpg', name: 'a', ext: 'jpg' },
   ], '/x', false);
-  assert.deepEqual(items.map((i) => [i.path, i.folder]), [['/x/records', true], ['/x/nav', false]]);
+  assert.deepEqual(items.map((i) => [i.path, i.folder]), [['/x/nav', false], ['/x/records', true]]);
 });
 
 test('a page opens in the app at the same path, index as /', () => {

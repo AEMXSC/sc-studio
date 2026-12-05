@@ -34,7 +34,7 @@ export function listingItems(json, folder, sourceBus) {
     return { name: String(item?.name ?? ''), path: `${folder}/${item?.name}`, folder: !ext, ext };
   })
     .filter((i) => i.name && !i.name.startsWith('.') && (i.folder || i.ext === 'html'))
-    .sort((a, b) => (a.folder === b.folder ? a.name.localeCompare(b.name) : (a.folder ? -1 : 1)));
+    .sort((a, b) => a.name.localeCompare(b.name)); // folders and files together, as Experience Workspace's Browse
 }
 
 /** Where a site page opens in the app: the same path, index as /. */
@@ -196,9 +196,30 @@ export default function startPanels({
     return listingItems(await resp.json(), folder, bus);
   }
 
+  /** The site path of the page in the app now (index for a folder's own page), to mark it in the tree. */
+  function currentPath() {
+    try {
+      const { pathname } = new URL(where().url);
+      return pathname.endsWith('/') ? `${pathname}index` : pathname;
+    } catch { return ''; }
+  }
+
+  function markCurrent() {
+    const here = currentPath();
+    $('browse-tree').querySelectorAll('.tree-row.is-file').forEach((row) => {
+      row.classList.toggle('is-current', row.dataset.path === here);
+    });
+  }
+
   function treeNode(item) {
-    const row = make('button', { type: 'button', className: `tree-row ${item.folder ? 'is-folder' : 'is-file'}`, title: item.path },
-      make('i', { className: `i ${item.folder ? 'i-chevronright' : 'i-file'}`, ariaHidden: 'true' }), item.name);
+    const row = make(
+      'button',
+      { type: 'button', className: `tree-row ${item.folder ? 'is-folder' : 'is-file'}`, title: item.path },
+      item.folder ? make('i', { className: 'i i-chevronright tree-chevron', ariaHidden: 'true' }) : make('span', { className: 'tree-chevron', ariaHidden: 'true' }),
+      make('i', { className: `i ${item.folder ? 'i-folder' : 'i-filehtml'}`, ariaHidden: 'true' }),
+      make('span', { textContent: item.name }),
+    );
+    row.dataset.path = item.path;
     const li = make('li', {}, row);
     if (item.folder) {
       const kids = make('ul', { hidden: true });
@@ -214,6 +235,8 @@ export default function startPanels({
         try {
           const items = await list(item.path);
           kids.replaceChildren(...(items.length ? items.map(treeNode) : [make('li', { className: 'panel-note', textContent: 'Empty' })]));
+          markCurrent();
+          openTowardsCurrent(kids);
         } catch (error) {
           kids.replaceChildren(make('li', { className: 'panel-note err', textContent: error.message }));
         }
@@ -257,12 +280,28 @@ export default function startPanels({
     tree.replaceChildren(make('li', { className: 'panel-note', textContent: 'Loading…' }));
     try {
       tree.replaceChildren(...(await list('')).map(treeNode));
+      markCurrent();
+      openTowardsCurrent(tree);
     } catch (error) {
       browsed = '';
       tree.replaceChildren(make('li', { className: 'panel-note err', textContent: error.message }));
     }
   }
+  /** Open the folders on the way to the page in the app, as Experience Workspace opens on the document. */
+  function openTowardsCurrent(list) {
+    const here = currentPath();
+    [...list.children].forEach((li) => {
+      const row = li.querySelector(':scope > .tree-row.is-folder');
+      if (row && here.startsWith(`${row.dataset.path}/`) && row.getAttribute('aria-expanded') !== 'true') row.click();
+    });
+  }
+
   $('browse-refresh').addEventListener('click', () => browseRoot(true));
+  $('browse-root').addEventListener('click', () => {
+    const open = $('browse-root').getAttribute('aria-expanded') !== 'true';
+    $('browse-root').setAttribute('aria-expanded', String(open));
+    $('browse-tree').hidden = !open;
+  });
   $('browse-filter').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     $('browse-tree').querySelectorAll('.tree-row').forEach((row) => {
@@ -281,6 +320,7 @@ export default function startPanels({
       renderOutline();
       renderPage();
       if (current === 'browse') browseRoot();
+      markCurrent();
     },
     /** Something was selected in the app (or in Outline): show its form, or its versions if they're open. */
     selected(path) {

@@ -26,12 +26,17 @@
         <button type="button" role="tab" data-tab="versions" aria-selected="false">Versions</button>
       </div>
       <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
+        <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
         <div class="panel-bar">
           <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
-          <input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files">
         </div>
-        <p class="tree-root"><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></p>
-        <ul class="tree" id="browse-tree"></ul>
+        <label class="browse-filter"><i class="i i-search" aria-hidden="true"></i><input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files"></label>
+        <ul class="tree" id="browse-tree-root">
+          <li>
+            <button type="button" class="tree-row is-folder" id="browse-root" aria-expanded="true"><i class="i i-chevronright tree-chevron" aria-hidden="true"></i><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></button>
+            <ul id="browse-tree"></ul>
+          </li>
+        </ul>
         <p class="panel-note" id="browse-status" role="status"></p>
       </section>
       <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
