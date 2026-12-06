@@ -5,10 +5,14 @@
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
+import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, startLiveForm, studioRecordUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import wirePublish from './publish.js';
 import { recordTitle } from './record-helpers.js';
+import { isSourceBus } from './version-api.js';
+import startPanels from './panels.js';
+import startVersions from './versions.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -113,7 +117,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
 
   /** The app told us which DA site it reads: only listed apps (or localhost) may edit. */
   async function onPage({
-    site, records, labels, url,
+    site, records, labels, url, outline, head,
   }) {
     showLocation(url);
     // the records on the page, named as the app shows them (for Publish)
@@ -134,6 +138,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
       ])).then(([config, orgConfig]) => {
         state.repo = repositoryConfig(config, orgConfig);
+        state.config = config;
         return LOCAL_HOST.test(new URL(state.origin).hostname) || channelOrigins(config, org, name).includes(state.origin);
       });
     }
@@ -143,6 +148,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       return;
     }
     post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
+    panels?.page({ outline, head });
     // back from record mode (Open in visual editor): that record opens in the rail
     if (pendingRecord) {
       const path = pendingRecord;
@@ -193,13 +199,14 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     if (state.path === path && state.live) return;
     const { sdk, daFetch } = await connected;
     await state.live?.close();
-    Object.assign(state, { live: null, path });
+    Object.assign(state, { live: null, path, versions: null });
     // the previous record's form is no longer connected: never leave it on screen
     els.form.replaceChildren();
     showHistory(); // history is per record
     $('edit-schema').hidden = true;
     $('open-record').hidden = true;
-    $('live').hidden = false;
+    // the rail's tabs decide what shows (panels.js): the form stays hidden behind Versions
+    $('live').hidden = panels ? !panels.showing('properties') : false;
     $('live').classList.remove('empty');
     Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
     $('record-bar').hidden = false;
@@ -222,6 +229,23 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         }),
       });
       showHistory();
+      // its history, for the Versions panel: the same view as record mode's
+      const { live } = state;
+      state.versions = startVersions({
+        doc: { org: state.org, site: state.site, path },
+        daFetch,
+        draft: () => live.draft(),
+        saved: () => live.saved(),
+        labelFor: (key) => live.schema?.properties?.[key]?.title || key,
+        createVersion: (label) => live.createVersion(label),
+        // the form and the app show the restored record; the rail stays on Versions
+        onRestored: async () => {
+          state.path = ''; // open it again, from the restored source
+          await openRecord(path);
+          if (state.live) post('sc:draft', { path, data: state.live.draft() });
+        },
+      });
+      panels?.recordOpened();
       $('record-label').textContent = recordTitle({ metadata: { title: state.live.title }, data: state.live.draft() }, path.split('/').pop());
       // the record's model in SC Model Editor, served with Studio
       const ref = LOCAL_HOST.test(window.location.hostname) ? '?ref=local' : ''; // Studio served by `aem up`
@@ -249,6 +273,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     if (!state.allowed || typeof path !== 'string' || !path.startsWith('/')) return;
     const name = typeof field === 'string' && FIELD.test(field) ? field : null;
     showSelection(label, name ? kind : 'record');
+    panels?.selected(path, name);
     // one record at a time: a second click waits for the first record to open
     state.opening = state.opening.then(async () => {
       await openRecord(path);
@@ -281,9 +306,50 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     else if (type === 'sc:edit') onEdit(msg);
   });
 
+  /** A site file: a record (structured content, opens in Properties) or a page (opens in the app). */
+  async function inspect(path) {
+    const { daFetch } = await connected;
+    const bus = await isSourceBus(daFetch, state.org, state.site);
+    const src = bus
+      ? `https://api.aem.live/${state.org}/sites/${state.site}/source${path}.html`
+      : `https://admin.da.live/source/${state.org}/${state.site}${path}.html`;
+    const resp = await daFetch(src, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`Couldn't read ${path} (${resp.status}).`);
+    const html = await resp.text();
+    if (!/class="da-form"/.test(html)) return { record: false };
+    const { json } = convertHtmlToJson({ html });
+    return { record: true, schema: json?.metadata?.schemaName ?? '' };
+  }
+
+  let panels = null;
+
   /** The header and rail menus, laid out like Universal Editor's. */
   function wireChrome() {
     document.body.classList.add('page-mode');
+    // who is signed in, for Versions' "Only me": the IMS profile, with the token Studio already holds
+    connected.then(({ sdk }) => fetch('https://ims-na1.adobelogin.com/ims/profile/v1', { headers: { Authorization: `Bearer ${sdk.token}` } }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => { state.email = p?.email ?? ''; if (panels?.showing('versions')) panels.show('versions'); })
+      .catch(() => {});
+    panels = startPanels({
+      post,
+      where: () => ({
+        org: state.org, site: state.site, origin: state.origin, url: state.href,
+      }),
+      connected: connected.then(({ daFetch }) => ({ daFetch, sourceBus: (org, site) => isSourceBus(daFetch, org, site) })),
+      navigate: (href) => {
+        const url = appUrl(href);
+        if (url) frame.src = url.href;
+      },
+      inspect,
+      channels: () => (state.config?.channels ?? state.config?.previews)?.data ?? [],
+      openRecord: (path) => { state.opening = state.opening.then(() => openRecord(path)); },
+      editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
+      versions: () => (state.versions && state.live ? {
+        label: $('record-label').textContent || state.path.split('/').pop(),
+        render: (el) => state.versions.renderTimeline(el, { email: state.email }),
+      } : null),
+    });
     ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });
     $('address').hidden = false;
     $('address').after($('status'));

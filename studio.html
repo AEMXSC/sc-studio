@@ -17,6 +17,43 @@
     <div class="divider" id="divider-rail" hidden></div>
     <section class="pane form-pane" aria-label="Content form">
       <iframe id="form-frame" title="Structured content form" hidden></iframe>
+      <!-- page mode: the rail's panels, as Experience Workspace's page editor has them (panels.js) -->
+      <div class="page-panel-tabs" id="rail-tabs" role="tablist" aria-label="Panels" hidden>
+        <button type="button" role="tab" data-tab="properties" class="is-selected" aria-selected="true">Properties</button>
+        <button type="button" role="tab" data-tab="outline" aria-selected="false">Outline</button>
+        <button type="button" role="tab" data-tab="browse" aria-selected="false">Browse</button>
+        <button type="button" role="tab" data-tab="page" aria-selected="false">Page</button>
+        <button type="button" role="tab" data-tab="versions" aria-selected="false">Versions</button>
+      </div>
+      <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
+        <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
+        <div class="panel-bar">
+          <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
+        </div>
+        <label class="browse-filter"><i class="i i-search" aria-hidden="true"></i><input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files"></label>
+        <ul class="tree" id="browse-tree-root">
+          <li>
+            <button type="button" class="tree-row is-folder" id="browse-root" aria-expanded="true" style="--depth: 0"><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></button>
+            <ul id="browse-tree"></ul>
+          </li>
+        </ul>
+        <p class="panel-note" id="browse-status" role="status"></p>
+      </section>
+      <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
+        <div class="outline-list" id="outline-list"></div>
+      </section>
+      <section class="rail-panel" id="panel-versions" aria-label="Versions" hidden>
+        <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
+        <div class="panel-bar">
+          <button type="button" class="icon" id="versions-refresh" title="Refresh" aria-label="Refresh version history"><i class="i i-refresh" aria-hidden="true"></i></button>
+          <span class="panel-bar-label" id="versions-title"></span>
+        </div>
+        <div class="versions-body" id="versions-body"></div>
+      </section>
+      <section class="rail-panel" id="panel-page" aria-label="Page" hidden>
+        <div class="pm-header"><h3>Page Metadata</h3></div>
+        <div class="pm-fields" id="page-meta"></div>
+      </section>
       <div class="live" id="live" hidden>
         <div class="rail-empty">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 19 9 31l12 4 4 12z"/><path d="M41 9v12M35 15h12"/></svg>

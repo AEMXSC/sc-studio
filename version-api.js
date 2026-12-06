@@ -56,6 +56,16 @@ export default function versionApi({ org, site, path, daFetch }) {
       return r.text();
     },
 
+    /** Replaces the record's source with this HTML, in the store the site reads (for a restore). */
+    async write(html) {
+      if (await isSourceBus(daFetch, org, site)) {
+        return daFetch(bus, { method: 'PUT', headers: { 'Content-Type': 'text/html' }, body: html });
+      }
+      const body = new FormData();
+      body.append('data', new Blob([html], { type: 'text/html' }));
+      return daFetch(`${DA_ADMIN}/source/${org}/${site}${file}`, { method: 'POST', body });
+    },
+
     /** Saves the record as it is now as a version, with an optional label. True when saved. */
     async create(label) {
       if (await isSourceBus(daFetch, org, site)) {

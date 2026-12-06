@@ -13,11 +13,15 @@
  *   <script type="application/json" id="sc-bridge-config">{"props":{"appName":"field"}}</script>
  *
  * Inert unless SC Studio frames the page. Messages (all carry v: 1):
- *   app -> Studio  sc:ready (no data) · sc:page { site, url, records }
+ *   app -> Studio  sc:ready (no data) · sc:page { site, url, records, labels, outline, head }
  *                  sc:select { path, field, label, kind, inline } · sc:edit { path, field, value }
  *   Studio -> app  sc:connect { edit, accepts } · sc:mode { edit, accepts } · sc:record { path, data }
  *                  (accepts: the app passed Studio's channels check, so text fields edit on click)
  *                  sc:draft { path, data }  (also re-dispatched as a window "sc:draft" event)
+ *                  sc:reveal { path, field }  (Studio's Outline: scroll to it and select it)
+ * outline: the records on the page in document order, with their fields; head: the page's title,
+ * description, canonical, robots and share image, each with the fields on the page that show the
+ * same text (sources), so Studio can say where a value comes from.
  */
 (() => {
   if (window.self === window.top || window.scBridge) return;
@@ -27,7 +31,13 @@
   const STUDIO = /^https:\/\/[a-z0-9-]+--sc-studio--aemxsc\.(preview\.da\.live|aem\.(page|live))$/;
   const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
   // Studio served by `aem up` frames local apps only
-  const allowed = (origin) => STUDIO.test(origin) || (LOCAL.test(window.location.origin) && LOCAL.test(origin));
+  // a copy of the bridge under test, served by `aem up` or by the app itself (not from Studio's own
+  // hosts), also trusts a Studio served by `aem up`: a local Studio framed in Experience Workspace
+  // can't make the app load a script from localhost (Chrome's local network access)
+  const SELF = (() => { try { return new URL(document.currentScript?.src ?? '').origin; } catch { return ''; } })();
+  const SELF_LOCAL = LOCAL.test(SELF) || SELF === window.location.origin;
+  const allowed = (origin) => STUDIO.test(origin)
+    || ((LOCAL.test(window.location.origin) || SELF_LOCAL) && LOCAL.test(origin));
   const INLINE = new Set(['text', 'richtext']);
   const EDIT_MS = 250;
 
@@ -98,12 +108,89 @@
       labels[el.dataset.contentPath] ??= text.trim().replace(/\s+/g, ' ').slice(0, 80);
     });
     const site = document.querySelector('meta[name="sc:site"]')?.content ?? '';
+    const outline = outlineOf(roots, labels);
     const page = JSON.stringify({
-      site, url: window.location.href, records, labels,
+      site, url: window.location.href, records, labels, outline, head: headOf(outline),
     });
     if (page === lastPage) return;
     lastPage = page;
     send('sc:page', JSON.parse(page));
+  }
+
+  /** The records in document order (each once), how deep each sits in another, and its fields. */
+  function outlineOf(roots, labels) {
+    const seen = new Set();
+    return roots.filter((el) => !seen.has(el.dataset.contentPath) && seen.add(el.dataset.contentPath))
+      .map((root) => {
+        let depth = 0;
+        for (let up = recordOf(root.parentElement); up; up = recordOf(up.parentElement)) depth += 1;
+        const fields = [];
+        root.querySelectorAll('[data-aue-prop]').forEach((el) => {
+          const field = fieldOf(el);
+          if (recordOf(el) !== root || fields.some((f) => f.field === field)) return;
+          fields.push({
+            field, label: el.dataset.aueLabel || field, kind: typeOf(el), text: textOf(el), media: mediaOf(el),
+          });
+        });
+        return {
+          path: root.dataset.contentPath, label: labels[root.dataset.contentPath], depth, fields,
+        };
+      });
+  }
+
+  const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const textOf = (el) => (el.dataset.aueType === 'media' ? '' : el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300));
+  /** An image's own address: Next.js and other optimisers wrap it as ?url=… */
+  function imagePath(src) {
+    try {
+      const url = new URL(src, window.location.href);
+      const inner = url.searchParams.get('url');
+      return inner ? new URL(inner, window.location.href).pathname : url.pathname;
+    } catch { return ''; }
+  }
+  const mediaOf = (el) => {
+    const img = el.matches('img') ? el : el.querySelector('img');
+    return img ? imagePath(img.currentSrc || img.src) : '';
+  };
+
+  /** The page's head, and for each value the fields on the page showing the same text or image. */
+  function headOf(outline) {
+    const meta = (sel) => document.querySelector(sel)?.getAttribute('content') ?? '';
+    const head = {
+      title: document.title,
+      description: meta('meta[name="description"]'),
+      canonical: document.querySelector('link[rel="canonical"]')?.href ?? '',
+      robots: meta('meta[name="robots"]'),
+      image: meta('meta[property="og:image"]'),
+    };
+    const fields = outline.flatMap((r) => r.fields.map((f) => ({ ...f, path: r.path })));
+    const sources = {};
+    ['title', 'description'].forEach((key) => {
+      const value = norm(head[key]);
+      if (!value) return;
+      sources[key] = fields.filter((f) => f.text.length >= 4 && value.includes(norm(f.text)))
+        .sort((a, b) => b.text.length - a.text.length).slice(0, 3)
+        .map(({ path, field, label }) => ({ path, field, label }));
+    });
+    const image = head.image && imagePath(head.image);
+    if (image) {
+      sources.image = fields.filter((f) => f.media && f.media === image)
+        .slice(0, 3).map(({ path, field, label }) => ({ path, field, label }));
+    }
+    return { ...head, sources };
+  }
+
+  /** Studio's Outline picked a record or field: bring it into view and select it. */
+  function onReveal({ path, field }) {
+    if (typeof path !== 'string') return;
+    const roots = [...document.querySelectorAll('[data-content-path]')].filter((el) => el.dataset.contentPath === path);
+    const root = roots.find((el) => el.getClientRects().length) ?? roots[0];
+    if (!root) return;
+    const el = typeof field === 'string'
+      ? [...root.querySelectorAll('[data-aue-prop]')].find((f) => recordOf(f) === root && fieldOf(f) === field) ?? null
+      : null;
+    (el ?? root).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (edit) select(root, el, { quiet: true });
   }
 
   /** Long text as the app shows it: a paragraph per blank-line block, built as DOM (no HTML). */
@@ -194,7 +281,7 @@
     caretToEnd(el);
   }
 
-  function select(root, el) {
+  function select(root, el, { quiet = false } = {}) {
     stopEditing();
     document.querySelectorAll('.sc-selected').forEach((n) => n.classList.remove('sc-selected'));
     const target = el ?? root;
@@ -209,7 +296,7 @@
       kind: el ? typeOf(el) : 'record', // not "type": that names the message
       inline,
     });
-    if (inline && accepts) startEditing(el, selected.path, selected.field);
+    if (inline && accepts && !quiet) startEditing(el, selected.path, selected.field);
   }
 
   function onClick(e) {
@@ -309,6 +396,7 @@
     }
     else if (type === 'sc:record') onRecord(msg);
     else if (type === 'sc:draft') onDraft(msg);
+    else if (type === 'sc:reveal') onReveal(msg);
   });
 
   document.addEventListener('click', onClick, true);
