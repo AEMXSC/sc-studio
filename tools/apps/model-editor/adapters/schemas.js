@@ -53,10 +53,11 @@ export function createSchemaRepository(source) {
 
   async function read({ org, site, name }) {
     // Helix 6: the standard's `.json` first; a model saved before that is still a `.html` document
+    // (the source bus answers a missing file without CORS headers, so the browser reports a
+    // failed request, not a 404: any failure falls back to the `.html` document)
     if (await onHlx6({ org, site })) {
       const json = await source.read({ path: schemaJsonPath(org, site, name) });
       if (!json.error) return parseSchemaJson(json.text);
-      if (json.status !== NOT_FOUND) return { error: json.error, status: json.status };
     }
     const result = await source.read({ path: schemaPath(org, site, name) });
     if (result.error) {
