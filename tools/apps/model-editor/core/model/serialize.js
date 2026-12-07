@@ -68,6 +68,8 @@ function serializeAnnotations(out, node) {
     if (Object.keys(taxonomy).length) out['x-taxonomy'] = taxonomy;
   }
   if (node.kind === 'object' && hasText(node.governance)) out['x-governance'] = node.governance;
+  if (node.kind === 'object' && hasText(node.metadataFields)) out['x-metadata'] = node.metadataFields;
+  if (['string', 'number', 'integer', 'boolean'].includes(node.kind) && node.internal === true) out['x-internal'] = true;
 }
 
 /** `defName(id)` resolves component ids to names. */

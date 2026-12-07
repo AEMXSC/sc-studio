@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { dataSchemaOf, documentSchemaOf } from '../../../../metadata-schema.js';
+
 // Each schema is stored as the DA document `.da/forms/schemas/{name}.html`, with the JSON
 // inside one `<pre><code>` block. The da.live form editor and the GraphQL app read the same
 // documents, so the shape must not change.
@@ -40,8 +42,12 @@ const decodeEntities = (text) => text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m
   return Number.isNaN(code) ? match : String.fromCodePoint(code);
 });
 
+/**
+ * Saved as a document schema, the Structured Content standard (Engineering's Schema Editor):
+ * the shared metadata and the data. The editor itself edits the data schema (unwrapSchemaHtml).
+ */
 export function wrapSchemaHtml(json) {
-  const code = escapeHtml(JSON.stringify(json, null, 2));
+  const code = escapeHtml(JSON.stringify(documentSchemaOf(json), null, 2));
   return `<body><header></header><main><div><pre><code>${code}</code></pre></div></main><footer></footer></body>`;
 }
 
@@ -55,7 +61,8 @@ export function unwrapSchemaHtml(html) {
     if (!json || typeof json !== 'object' || Array.isArray(json)) {
       return { raw, error: 'The schema is not a JSON object.' };
     }
-    return { json, raw };
+    // a document schema is edited as its data schema; the next save writes it back as one
+    return { json: dataSchemaOf(json), raw };
   } catch (e) {
     return { raw, error: `The schema is not valid JSON: ${e.message}` };
   }

@@ -19,6 +19,11 @@ SC Model Editor adds, in his structure and with tests:
 | Tags | element **Tags**, taxonomy sheet and category | array, `x-semantic-type: tags`, `x-taxonomy` |
 | Translatable, Unique | settings on text and number fields | `x-translatable`, `x-unique` |
 | Asset metadata schema | **Governance model** on the model root | `x-governance` |
+| Metadata fields | **Metadata fields** on the model root: a component whose fields are the model's own metadata; each field **Internal** or delivered | `x-metadata` (root), `x-internal` (field) |
+
+Models are saved as **document schemas**, the Structured Content standard that Engineering's
+Schema Editor writes (SC SDK 0.9): the shared Metadata (schema name, title) and the Data. The
+editor edits the Data part, as before (`core/codeblock.js`, `metadata-schema.js` at the repo root).
 | Data type names | Single line text, Multi line text, Enumeration, Composite, Multiple field… | (labels only) |
 
 **From David Nuescheler's editor** (aemsites/sc-editor), the parts it does better:

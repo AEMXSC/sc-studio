@@ -29,13 +29,15 @@ export function sectionsFor(entry) {
   if (node.kind === 'unsupported') return ['unsupported', 'advanced'];
 
   const head = headOf(entry);
-  // the model root (a Group) also names its governance model (SC Model Editor)
-  const top = head ? [head, ...(head === 'root' && node.kind === 'object' ? ['governance'] : [])] : [];
+  // the model root (a Group) also names its governance model and its metadata fields (SC Model Editor)
+  const top = head ? [head, ...(head === 'root' && node.kind === 'object' ? ['governance', 'metadataFields'] : [])] : [];
   const behavior = parent ? ['behavior'] : [];
   if (node.kind === 'ref') return [...top, 'reference', 'general', ...behavior, 'advanced'];
 
+  // a field of a component may be one of the model's metadata fields: delivered or internal
+  const metadata = entry.def && parent && ['string', 'number', 'integer', 'boolean'].includes(node.kind) ? ['internal'] : [];
   const [general, ...rest] = elementFor(node)?.sections ?? ['general'];
-  return [...top, general, ...behavior, ...rest, 'advanced'];
+  return [...top, general, ...behavior, ...rest, ...metadata, 'advanced'];
 }
 
 /** Whether the node sits directly in a Group, i.e. has a key and can be required. */

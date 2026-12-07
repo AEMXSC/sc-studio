@@ -30,7 +30,10 @@ describe('schema documents', () => {
     const html = wrapSchemaHtml(json);
     expect(html).to.contain('<pre><code>');
     expect(html).to.not.contain('<b>');
-    expect(unwrapSchemaHtml(html)).to.deep.equal({ json, raw: JSON.stringify(json, null, 2) });
+    // saved as a document schema (the Structured Content standard), read back as the data schema
+    const { json: back, raw } = unwrapSchemaHtml(html);
+    expect(back).to.deep.equal(json);
+    expect(Object.keys(JSON.parse(raw).properties)).to.deep.equal(['metadata', 'data']);
   });
 
   it('reads the code block of documents saved by DA', () => {

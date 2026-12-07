@@ -74,11 +74,11 @@ const ROOT_KEYWORDS = ['$schema', '$defs'];
 // SC Model Editor's proposed Content Fragment annotations: the SDK ignores them (spec §3), so
 // they're allowed here, but only well formed (checkAnnotations).
 const PROPOSED = {
-  string: ['x-translatable', 'x-unique', 'x-reference'],
-  number: ['x-translatable', 'x-unique'],
-  integer: ['x-translatable', 'x-unique'],
-  boolean: [],
-  object: ['x-governance', 'x-semantic-type'],
+  string: ['x-translatable', 'x-unique', 'x-reference', 'x-internal'],
+  number: ['x-translatable', 'x-unique', 'x-internal'],
+  integer: ['x-translatable', 'x-unique', 'x-internal'],
+  boolean: ['x-internal'],
+  object: ['x-governance', 'x-metadata', 'x-semantic-type'],
   array: ['x-semantic-type', 'x-taxonomy'],
 };
 const PROPOSED_SEMANTIC = { string: ['reference'], array: ['tags'], object: [] };
@@ -90,7 +90,7 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isTextList = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string' && s.trim());
 
 function checkAnnotations(node, at, type, problems) {
-  ['x-translatable', 'x-unique'].filter((k) => k in node && typeof node[k] !== 'boolean')
+  ['x-translatable', 'x-unique', 'x-internal'].filter((k) => k in node && typeof node[k] !== 'boolean')
     .forEach((k) => problems.push(`${at}: ${k} must be a boolean`));
   if ('x-reference' in node && !(isObject(node['x-reference']) && isTextList(node['x-reference'].schemas ?? []))) {
     problems.push(`${at}: x-reference must be { schemas: [text] }`);

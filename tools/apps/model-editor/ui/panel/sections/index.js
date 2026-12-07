@@ -23,7 +23,7 @@ import { fields, items } from './structure.js';
 import { reference, component, root } from './component.js';
 import { advanced, unsupported } from './advanced.js';
 import {
-  asset, flags, fragmentReference, governance, mixed, richFormat, taxonomy,
+  asset, flags, fragmentReference, governance, internal, metadataFields, mixed, richFormat, taxonomy,
 } from './fragments.js';
 
 export const SECTIONS = Object.freeze({
@@ -46,6 +46,8 @@ export const SECTIONS = Object.freeze({
   fragmentReference,
   taxonomy,
   governance,
+  metadataFields,
+  internal,
   mixed,
   richFormat,
 });

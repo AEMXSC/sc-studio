@@ -22,6 +22,7 @@ import { fromPolymorphic } from './polymorphic.js';
 import { busy as showBusy, toast } from './notify.js';
 import versionApi, { isSourceBus } from './version-api.js';
 import { aemAdminUrl } from './record-helpers.js';
+import { dataSchemaOf } from './metadata-schema.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -122,7 +123,8 @@ export async function startLiveForm({
     if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
     const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
     if (!code) throw new Error(`The "${name}" schema is empty.`);
-    return JSON.parse(code.textContent);
+    // a model in the Structured Content standard (a document schema) is read as its data schema
+    return dataSchemaOf(JSON.parse(code.textContent));
   }
 
   /** When DA last saved the record, from DA's list of its folder. */
@@ -384,6 +386,18 @@ export async function startLiveForm({
     schema,
     title: json.metadata?.title ?? '',
     draft: () => engine.getState().document.data,
+    /** The record's metadata ({ schemaName, title, … the model's delivered metadata fields }). */
+    metadata: () => engine.getState().document.metadata ?? {},
+    /**
+     * Sets one of the model's delivered metadata fields in the record's own metadata. It goes
+     * through the engine, so it's saved with the record like any edit. schemaName stays as it is.
+     */
+    setMetadata(key, value) {
+      if (key === 'schemaName' || !/^[A-Za-z][A-Za-z0-9-]*$/.test(key)) return false;
+      engine.setField(`/metadata/${key}`, value);
+      // an SDK that edits only `data` leaves it unchanged: say so rather than lose the value
+      return engine.getState().document.metadata?.[key] === value;
+    },
     /**
      * A list changed from the page (drag and drop in the channel): move, add or remove an entry
      * of a top-level list. Goes through the engine, so it's validated, saved and undoable.
