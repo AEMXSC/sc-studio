@@ -22,6 +22,22 @@ import { dataSchemaOf, documentSchemaOf } from '../../../../metadata-schema.js';
 const SCHEMAS_DIR = '.da/forms/schemas';
 
 export const schemasFolder = (org, site) => `/${org}/${site}/${SCHEMAS_DIR}`;
+/** On Helix 6 the standard stores a schema as `{name}.json`: the document schema itself. */
+export const schemaJsonPath = (org, site, name) => `${schemasFolder(org, site)}/${name}.json`;
+
+/** A `.json` schema file: read as its data schema, like a schema document's code block. */
+export function parseSchemaJson(text) {
+  try {
+    const json = JSON.parse(text ?? '');
+    if (!json || typeof json !== 'object' || Array.isArray(json)) return { raw: text, error: 'The schema is not a JSON object.' };
+    return { json: dataSchemaOf(json), raw: text };
+  } catch (e) {
+    return { raw: text, error: `The schema is not valid JSON: ${e.message}` };
+  }
+}
+
+/** A schema as the `.json` file the standard keeps on Helix 6: the document schema. */
+export const schemaJson = (json) => JSON.stringify(documentSchemaOf(json), null, 2);
 
 export const schemaPath = (org, site, name) => `${schemasFolder(org, site)}/${name}.html`;
 

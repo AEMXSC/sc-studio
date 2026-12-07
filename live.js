@@ -119,6 +119,12 @@ export async function startLiveForm({
   }
 
   async function loadSchema(name) {
+    // Helix 6: the standard keeps the model as `{name}.json` on the source bus (Engineering's
+    // Schema Editor and SC Model Editor save it there); an older model is a `.html` document
+    if (await isSourceBus(daFetch, org, site)) {
+      const json = await daFetch(`https://api.aem.live/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
+      if (json?.ok) return dataSchemaOf(await json.json());
+    }
     const resp = await read(`/source/${org}/${site}/.da/forms/schemas/${name}.html`);
     if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
     const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');

@@ -18,8 +18,10 @@ import assert from 'node:assert/strict';
 import { createDaApi } from '../../../../../tools/apps/model-editor/adapters/da-api.js';
 import { createDaSource } from '../../../../../tools/apps/model-editor/adapters/da-source.js';
 import { createSchemaRepository } from '../../../../../tools/apps/model-editor/adapters/schemas.js';
-import { wrapSchemaHtml } from '../../../../../tools/apps/model-editor/core/codeblock.js';
+import { schemaJson, wrapSchemaHtml } from '../../../../../tools/apps/model-editor/core/codeblock.js';
 import { createFakeSdk, json, status } from './helpers/fake-sdk.js';
+
+const text = (body) => () => new Response(body, { headers: { 'Content-Type': 'text/html' } });
 
 const DA = 'https://admin.da.live';
 const BUS = 'https://api.aem.live/acme/sites/web';
@@ -76,13 +78,31 @@ describe('createSchemaRepository', () => {
     assert.deepEqual(await repository.read({ ...SITE, name: 'gone' }), { error: 'Not found', status: 404 });
   });
 
-  it('saves a schema as a document on the source bus of a Helix 6 site', async () => {
+  it('saves a schema on a Helix 6 site as the standard does: the document schema, as .json on the source bus', async () => {
     const { repository, requests } = setup({
       hlx6: true,
-      routes: { [`POST ${BUS}/source/.da/forms/schemas/article.html`]: status(201) },
+      routes: { [`POST ${BUS}/source/.da/forms/schemas/article.json`]: status(201) },
     });
     assert.deepEqual(await repository.save({ ...SITE, name: 'article', json: ARTICLE }), { ok: true });
-    assert.equal(requests()[0].opts.body, wrapSchemaHtml(ARTICLE));
+    const sent = requests().find((r) => r.opts?.method === 'POST');
+    assert.equal(sent.opts.headers['Content-Type'], 'application/json');
+    const stored = JSON.parse(sent.opts.body);
+    assert.deepEqual(Object.keys(stored.properties), ['metadata', 'data']);
+    assert.equal(stored.properties.metadata.$ref, 'https://headless.adobe.net/schemas/shared/metadata/versions/1.0.0');
+  });
+
+  it('reads a Helix 6 schema from its .json first, and an older one from its .html document', async () => {
+    const stored = JSON.parse(schemaJson(ARTICLE));
+    const { repository } = setup({
+      hlx6: true,
+      routes: {
+        [`GET ${BUS}/source/.da/forms/schemas/article.json`]: json(stored),
+        [`GET ${BUS}/source/.da/forms/schemas/older.json`]: status(404),
+        [`GET ${BUS}/source/.da/forms/schemas/older.html`]: text(wrapSchemaHtml(ARTICLE)),
+      },
+    });
+    assert.deepEqual((await repository.read({ ...SITE, name: 'article' })).json, ARTICLE);
+    assert.deepEqual((await repository.read({ ...SITE, name: 'older' })).json, ARTICLE);
   });
 
   it('removes a schema document', async () => {
