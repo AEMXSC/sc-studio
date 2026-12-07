@@ -75,6 +75,15 @@ export function getDef(model, defId) {
   return model.defs.find((def) => def.id === defId) ?? null;
 }
 
+/**
+ * The component holding the model's own metadata fields (the root's `x-metadata`), or null. Build
+ * shows it under the shared Metadata, as the record's Info › Metadata in SC Studio does.
+ */
+export function metadataDef(model) {
+  const name = model?.root?.metadataFields;
+  return (name && model.defs.find((def) => def.name === name && def.node.kind === 'object')) ?? null;
+}
+
 export function isDescendant(ancestor, id) {
   return [...walkNode(ancestor, { path: [], pointer: '' })].some(({ node }) => node.id === id);
 }

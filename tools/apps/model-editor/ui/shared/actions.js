@@ -17,7 +17,7 @@
 // follow-up UX (selection, confirmation, toast). Keeps the store UI-agnostic.
 
 import {
-  insertNode, moveNode, removeNode, duplicateNode, makeComponent, addDef, deleteDef,
+  insertNode, moveNode, removeNode, duplicateNode, makeComponent, addDef, addMetadataFields, deleteDef,
 } from '../../core/model/commands.js';
 import { createNode, createRefNode } from '../../core/model/elements.js';
 import {
@@ -137,6 +137,14 @@ export function editComponent(store, { nodeId, defId }) {
 export function newComponent(store) {
   const result = store.dispatch(addDef, {});
   if (result.ok) store.revealDef(result.result.defId);
+  return result;
+}
+
+/** Gives the model its own metadata fields, shown on Build under the shared Metadata. */
+export function newMetadataFields(store) {
+  const result = store.dispatch(addMetadataFields, {});
+  const def = result.ok ? getDef(store.model, result.result.defId) : null;
+  if (def) store.select(def.node.id);
   return result;
 }
 

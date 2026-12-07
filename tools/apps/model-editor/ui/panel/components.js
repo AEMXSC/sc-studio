@@ -16,7 +16,7 @@
 import { html, nothing } from 'da-lit';
 import { renameDef } from '../../core/model/commands.js';
 import { validateDefName } from '../../core/model/keys.js';
-import { refUsages } from '../../core/model/query.js';
+import { metadataDef, refUsages } from '../../core/model/query.js';
 import { icon, iconFile } from '../shared/icons.js';
 import { usageLabel } from '../shared/format.js';
 import { newComponent, deleteComponent, editComponent } from '../shared/actions.js';
@@ -136,7 +136,8 @@ class SeComponents extends PanelView {
 
   render() {
     if (!this.ready) return this.renderNotReady();
-    const { defs } = this.model;
+    // the model's metadata fields are edited on Build, under Metadata
+    const defs = this.model.defs.filter((d) => d.id !== metadataDef(this.model)?.id);
     return html`
       <div class="panel">
         <div class="panel-header">

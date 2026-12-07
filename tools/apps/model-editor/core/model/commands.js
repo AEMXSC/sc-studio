@@ -22,7 +22,7 @@ import {
   deriveKey, deriveDefName, keyClash, validateDefName,
 } from './keys.js';
 import {
-  findNode, getDef, isDescendant, refUsages, siblingKeys, wouldCreateCycle,
+  findNode, getDef, isDescendant, metadataDef, refUsages, siblingKeys, wouldCreateCycle,
 } from './query.js';
 import { parseSchema } from './parse.js';
 import { stringifySchema } from './serialize.js';
@@ -318,11 +318,30 @@ export function addDef(model, { name, node } = {}) {
 }
 
 export function renameDef(model, { defId, name }) {
-  if (!getDef(model, defId)) throw new CommandError('Component not found');
+  const def = getDef(model, defId);
+  if (!def) throw new CommandError('Component not found');
   assertDefName(model, name, defId);
+  // the model's metadata fields follow their component's new name
+  const root = model.root.metadataFields === def.name ? { ...model.root, metadataFields: name } : model.root;
   return {
-    model: { ...model, defs: model.defs.map((d) => (d.id === defId ? { ...d, name } : d)) },
+    model: { ...model, root, defs: model.defs.map((d) => (d.id === defId ? { ...d, name } : d)) },
     label: `Rename component to ${name}`,
+  };
+}
+
+/**
+ * Gives the model its own metadata fields: a component, named on the root as its metadata
+ * (`x-metadata`), that Build shows under the shared Metadata. One step, so one undo.
+ */
+export function addMetadataFields(model) {
+  if (model.root.kind !== 'object') throw new CommandError('Only a Group model has metadata fields');
+  if (metadataDef(model)) throw new CommandError('This model already has metadata fields');
+  const name = deriveDefName('Metadata fields', model.defs.map((d) => d.name));
+  const { model: withDef, defId } = addDef(model, { name, node: createNode('group', { title: 'Metadata fields' }) });
+  return {
+    model: { ...withDef, root: { ...withDef.root, metadataFields: name } },
+    label: 'Add metadata fields',
+    defId,
   };
 }
 
@@ -358,6 +377,8 @@ export function deleteDef(model, { defId }) {
     next = replaceNode(next, node.id, () => detachedCopy(model, node));
   });
   next = { ...next, defs: next.defs.filter((d) => d.id !== defId) };
+  // deleting the metadata fields' component removes them from the model
+  if (next.root.metadataFields === def.name) next = { ...next, root: { ...next.root, metadataFields: undefined } };
   if (refUsages(next, defId).length) throw new CommandError('A component cannot contain itself');
   return {
     model: next,
