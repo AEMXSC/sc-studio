@@ -51,11 +51,25 @@ export function createSchemaRepository(source) {
 
   const onHlx6 = ({ org, site }) => (source.hlx6 ? source.hlx6(`/${org}/${site}`) : Promise.resolve(false));
 
+  // Helix 6: the names saved as the standard's `.json`, from one listing of the folder (kept a
+  // minute). Reading `.json` only where it exists keeps requests down: the source bus rate-limits
+  // (429), and answers a missing file without CORS headers, so it can't be probed per schema.
+  const JSON_NAMES_MS = 60 * 1000;
+  const jsonNames = new Map();
+  function jsonNamesOf({ org, site }) {
+    const key = `${org}/${site}`;
+    const known = jsonNames.get(key);
+    if (known && Date.now() - known.at < JSON_NAMES_MS) return known.names;
+    const names = source.list({ path: schemasFolder(org, site) })
+      .then((listed) => new Set((listed.items ?? []).filter((i) => i?.ext === 'json').map((i) => i.name)))
+      .catch(() => new Set());
+    jsonNames.set(key, { at: Date.now(), names });
+    return names;
+  }
+
   async function read({ org, site, name }) {
-    // Helix 6: the standard's `.json` first; a model saved before that is still a `.html` document
-    // (the source bus answers a missing file without CORS headers, so the browser reports a
-    // failed request, not a 404: any failure falls back to the `.html` document)
-    if (await onHlx6({ org, site })) {
+    // Helix 6: the standard's `.json` where there is one; a model saved before that is a `.html` document
+    if (await onHlx6({ org, site }) && (await jsonNamesOf({ org, site })).has(name)) {
       const json = await source.read({ path: schemaJsonPath(org, site, name) });
       if (!json.error) return parseSchemaJson(json.text);
     }
@@ -73,7 +87,9 @@ export function createSchemaRepository(source) {
   }) => {
     // Helix 6: the standard's `.json` (Engineering's Schema Editor reads only that there)
     if (await onHlx6({ org, site })) {
-      return source.write({ path: schemaJsonPath(org, site, name), text: schemaJson(json), type: 'application/json' });
+      const written = await source.write({ path: schemaJsonPath(org, site, name), text: schemaJson(json), type: 'application/json' });
+      if (written.ok) jsonNames.delete(`${org}/${site}`); // the next read finds the new `.json`
+      return written;
     }
     const path = schemaPath(org, site, name);
     const written = await source.write({ path, text: wrapSchemaHtml(json) });

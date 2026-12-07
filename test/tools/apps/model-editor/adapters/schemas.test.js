@@ -91,18 +91,24 @@ describe('createSchemaRepository', () => {
     assert.equal(stored.properties.metadata.$ref, 'https://headless.adobe.net/schemas/shared/metadata/versions/1.0.0');
   });
 
-  it('reads a Helix 6 schema from its .json first, and an older one from its .html document', async () => {
+  it('reads a Helix 6 schema from its .json where the folder has one, else its .html document, without probing', async () => {
     const stored = JSON.parse(schemaJson(ARTICLE));
-    const { repository } = setup({
+    const { repository, requests } = setup({
       hlx6: true,
       routes: {
+        [`GET ${BUS}/source/.da/forms/schemas/`]: json([
+          { name: 'article.json', 'content-type': 'application/json' },
+          { name: 'older.html', 'content-type': 'text/html' },
+        ]),
         [`GET ${BUS}/source/.da/forms/schemas/article.json`]: json(stored),
-        [`GET ${BUS}/source/.da/forms/schemas/older.json`]: status(404),
         [`GET ${BUS}/source/.da/forms/schemas/older.html`]: text(wrapSchemaHtml(ARTICLE)),
       },
     });
     assert.deepEqual((await repository.read({ ...SITE, name: 'article' })).json, ARTICLE);
     assert.deepEqual((await repository.read({ ...SITE, name: 'older' })).json, ARTICLE);
+    const urls = requests().map((r) => r.url);
+    assert.equal(urls.some((u) => u.endsWith('/older.json')), false, 'a model without a .json is not probed');
+    assert.equal(urls.filter((u) => u.endsWith('/schemas/')).length, 1, 'the folder is listed once');
   });
 
   it('removes a schema document', async () => {
