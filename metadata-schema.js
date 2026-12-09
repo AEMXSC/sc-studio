@@ -12,7 +12,7 @@
  * Each field is either:
  *   delivered  stored in the record's own `metadata` (published with it; the shared metadata
  *              schema allows other properties)
- *   internal   "x-internal": true. Stored beside the record at /.governance/<path>, never
+ *   internal   "x-internal": true. Stored beside the record at /.metadata/<path>, never
  *              previewed, published or delivered (the standard has no "not delivered" yet)
  */
 
@@ -106,7 +106,7 @@ export function metadataFieldsOf(schema) {
   };
 }
 
-/** The values the Metadata tab shows: delivered ones from the record's metadata, internal ones from its governance record. */
+/** The values the Metadata tab shows: delivered ones from the record's metadata, internal ones from the record's /.metadata/<path> file. */
 export function metadataValues(fields, recordMetadata = {}, internalData = {}) {
   return Object.fromEntries(fields
     .map(({ key, internal }) => [key, (internal ? internalData : recordMetadata)?.[key]])
