@@ -630,7 +630,7 @@ async function liveForm(sdk, doc, config) {
         record: $('rail-record'),
         live,
         onSelect: () => nested.closeAll(), // another selection: back to the page's form
-        // a component dragged from the palette: the page shows where it can drop
+        // a block dragged from the palette: the page shows where it can drop
         dragPage: (variant) => {
           const frame = $('preview-frame');
           if (!frame.src) return;

@@ -74,7 +74,7 @@ function itemTitle(item, model) {
  * @param {HTMLButtonElement} o.record the rail's crumb to the whole record
  * @param {object} o.live the live form's handle (schema, draft, listAction)
  * @param {(message: object) => void} o.focusPage posts to the channel's page
- * @param {(variant: number|null) => void} o.dragPage tells the page a component is being dragged
+ * @param {(variant: number|null) => void} o.dragPage tells the page a block is being dragged
  */
 export function startCompose({
   layers, form, title, remove, record, live, focusPage, dragPage, onSelect = () => {},
@@ -84,7 +84,7 @@ export function startCompose({
   const ALL = 'all'; // the whole record: every field, as DA's form editor shows it
   let selected = null; // null: the page; a number: that section; ALL: the whole record
   let dragged = -1; // a layer being dragged to another place
-  let adding = -1; // a component (a section model) being dragged in from the palette
+  let adding = -1; // a block (a section model) being dragged in from the palette
 
   const count = () => (live.draft()[field.key] ?? []).length;
 
@@ -163,7 +163,7 @@ export function startCompose({
   }
 
   /*
-   * Components: the models a section can be, as tiles. Drag one onto the page or into Layers to
+   * Blocks (Experience Workspace's word): the models a section can be, as tiles. Drag one onto the page or into Layers to
    * put it exactly there, or click it to add it at the end. Built once, never redrawn, so a drag
    * in progress keeps its tile.
    */
@@ -188,9 +188,9 @@ export function startCompose({
     palette.append(tile);
   });
   const tree = make('div', 'layers-tree');
-  layers.replaceChildren(make('h2', 'layers-title', 'Components'), palette, tree);
+  layers.replaceChildren(make('h2', 'layers-title', 'Blocks'), palette, tree);
 
-  /** A layer row as a drop target: a moved layer goes there, a new component goes in before it. */
+  /** A layer row as a drop target: a moved layer goes there, a new block goes in before it. */
   function dropTarget(el, index) {
     el.addEventListener('dragover', (e) => {
       if (dragged < 0 && adding < 0) return;
@@ -285,8 +285,8 @@ export function startCompose({
       dropTarget(li, i);
       list.append(li);
     });
-    // the end of the list: a component dropped here goes last
-    const end = make('li', items.length ? 'layer-end' : 'layer-empty', items.length ? '' : 'No sections yet: drag a component here or onto the page.');
+    // the end of the list: a block dropped here goes last
+    const end = make('li', items.length ? 'layer-end' : 'layer-empty', items.length ? '' : 'No sections yet: drag a block here or onto the page.');
     dropTarget(end, items.length);
     list.append(end);
 
