@@ -17,7 +17,7 @@
 // menu (Elements view, canvas "+ Add", inspector "Change item") so they offer the same choices.
 
 import { ELEMENTS, paletteBySection } from '../../core/model/elements.js';
-import { wouldCreateCycle } from '../../core/model/query.js';
+import { metadataDef, wouldCreateCycle } from '../../core/model/query.js';
 import { iconFile } from './icons.js';
 import { insertElement, insertComponent } from './actions.js';
 
@@ -47,6 +47,8 @@ export function paletteSections(model, { parentId, query = '' } = {}) {
     id: 'components',
     label: 'Components',
     items: (model?.defs ?? [])
+      // the metadata fields aren't a component to place in the data
+      .filter((def) => def.id !== metadataDef(model)?.id)
       .filter((def) => fits(def) && matches(def.name, def.node.title))
       .map((def) => ({
         type: 'component',

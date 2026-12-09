@@ -145,6 +145,17 @@ describe('schema model lint', () => {
     expect(issues[0].severity).to.equal('error');
   });
 
+  it('counts the metadata fields component (x-metadata) as used', () => {
+    const model = load({
+      type: 'object',
+      title: 'R',
+      properties: { a: { type: 'string', title: 'A' } },
+      $defs: { meta: { type: 'object', title: 'M', properties: { owner: { type: 'string', title: 'Owner', 'x-internal': true } } } },
+      'x-metadata': 'meta',
+    });
+    expect(codes(lint(model))).to.not.include('unused-component');
+  });
+
   it('checks values against nodes', () => {
     expect(checkValue({ kind: 'string', variant: 'time' }, '10:30')).to.equal(null);
     expect(checkValue({ kind: 'string', variant: 'time' }, '25:00')).to.be.a('string');

@@ -78,7 +78,11 @@ function annotationKeywords(json, kind, variant) {
     keys.push('x-semantic-type');
     if (json['x-taxonomy'] === undefined || isPlainObject(json['x-taxonomy'])) keys.push('x-taxonomy');
   }
+  // a metadata field kept beside the record, never delivered (SC Studio's metadata-schema.js)
+  if (['string', 'number', 'integer', 'boolean'].includes(kind)) flag('x-internal');
   if (kind === 'object' && typeof json['x-governance'] === 'string') keys.push('x-governance');
+  // the model's own metadata fields: a component of $defs, named on the root
+  if (kind === 'object' && typeof json['x-metadata'] === 'string') keys.push('x-metadata');
   if (variant === 'rich-text' && json['x-content-type'] === 'html') keys.push('x-content-type');
   return keys;
 }
@@ -203,6 +207,8 @@ function parseNode(json, ctx) {
     node.taxonomyCategory = json['x-taxonomy']?.category;
   }
   if (annotations.includes('x-governance')) node.governance = json['x-governance'];
+  if (annotations.includes('x-metadata')) node.metadataFields = json['x-metadata'];
+  if (annotations.includes('x-internal')) node.internal = json['x-internal'];
   if (annotations.includes('x-content-type')) node.htmlHint = true;
 
   const modelled = [...modelledKeywords(kind, variant), ...annotations];

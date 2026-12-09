@@ -17,9 +17,11 @@ import { LitElement, html, nothing } from 'da-lit';
 import { icon, iconFile } from '../shared/icons.js';
 import { detachRef } from '../../core/model/commands.js';
 import { issuesByNode } from '../../core/model/lint.js';
-import { findNode, getDef, labelOf } from '../../core/model/query.js';
 import {
-  moveBy, duplicate, remove, makeReusable, deleteComponent, newComponent, editComponent,
+  findNode, getDef, labelOf, metadataDef,
+} from '../../core/model/query.js';
+import {
+  moveBy, duplicate, remove, makeReusable, deleteComponent, newComponent, newMetadataFields, editComponent,
 } from '../shared/actions.js';
 import { paletteMenuItems, parseMenuId, insertPaletteItem } from '../shared/palette.js';
 import { buttons, shared, loadStyle } from '../shared/styles.js';
@@ -111,7 +113,11 @@ class SeCanvas extends LitElement {
 
   _tops(model = this.model) {
     if (!model) return [];
-    if (this.view !== 'components') return [{ node: model.root, def: null }];
+    if (this.view !== 'components') {
+      // Build: the model's own metadata fields (under the shared Metadata), then the data
+      const meta = metadataDef(model);
+      return [...(meta ? [{ node: meta.node, def: meta }] : []), { node: model.root, def: null }];
+    }
     const def = this._def(model);
     return def ? [{ node: def.node, def }] : [];
   }
@@ -442,9 +448,39 @@ class SeCanvas extends LitElement {
   }
 
   _renderTrees() {
-    return this._tops().map(({ node, def }) => this._renderCard(node, null, 0, 1, {
+    const cards = this._tops().map(({ node, def }) => this._renderCard(node, null, 0, 1, {
       scope: '', seen: new Set(def ? [def.id] : []), def,
     }));
+    if (this.view === 'components' || this.model.root.kind !== 'object') return cards;
+    const meta = metadataDef(this.model);
+    return [this._renderMetadata(meta ? cards[0] : null), this._sectionHead('Data', 'What authors edit in the form'), cards.at(-1)];
+  }
+
+  _sectionHead(title, hint) {
+    return html`<div class="doc-head" role="presentation"><span class="doc-title">${title}</span>
+      <span class="muted">${hint}</span></div>`;
+  }
+
+  /**
+   * Build's Metadata, as the Structured Content standard draws it: the shared Schema name and
+   * Title (locked), then the model's own metadata fields (editable), or a button to add them.
+   */
+  _renderMetadata(fieldsCard) {
+    const locked = (label, kind) => html`
+      <div class="doc-row" role="presentation" title="Part of the metadata the specification defines">
+        <span class="card-icon">${icon('text')}</span><span class="doc-label">${label}</span>
+        <span class="muted">${kind}</span><span class="doc-lock">${icon('lock')}</span>
+      </div>`;
+    return html`
+      ${this._sectionHead('Metadata', 'In SC Studio\'s Info › Metadata')}
+      <div class="doc-metadata" role="presentation">
+        ${locked('Schema name', 'Text · Required')}
+        ${locked('Title', 'Text')}
+        ${fieldsCard ?? html`
+          <button type="button" class="doc-add" @click=${() => newMetadataFields(this.store)}>
+            ${icon('add')} Add metadata fields</button>`}
+      </div>
+    `;
   }
 
   /** Shown if anything below the top folds; on only while every row is open. */

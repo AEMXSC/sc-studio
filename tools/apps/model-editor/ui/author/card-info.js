@@ -76,6 +76,7 @@ export function constraintChips(node) {
   if (node.unique) chips.push('Unique');
   if (node.translatable) chips.push('Translatable');
   if (node.governance) chips.push(`Governance: ${node.governance}`);
+  if (node.internal) chips.push('Internal');
   if (node.kind === 'string') {
     const length = range(node.minLength, node.maxLength, ' chars');
     if (length) chips.push(length);

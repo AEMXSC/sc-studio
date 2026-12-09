@@ -24,7 +24,11 @@
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
-import { convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { renderForm } from './form.js';
+import {
+  dataSchemaOf, metadataFieldsOf, metadataValues, splitMetadata,
+} from './metadata-schema.js';
 import { ewOrigin, startLiveForm, studioPageUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
@@ -335,7 +339,7 @@ async function composes(doc, token) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) return false;
     const resp = await daJson(`${DA_ADMIN}/source/${doc.org}/${doc.site}/.da/forms/schemas/${name}.html`, token);
     const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
-    return Boolean(code && sectionsField(fromPolymorphic(JSON.parse(code.textContent))));
+    return Boolean(code && sectionsField(fromPolymorphic(dataSchemaOf(JSON.parse(code.textContent)))));
   } catch {
     return false; // can't tell: the default form
   }
@@ -426,6 +430,90 @@ function governanceForm(sdk, doc, schema, decorate) {
       decorate,
     });
   };
+}
+
+/**
+ * The Info panel's Metadata tab: the record's shared metadata (schema name, title), then the
+ * model's own metadata fields (x-metadata, see metadata-schema.js), then its governance form
+ * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
+ * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
+ */
+function metadataTab(sdk, doc, live, decorate) {
+  const own = metadataFieldsOf(live.schema);
+  const governance = governanceForm(sdk, doc, live.schema, decorate);
+  return async (container) => {
+    const { schemaName = live.schemaName, title = '' } = live.metadata();
+    // as the Basic tab draws its rows (info.js)
+    const row = (label, value) => {
+      const div = Object.assign(document.createElement('div'), { className: 'info-row' });
+      div.append(
+        Object.assign(document.createElement('dt'), { textContent: label }),
+        Object.assign(document.createElement('dd'), { textContent: value || '—' }),
+      );
+      return div;
+    };
+    const shared = Object.assign(document.createElement('dl'), { className: 'info-list' });
+    shared.append(row('Schema name', schemaName), row('Title', title));
+    container.append(shared);
+    if (own) await ownMetadataForm(sdk, doc, live, own, container, decorate);
+    if (governance) await governance(container);
+    if (!own && !governance) {
+      container.append(Object.assign(document.createElement('p'), {
+        className: 'info-note',
+        textContent: `The ${live.schema.title || live.schemaName} model has no metadata fields yet. Add them in SC Model Editor: a component of the model, picked as its Metadata fields; each field is delivered with the record or kept internal.`,
+      }));
+    }
+  };
+}
+
+const INTERNAL_SAVE_MS = 600;
+
+/** The model's own metadata fields as a form; each change is saved where its field is kept. */
+async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
+  const daFetch = daFetchFor(sdk);
+  const internalUrl = `${DA_ADMIN}/source/${doc.org}/${doc.site}/.metadata${doc.path}.html`;
+  let internalData = {};
+  if (own.fields.some((f) => f.internal)) {
+    const resp = await daFetch(internalUrl, { cache: 'no-store' });
+    if (resp.ok) internalData = convertHtmlToJson({ html: await resp.text() }).json?.data ?? {};
+    else if (resp.status !== 404) throw new Error(`Couldn't read the internal metadata (${resp.status}).`);
+  }
+  const heading = Object.assign(document.createElement('h3'), { className: 'info-subhead', textContent: own.schema.title });
+  const form = Object.assign(document.createElement('form'), { className: 'live-form', noValidate: true });
+  const status = Object.assign(document.createElement('p'), { className: 'status', role: 'status' });
+  container.append(heading, form, status);
+
+  let timer = null;
+  const saveInternal = (data) => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const { html, error } = convertJsonToHtml({ json: { metadata: { schemaName: live.schemaName }, data } });
+      if (error) { status.textContent = error; return; }
+      const body = new FormData();
+      body.append('data', new Blob([html], { type: 'text/html' }));
+      const resp = await daFetch(internalUrl, { method: 'POST', body }).catch(() => null);
+      status.textContent = resp?.ok ? 'Internal metadata saved: never published' : `Couldn't save the internal metadata (${resp?.status ?? 'offline'}). Edit a field to try again.`;
+    }, INTERNAL_SAVE_MS);
+  };
+
+  const engine = sdkEngine({
+    schema: own.schema,
+    document: { metadata: { schemaName: live.schemaName }, data: metadataValues(own.fields, live.metadata(), internalData) },
+    onChange: () => {
+      const { delivered, internal } = splitMetadata(own.fields, engine.getState().document.data);
+      const now = live.metadata();
+      const lost = Object.entries(delivered)
+        .filter(([key, value]) => now[key] !== value && !live.setMetadata(key, value))
+        .map(([key]) => key);
+      if (lost.length) status.textContent = `This version of the form can't save ${lost.join(', ')} in the record's metadata yet.`;
+      else if (Object.keys(delivered).length) status.textContent = 'Saved with the record';
+      if (JSON.stringify(internal) !== JSON.stringify(internalData)) {
+        internalData = internal;
+        saveInternal(internal);
+      }
+    },
+  });
+  renderForm(form, engine, { decorate });
 }
 
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
@@ -581,7 +669,7 @@ async function liveForm(sdk, doc, config) {
       token: sdk.token,
       model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
-      governance: governanceForm(sdk, doc, live.schema, decorate),
+      governance: metadataTab(sdk, doc, live, decorate),
       views: {
         versions: { title: 'Versions', render: (el) => versions.render(el) },
         references: { title: 'References', render: (el) => references.render(el) },

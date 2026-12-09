@@ -20,7 +20,7 @@
 import { ELEMENTS, PRIMITIVE_KINDS, elementOf } from './elements.js';
 import { KEY_PATTERN, RESERVED_KEYS, DEF_NAME_PATTERN } from './keys.js';
 import {
-  walk, cyclicDefs, getDef, refUsages, siblingKeys,
+  walk, cyclicDefs, getDef, refUsages, siblingKeys, metadataDef,
 } from './query.js';
 
 const SEVERITY_ORDER = Object.freeze({ error: 0, warning: 1, info: 2 });
@@ -294,7 +294,8 @@ export function lint(model) {
     if (!DEF_NAME_PATTERN.test(def.name)) {
       report('invalid-def-name', 'error', 'Component names start with a letter and use letters, digits, "-" or "_".');
     }
-    if (!refUsages(model, def.id).length) {
+    // the model's metadata fields (x-metadata) are used by the record's metadata, not by a $ref
+    if (!refUsages(model, def.id).length && def.id !== metadataDef(model)?.id) {
       report('unused-component', 'info', `Component "${def.name}" is not used.`);
     }
   });

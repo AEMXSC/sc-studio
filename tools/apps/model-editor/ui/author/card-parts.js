@@ -18,7 +18,7 @@
 
 import { html, nothing } from 'da-lit';
 import { worstSeverity } from '../../core/model/lint.js';
-import { labelOf, refUsages } from '../../core/model/query.js';
+import { labelOf, metadataDef, refUsages } from '../../core/model/query.js';
 import { icon } from '../shared/icons.js';
 import { SEVERITY_NAME, usageLabel, usedIn } from '../shared/format.js';
 import { kindLabel, compactChips } from './card-info.js';
@@ -43,7 +43,9 @@ export function renderKind(model, node, { parent, def, use }) {
     const used = refUsages(model, use.id).length;
     return html`<span class="card-kind is-use-kind muted">Component: ${use.name}<span class="card-kind-more"> · used ${usedIn(used)}</span></span>`;
   }
-  const usage = !parent && def ? ` · ${usageLabel(refUsages(model, def.id).length)}` : '';
+  // the model's metadata fields are a component used by the root, not by a field
+  const isMetadata = def && def.id === metadataDef(model)?.id;
+  const usage = !parent && def ? ` · ${isMetadata ? 'Metadata fields' : usageLabel(refUsages(model, def.id).length)}` : '';
   return html`<span class="card-kind muted">${kindLabel(model, node)}${usage}</span>`;
 }
 

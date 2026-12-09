@@ -61,10 +61,10 @@ export function createDaSource(api) {
   }
 
   // DA takes a form upload; the source bus takes the document itself.
-  async function write({ path, text }) {
+  async function write({ path, text, type = 'text/html' }) {
     const { hlx6, source } = await api.locate(path);
     if (hlx6) {
-      const headers = { 'Content-Type': 'text/html' };
+      const headers = { 'Content-Type': type };
       return done(await api.request(source, { method: 'POST', headers, body: text }));
     }
     const body = new FormData();
@@ -96,6 +96,12 @@ export function createDaSource(api) {
   }
 
   return {
-    list: ({ path }) => listAll({ path }), read, write, remove, publish,
+    list: ({ path }) => listAll({ path }),
+    read,
+    write,
+    remove,
+    publish,
+    /** Whether the site of a path is on Helix 6 (the AEM source bus). */
+    hlx6: async (path) => (await api.locate(path)).hlx6,
   };
 }

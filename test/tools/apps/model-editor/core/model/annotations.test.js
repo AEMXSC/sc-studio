@@ -73,6 +73,42 @@ describe('Content Fragment annotations (SC Model Editor)', () => {
     [model.root, ...model.root.children].forEach((n) => expect(n.extras).to.equal(undefined));
   });
 
+  it('the model\'s metadata fields (x-metadata on the root, x-internal on fields) round-trip and edit', () => {
+    const CITIZEN = {
+      type: 'object',
+      title: 'Citizen',
+      'x-metadata': 'regulatory',
+      properties: { name: { type: 'string', title: 'Name' } },
+      $defs: {
+        regulatory: {
+          type: 'object',
+          title: 'Regulatory',
+          properties: {
+            jobCode: { type: 'string', title: 'Job code' },
+            reviewStatus: {
+              type: 'string', title: 'Review status', enum: ['draft', 'approved'], 'x-internal': true,
+            },
+            approved: { type: 'boolean', title: 'Approved', 'x-internal': true },
+          },
+        },
+      },
+    };
+    let { model } = parseSchema(CITIZEN, { name: 'citizen' });
+    expect(serializeSchema(model)).to.deep.equal(CITIZEN);
+    expect(model.root.metadataFields).to.equal('regulatory');
+    const fields = model.defs[0].node.children;
+    expect(fields.find((f) => f.key === 'reviewStatus').internal).to.equal(true);
+    [model.root, ...fields].forEach((n) => expect(n.extras).to.equal(undefined));
+
+    const jobCode = fields.find((f) => f.key === 'jobCode');
+    ({ model } = updateNode(model, { nodeId: jobCode.id, patch: { internal: true } }));
+    ({ model } = updateNode(model, { nodeId: model.root.id, patch: { metadataFields: undefined } }));
+    const out = serializeSchema(model);
+    expect(out.$defs.regulatory.properties.jobCode['x-internal']).to.equal(true);
+    expect(out['x-metadata']).to.equal(undefined);
+    expect(specProblems(out)).to.deep.equal([]);
+  });
+
   it('keeps malformed annotations as they are, as extras', () => {
     const odd = { type: 'string', title: 'X', 'x-unique': 'yes', 'x-semantic-type': 'reference', 'x-reference': 'drug' };
     const { model } = parseSchema({ type: 'object', title: 'T', properties: { x: odd } });

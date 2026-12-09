@@ -3925,3 +3925,10 @@ body {
 .pm-fields > .panel-note a:hover {
   text-decoration: underline;
 }
+
+/* Info › Metadata: the model's own metadata fields (metadata-schema.js), under the shared ones */
+.info-subhead {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}

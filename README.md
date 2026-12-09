@@ -259,7 +259,19 @@ An app that doesn't listen still works in Studio. It shows the change after **Pr
 
 ## Metadata (any project)
 
-Record mode's details panel has a **Metadata** tab under **Info**, as the Content Fragment editor has. It's a form for metadata kept beside each record, under `/.governance/<record path>`. It's never previewed, published or delivered: not in the record's JSON, pages or index.
+Record mode's details panel has a **Metadata** tab under **Info**, as the Content Fragment editor has. It shows:
+
+1. **The record's shared metadata**, Schema name and Title. Every model in the Structured Content standard (a document schema, as Engineering's Schema Editor and SC Model Editor save it) has these. They are locked.
+2. **The model's own metadata fields**, defined in SC Model Editor: build them as a component, then pick it as the model's **Metadata fields** (`"x-metadata": "<component>"` on the root). Each field is either:
+   - **delivered**: saved in the record's own `metadata`, next to `schemaName` and `title`, and published with the record. The standard's metadata allows other properties, and SC SDK 0.9 validates the record;
+   - **internal** (`"x-internal": true`): saved beside the record at `/.metadata/<record path>`, never previewed, published or delivered. The standard has no "not delivered" yet.
+3. **The governance form**, if the model names a governance model (below).
+
+The standard locks its metadata to Schema name and Title, and an SDK change is the only way to add fields there. So `x-metadata` and `x-internal` are SC Studio's extension: the SDK and Engineering's Schema Editor keep them as they are, and the model stays a valid document schema. See `metadata-schema.js`.
+
+### Governance model
+
+The older way: a form for metadata kept beside each record, under `/.governance/<record path>`. It's never previewed, published or delivered: not in the record's JSON, pages or index.
 
 A model gets that form by naming a metadata model: `"x-governance": "<model>"`. The healthcare site uses `hls-governance`, with MLR status, job code and reviewers. To give every model on a site one in a single step:
 

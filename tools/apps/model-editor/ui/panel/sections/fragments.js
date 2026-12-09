@@ -118,6 +118,34 @@ export function governance(ctx) {
   `);
 }
 
+/**
+ * On the model root: the component whose fields are the model's own metadata, shown in SC
+ * Studio's Info › Metadata under the shared Schema name and Title. Saved as "x-metadata".
+ */
+export function metadataFields(ctx) {
+  const current = ctx.node.metadataFields ?? '';
+  const names = ctx.model.defs.filter((d) => d.node.kind === 'object').map((d) => d.name);
+  const options = [...new Set([...names, ...(current ? [current] : [])])].sort();
+  return section('metadataFields', 'Metadata fields', html`
+    <p class="hint">The model's own metadata, under the record's Schema name and Title: owner,
+      review status, job code. Build the fields as a component, then pick it here. Each field is
+      delivered with the record, or kept internal (its Internal switch).</p>
+    <se-picker label="Metadata component" .value=${current}
+      .options=${[{ value: '', label: 'None' }, ...options.map((name) => ({ value: name, label: name }))]}
+      @change=${(e) => ctx.update({ metadataFields: e.detail.value || undefined })}></se-picker>
+    ${current && !names.includes(current) ? html`<p class="notice">No component is named ${current}. Pick another, or None.</p>` : nothing}
+  `);
+}
+
+/** On a field: kept beside the record and never delivered, when it's one of the model's metadata fields. */
+export function internal(ctx) {
+  return section('internal', 'Metadata', html`
+    ${switchField(ctx, 'internal', 'Internal', {
+    description: 'As a metadata field: kept beside the record and never published (review status, reviewers). Off: saved in the record\'s metadata and delivered with it.',
+  })}
+  `);
+}
+
 /* ---- David Nuescheler's schema features ---- */
 
 /** A list whose entries are one of several components (oneOf), rendered by David's engine. */

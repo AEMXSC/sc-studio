@@ -18,7 +18,7 @@
 // (no element tree). A page edits only its own tree; a used component's fields only preview
 // there and are revealed on that component's page.
 
-import { findNode, getDef } from '../model/query.js';
+import { findNode, getDef, metadataDef } from '../model/query.js';
 
 export const MODES = Object.freeze(['build', 'components', 'schema']);
 
@@ -37,11 +37,15 @@ export function topNode(model, editingDefId, page) {
   return def?.node ?? pageTop(model, page)?.node ?? null;
 }
 
-/** Whether `page` shows the node `nodeId` in its own (editable) tree. */
+/**
+ * Whether `page` shows the node `nodeId` in its own (editable) tree. Build also shows the model's
+ * metadata fields (a component, under the shared Metadata).
+ */
 export function pageShows(model, nodeId, page) {
   const entry = model ? findNode(model, nodeId) : null;
   const top = pageTop(model, page);
   if (!entry || !top) return false;
+  if (page?.mode !== 'components' && entry.def && entry.def.id === metadataDef(model)?.id) return true;
   return (entry.def?.id ?? null) === (top.def?.id ?? null);
 }
 
@@ -59,7 +63,9 @@ export function componentFor(model, nodeId, componentId) {
   const entry = nodeId ? findNode(model, nodeId) : null;
   if (current && entry && pageShows(model, nodeId, { mode: 'components', componentId })) return current;
   const used = entry?.node.kind === 'ref' ? getDef(model, entry.node.refDefId) : null;
-  return used?.id ?? entry?.def?.id ?? current ?? model.defs[0].id;
+  // the metadata fields are edited on Build; Components opens on a component of the content first
+  const first = model.defs.find((d) => d.id !== metadataDef(model)?.id) ?? model.defs[0];
+  return used?.id ?? entry?.def?.id ?? current ?? first.id;
 }
 
 /**
