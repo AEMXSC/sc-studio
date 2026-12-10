@@ -1,8 +1,9 @@
 # AGENTS.md: SC Studio
 
-Instructions for coding agents (Claude Code, GitHub Copilot, Cursor, Codex and others) working with this repo. There are two kinds of task:
+Instructions for coding agents (Claude Code, GitHub Copilot, Cursor, Codex and others) working with this repo. There are three kinds of task:
 
 - **[Set up an app and its site for SC Studio](#task-set-up-an-app-and-its-site-for-sc-studio).** This is the usual one: the user says something like *"Use AEMXSC/sc-studio to make my app editable for site acme/offers"*.
+- **[Make a site's records visual](#task-make-a-sites-records-visual).** The user says something like *"Use AEMXSC/sc-studio to make the records on acme/offers look like real content"*, or their records' preview pages show `x-schema-name`, `title` and the other fields as a list of headings.
 - **[Change SC Studio itself](#changing-sc-studio-itself).**
 
 Vocabulary: **Experience Workspace** (EW) is the authoring app at da.live. Call it that when talking to the user; the APIs keep their `da` names (`admin.da.live`, `DA_TOKEN`). A **record** is one structured content item (JSON). A **model** is its JSON Schema, stored at `/.da/forms/schemas/<name>.html`.
@@ -96,6 +97,94 @@ If a record doesn't select, compare its `data-content-path` with the record's pa
 - Never change or remove other rows in the org config: it holds every site's routing and the org's permissions. The script only adds; don't hand-edit it.
 - Never `POST` to `sc-api…/query.json` (it rebuilds the whole index) without the user's say-so. Apps only `GET` it.
 - Don't commit or push the app's changes unless the user asks.
+
+---
+
+## Task: make a site's records visual
+
+The goal: every record has a real page on `aem.page` / `aem.live`, drawn the way its channel shows it (an email looks like an email, an offer like an offer card), instead of a list of field names. That page is also the record's preview in SC Studio, so the same work fixes both. The working example is `aemxsc/frescopa26`: open `https://main--frescopa26--aemxsc.aem.page/roasts/morning-ritual`, and see its `blocks/roast` in [AEMXSC/frescopa26](https://github.com/AEMXSC/frescopa26).
+
+This task is for Edge Delivery (EDS) sites, where the records live in the site's own content. For a separate app (Next.js, React…), use the task above.
+
+### Inputs (ask for any you can't find)
+
+- **The site:** `<org>/<site>` in Experience Workspace, and its **code repo** (the EDS project).
+- **The records folders**, for example `/offers`, and the **models** their records use.
+- **What each model is for:** the channel that shows it (website card, email, app screen, kiosk). It decides how the block draws the record. If the user doesn't say, propose it from the model's name and fields, and ask.
+
+### 1. Read the records first
+
+1. List the models: `GET https://admin.da.live/list/<org>/<site>/.da/forms/schemas` with `Authorization: Bearer <token>` (the token `da-auth-helper` saves; see the first task, step 5).
+2. For each model, open one record's rendered page: `https://main--<site>--<org>.aem.page/<folder>/<record>.plain.html`. A record named `index` is served at its folder: `…/<folder>/.plain.html`, and `…/<folder>/` for the page. Preview it first if it returns 404 (`POST https://admin.hlx.page/preview/<org>/<site>/main/<folder>/<record>`, with both `Authorization: Bearer <token>` and `x-content-source-authorization: Bearer <token>`). You'll see how Experience Workspace renders a record, one row per field (label | value):
+
+   | Block | Is |
+   |---|---|
+   | `da-form` | bookkeeping: `x-schema-name`, `title` and any other root rows the editor keeps. Not content |
+   | `<model>` (e.g. `offer`) | the record itself, named after its model |
+   | `<field> <field>-<n>` (e.g. `cta cta-1`) | an object field, or one item of a list of objects. The record's row holds `self://#cta-1` |
+   | `<ul><li>` in a cell | a list |
+
+3. Look at the site's own blocks and `styles/styles.css`. The record pages use the site's styles, so a card should look like the site's cards.
+
+Tell the user what you found (models, fields, and how you'll draw each) before writing code.
+
+### 2. Copy the `da-form` block (once)
+
+Copy [`templates/blocks/da-form/`](templates/blocks/da-form/) from this repo's `main` branch (a fresh clone, or GitHub) into the site's `blocks/da-form/`, all three files, unchanged. Replace a `da-form` block the site already has. It:
+
+- removes the bookkeeping rows from the page;
+- sets the page title to the record's `title` (the served `<title>` is otherwise the record's first label, such as `x-schema-name`);
+- keeps object and list-item blocks (`cta-1`…) from loading as blocks of their own;
+- gives the record's block the whole record as JSON, through `sc-record.js`.
+
+### 3. Write one block per model
+
+`blocks/<model>/<model>.js` and `<model>.css`. The block reads the record and draws it:
+
+```js
+import { readRecord } from '../da-form/sc-record.js';
+
+export default function decorate(block) {
+  const record = readRecord(block); // { headline: '…', cta: { label, url }, items: [{ … }] }
+  // build the view from record, then:
+  block.replaceChildren(/* … */);
+}
+```
+
+- **Values** are strings (numbers and booleans too), lists are arrays, objects are objects, and an image is its URL. A link to a block that isn't there is `null`. Rich text keeps its text only.
+- **Draw it as its channel shows it.** A website model reuses the site's look. An email model is a 600px column on a plain background, with its subject and preheader on top if the model has them (don't make them up from other fields). An app model is a phone-width screen. The page is a preview of the channel, so make it look like that channel. Leave the site's header and footer unless the user asks to hide them.
+- **Sections:** if the record lists its own sections (for example an `order` list naming groups of fields), draw them in that order. The record's `title` is the editor's label for it; it becomes the browser title, not page content.
+- **Show what the channel shows; skip bookkeeping** fields such as `sourcePage`, `channel` or `governanceRules`.
+- **No fetch:** the record is already on the page.
+- Images: render this site's media (`/media_<hash>.jpg` on its own `aem.page`/`aem.live` host) with `createOptimizedPicture` from `scripts/aem.js`, passing the path; any other `https://` URL, including another site's media, as a plain `<img>`. Skip a value that isn't `https://`. Links: `http(s)://` or a site path only.
+- `import … from '../da-form/sc-record.js'` is allowed even where the repo says blocks don't import each other; keep the block's other helpers in the block.
+- Follow the repo's conventions (CSS scoped to the block class). Lint the files you add; on a Windows checkout without `.gitattributes`, repo-wide lint may fail on line endings (CRLF), which isn't from your change.
+
+### 4. Check it on a branch
+
+Push a branch (Code Sync deploys it), then open each model's record on `https://<branch>--<site>--<org>.aem.page/<folder>/<record>`. In the host, a `/` in the branch name becomes `-` (`feat/visual` → `feat-visual--<site>--<org>`). The branch is deployed when `curl --compressed https://<branch>--<site>--<org>.aem.page/blocks/<model>/<model>.js` returns your code (it's served gzipped). No field names should show, the title should be the record's, and the console should show no 404 for blocks. Show the user a screenshot of each. Merge only after they agree.
+
+### 5. Open the records in SC Studio, with the page as their preview
+
+With `scripts/setup-site.mjs` (see the first task, step 5): one `--channel` row per model whose URL is the record's own page, plus any app that shows it. Label it `<Channel> · record page`, with the channel's device (`desktop` for a website or email, `phone` for an app). An `index` record previews at its folder.
+
+```bash
+node scripts/setup-site.mjs --site <org>/<site> --folders offers \
+  --channel "offer|Website · offer page|https://main--{site}--{org}.aem.{tld}{path}|desktop"
+# show the output to the user; after they agree, run the same command with --apply
+```
+
+Opening a record in Experience Workspace then opens SC Editor, with the record's page beside the form. After **Send → Preview**, the page refreshes within about 4 seconds.
+
+### 6. Optional: update the page as the author types
+
+Add the bridge to the site's `head.html` (see the first task, step 2), and in the block mark the record and its text fields: `block.dataset.contentPath = <record path>` (the record's path in Experience Workspace: `window.location.pathname`, with `index` added when it ends in `/`), and `data-aue-prop` / `data-aue-type` / `data-aue-label` on each element showing a top-level text field. Without this, the page updates after **Send** instead of while typing.
+
+### Rules
+
+- Copy `templates/blocks/da-form/` from this repo, not from another site, so every site gets fixes from one place.
+- The served `<title>` and share tags stay the record's first label for crawlers; only the browser's title changes. If record pages shouldn't be found in search, suggest `robots: noindex` for their folders in the site's bulk metadata, and let the user decide.
+- The rules of the first task apply: no tokens printed or committed, config by the script only, dry run first.
 
 ---
 

@@ -8,6 +8,7 @@
     "build:da-sc-sdk": "esbuild --format=esm --minify ./tools/deps/da-sc-sdk/src/index.js --bundle --outfile=./tools/deps/da-sc-sdk/dist/index.js"
   },
   "devDependencies": {
-    "@adobe/da-sc-sdk": "0.7.0"
+    "@adobe/da-sc-sdk": "0.7.0",
+    "linkedom": "^0.18.15"
   }
 }

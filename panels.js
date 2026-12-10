@@ -43,14 +43,24 @@ export function pageUrl(origin, path) {
   return `${origin}${clean}`;
 }
 
+/**
+ * A filled channel URL as the site serves it: an index document is its folder, so a path that ends
+ * in /index ends in / instead (aem.page answers /index with 404). The query is kept as it is, so an
+ * app that takes the record path there (?p={path}) still gets it whole.
+ */
+export function servedUrl(url) {
+  const [base, ...rest] = String(url).split(/(?=[?#])/);
+  return base.replace(/\/index$/, '/') + rest.join('');
+}
+
 /** The URL of a record in the app, from the site's channels: the first row for its schema on this app. */
 export function channelUrl(rows, { schema, path, org, site }, origin, tier = 'preview') {
   const slug = path.split('/').pop();
   for (const row of Array.isArray(rows) ? rows : []) {
     if (row?.schema && row.schema !== schema) continue;
-    const url = String(row?.url ?? '')
+    const url = servedUrl(String(row?.url ?? '')
       .replaceAll('{tier}', tier).replaceAll('{tld}', 'page').replaceAll('{path}', path)
-      .replaceAll('{slug}', slug).replaceAll('{org}', org).replaceAll('{site}', site);
+      .replaceAll('{slug}', slug).replaceAll('{org}', org).replaceAll('{site}', site));
     try {
       if (new URL(url).origin === origin) return url;
     } catch { /* not a URL */ }
