@@ -32,6 +32,7 @@ import {
 import { ewOrigin, startLiveForm, studioPageUrl } from './live.js';
 import { imageCards, repositoryConfig } from './assets.js';
 import startPageMode from './page.js';
+import { servedUrl } from './panels.js';
 import { sectionsField, startCompose } from './compose.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
@@ -85,13 +86,13 @@ function resolveDoc(context) {
 
 function fill(template, doc, t) {
   const slug = doc.path.split('/').pop();
-  return template
+  return servedUrl(template
     .replaceAll('{tier}', t)
     .replaceAll('{tld}', t === 'live' ? 'live' : 'page')
     .replaceAll('{path}', doc.path)
     .replaceAll('{slug}', slug)
     .replaceAll('{org}', doc.org)
-    .replaceAll('{site}', doc.site);
+    .replaceAll('{site}', doc.site));
 }
 
 async function daJson(url, token, opts = {}) {

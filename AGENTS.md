@@ -114,8 +114,8 @@ This task is for Edge Delivery (EDS) sites, where the records live in the site's
 
 ### 1. Read the records first
 
-1. List the models: `GET https://admin.da.live/list/<org>/<site>/.da/forms/schemas` (with the user's token; see the first task, step 5).
-2. For each model, open one record's rendered page: `https://main--<site>--<org>.aem.page/<folder>/<record>.plain.html`. Preview it first if it returns 404 (`POST https://admin.hlx.page/preview/<org>/<site>/main/<folder>/<record>`). You'll see how Experience Workspace renders a record, one row per field (label | value):
+1. List the models: `GET https://admin.da.live/list/<org>/<site>/.da/forms/schemas` with `Authorization: Bearer <token>` (the token `da-auth-helper` saves; see the first task, step 5).
+2. For each model, open one record's rendered page: `https://main--<site>--<org>.aem.page/<folder>/<record>.plain.html`. A record named `index` is served at its folder: `…/<folder>/.plain.html`, and `…/<folder>/` for the page. Preview it first if it returns 404 (`POST https://admin.hlx.page/preview/<org>/<site>/main/<folder>/<record>`, with both `Authorization: Bearer <token>` and `x-content-source-authorization: Bearer <token>`). You'll see how Experience Workspace renders a record, one row per field (label | value):
 
    | Block | Is |
    |---|---|
@@ -130,10 +130,10 @@ Tell the user what you found (models, fields, and how you'll draw each) before w
 
 ### 2. Copy the `da-form` block (once)
 
-Copy [`templates/blocks/da-form/`](templates/blocks/da-form/) from this repo into the site's `blocks/da-form/`, all three files, unchanged. Replace a `da-form` block the site already has. It:
+Copy [`templates/blocks/da-form/`](templates/blocks/da-form/) from this repo's `main` branch (a fresh clone, or GitHub) into the site's `blocks/da-form/`, all three files, unchanged. Replace a `da-form` block the site already has. It:
 
 - removes the bookkeeping rows from the page;
-- sets the page title to the record's `title` (the served `<title>` is `x-schema-name` otherwise);
+- sets the page title to the record's `title` (the served `<title>` is otherwise the record's first label, such as `x-schema-name`);
 - keeps object and list-item blocks (`cta-1`…) from loading as blocks of their own;
 - gives the record's block the whole record as JSON, through `sc-record.js`.
 
@@ -152,19 +152,21 @@ export default function decorate(block) {
 ```
 
 - **Values** are strings (numbers and booleans too), lists are arrays, objects are objects, and an image is its URL. A link to a block that isn't there is `null`. Rich text keeps its text only.
-- **Draw it as its channel shows it.** A website model reuses the site's look. An email model is a 600px column on a plain background, subject and preheader on top. An app model is a phone-width screen. The page is a preview of the channel, so make it look like that channel.
+- **Draw it as its channel shows it.** A website model reuses the site's look. An email model is a 600px column on a plain background, with its subject and preheader on top if the model has them (don't make them up from other fields). An app model is a phone-width screen. The page is a preview of the channel, so make it look like that channel. Leave the site's header and footer unless the user asks to hide them.
+- **Sections:** if the record lists its own sections (for example an `order` list naming groups of fields), draw them in that order. The record's `title` is the editor's label for it; it becomes the browser title, not page content.
 - **Show what the channel shows; skip bookkeeping** fields such as `sourcePage`, `channel` or `governanceRules`.
 - **No fetch:** the record is already on the page.
-- Images: render site media (`…/media_<hash>.jpg`) with `createOptimizedPicture` from `scripts/aem.js`; any other `https://` URL as a plain `<img>`. Skip a value that isn't `https://`.
-- Follow the repo's conventions (lint, CSS scoped to the block class).
+- Images: render this site's media (`/media_<hash>.jpg` on its own `aem.page`/`aem.live` host) with `createOptimizedPicture` from `scripts/aem.js`, passing the path; any other `https://` URL, including another site's media, as a plain `<img>`. Skip a value that isn't `https://`. Links: `http(s)://` or a site path only.
+- `import … from '../da-form/sc-record.js'` is allowed even where the repo says blocks don't import each other; keep the block's other helpers in the block.
+- Follow the repo's conventions (CSS scoped to the block class). Lint the files you add; on a Windows checkout without `.gitattributes`, repo-wide lint may fail on line endings (CRLF), which isn't from your change.
 
 ### 4. Check it on a branch
 
-Push a branch (Code Sync deploys it), then open each model's record on `https://<branch>--<site>--<org>.aem.page/<folder>/<record>`. No field names should show, the title should be the record's, and the console should show no 404 for blocks. Show the user a screenshot of each. Merge only after they agree.
+Push a branch (Code Sync deploys it), then open each model's record on `https://<branch>--<site>--<org>.aem.page/<folder>/<record>`. In the host, a `/` in the branch name becomes `-` (`feat/visual` → `feat-visual--<site>--<org>`). The branch is deployed when `curl --compressed https://<branch>--<site>--<org>.aem.page/blocks/<model>/<model>.js` returns your code (it's served gzipped). No field names should show, the title should be the record's, and the console should show no 404 for blocks. Show the user a screenshot of each. Merge only after they agree.
 
 ### 5. Open the records in SC Studio, with the page as their preview
 
-With `scripts/setup-site.mjs` (see the first task, step 5): one `--channel` row per model whose URL is the record's own page, plus any app that shows it.
+With `scripts/setup-site.mjs` (see the first task, step 5): one `--channel` row per model whose URL is the record's own page, plus any app that shows it. Label it `<Channel> · record page`, with the channel's device (`desktop` for a website or email, `phone` for an app). An `index` record previews at its folder.
 
 ```bash
 node scripts/setup-site.mjs --site <org>/<site> --folders offers \
@@ -176,12 +178,12 @@ Opening a record in Experience Workspace then opens SC Editor, with the record's
 
 ### 6. Optional: update the page as the author types
 
-Add the bridge to the site's `head.html` (see the first task, step 2), and in the block mark the record and its text fields: `block.dataset.contentPath = <record path>` (for example `window.location.pathname`), and `data-aue-prop` / `data-aue-type` / `data-aue-label` on each element showing a top-level text field. Without this, the page updates after **Send** instead of while typing.
+Add the bridge to the site's `head.html` (see the first task, step 2), and in the block mark the record and its text fields: `block.dataset.contentPath = <record path>` (the record's path in Experience Workspace: `window.location.pathname`, with `index` added when it ends in `/`), and `data-aue-prop` / `data-aue-type` / `data-aue-label` on each element showing a top-level text field. Without this, the page updates after **Send** instead of while typing.
 
 ### Rules
 
 - Copy `templates/blocks/da-form/` from this repo, not from another site, so every site gets fixes from one place.
-- The served `<title>` and share tags stay `x-schema-name` for crawlers; only the browser's title changes. If record pages shouldn't be found in search, suggest `robots: noindex` for their folders in the site's bulk metadata, and let the user decide.
+- The served `<title>` and share tags stay the record's first label for crawlers; only the browser's title changes. If record pages shouldn't be found in search, suggest `robots: noindex` for their folders in the site's bulk metadata, and let the user decide.
 - The rules of the first task apply: no tokens printed or committed, config by the script only, dry run first.
 
 ---

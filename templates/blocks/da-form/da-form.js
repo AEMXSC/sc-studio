@@ -2,7 +2,7 @@
  * da-form: the block Experience Workspace writes at the top of every structured content record
  * (x-schema-name, title, …). It's bookkeeping for the editor, not page content. This block:
  *   - removes it from the page;
- *   - gives the page the record's title (the served <title> is "x-schema-name", the first heading);
+ *   - gives the page the record's title (the served <title> is the first label, such as "x-schema-name");
  *   - stops the record's objects and list items (blocks linked as self://#…) from loading as blocks
  *     of their own: the record's block, named after its schema, draws them with readRecord().
  *

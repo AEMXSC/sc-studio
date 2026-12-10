@@ -9,11 +9,11 @@
  *     <div><div><h3>tags</h3></div><div><ul><li>new</li></ul></div></div>        a list
  *     <div><div><h3>items</h3></div><div><ul><li>self://#items-2</li>…</ul></div></div>
  *   </div>
- *   <div class="cta cta-1">…label, url…</div>                  objects and list items: their own blocks
+ *   <div class="cta cta-1">…label, url…</div>       objects and list items: their own blocks
  *
  * readRecord(block) turns that back into the record's data, as plain JSON:
  *   { headline: 'Spring sale', cta: { label, url }, tags: ['new'], items: [{ … }] }
- * Values are strings (numbers and booleans too); an image is its URL. Rich text keeps its text only.
+ * Values are strings (numbers and booleans too); an image is its URL. Rich text keeps its text.
  *
  * From AEMXSC/sc-studio templates/blocks/da-form. Copy the folder as it is.
  */
@@ -22,12 +22,13 @@ const SELF = /^self:\/\/#([\w-]+)$/;
 
 const fieldRows = (block) => [...block.children].filter((row) => row.children.length >= 2);
 
-const cssEscape = (id) => (globalThis.CSS?.escape ? CSS.escape(id) : id.replace(/[^\w-]/g, '\\$&'));
+// [class~=…] also takes a class that starts with a digit; the id is only [\w-], so no quoting issue
+const byClass = (root, id) => root.querySelector(`[class~="${id}"]`);
 
 /** The block a "self://#<name>-<n>" value points to (it carries the class <name>-<n>). */
 function linkedBlock(text, root) {
   const [, id] = SELF.exec(text) ?? [];
-  return id ? root.querySelector(`.${cssEscape(id)}`) : null;
+  return id ? byClass(root, id) : null;
 }
 
 function readBlock(block, root, used) {
