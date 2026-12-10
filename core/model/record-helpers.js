@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Pure helpers for record mode's Versions and References views (no DOM, no network), so they
  * can be unit tested: versions.js and references.js import the SDK from da.live, and
  * version-api.js reads from the network.
@@ -43,7 +58,10 @@ export function sourceBusVersions(snapshots, entries, base) {
     const snap = byId.get(e.snapshot);
     if (!snap) return { timestamp: e.timestamp, users };
     used.add(snap.version);
-    return asEntry(snap, { timestamp: e.timestamp, users: users.length ? users : asEntry(snap).users });
+    return asEntry(snap, {
+      timestamp: e.timestamp,
+      users: users.length ? users : asEntry(snap).users,
+    });
   });
   return [...history, ...snaps.filter((v) => !used.has(v.version)).map((v) => asEntry(v))];
 }
@@ -104,9 +122,18 @@ export function references(entries, path, data) {
   const records = new Map();
   entries.filter((e) => e?.metadata?.schemaName && typeof e.path === 'string' && !e.path.startsWith('/.'))
     .forEach((e) => { if (!records.has(e.path)) records.set(e.path, e); });
-  const usedBy = [...records.values()].filter((r) => r.path !== path && strings(r.data).includes(path));
+  const usedBy = [...records.values()]
+    .filter((r) => r.path !== path && strings(r.data).includes(path));
   const mine = new Set(strings(data));
   const uses = [...records.values()].filter((r) => r.path !== path && mine.has(r.path));
   const row = (r) => ({ path: r.path, name: nameOf(r), model: r.metadata.schemaName });
   return { usedBy: usedBy.map(row), uses: uses.map(row) };
+}
+
+/** The other records in a folder listing: HTML documents only, by name. */
+export function siblings(listing, folder) {
+  return (Array.isArray(listing) ? listing : [])
+    .filter((item) => item?.ext === 'html' && typeof item.name === 'string')
+    .map((item) => ({ name: item.name, path: `${folder}/${item.name}` }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

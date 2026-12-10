@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -12,7 +27,9 @@ test('folderPath normalises slashes', () => {
 });
 
 test('parseChannel: a row, a default device, and errors', () => {
-  assert.deepEqual(parseChannel('offer|App|https://x.app/?tier={tier}|phone'), { schema: 'offer', label: 'App', url: 'https://x.app/?tier={tier}', device: 'phone' });
+  assert.deepEqual(parseChannel('offer|App|https://x.app/?tier={tier}|phone'), {
+    schema: 'offer', label: 'App', url: 'https://x.app/?tier={tier}', device: 'phone',
+  });
   assert.equal(parseChannel('|Every record|https://x.app').device, 'desktop');
   assert.ok(parseChannel('offer|App|http://x.app|desktop') instanceof Error);
   assert.ok(!(parseChannel('offer|Local|http://localhost:3000/|desktop') instanceof Error));
@@ -50,26 +67,26 @@ test('addEditorPaths: nothing to do', () => {
   assert.deepEqual(addEditorPaths(org, 'o', 's', ['/a']).changes, []);
 });
 
-test('addSiteSettings: new site gets channels and the live form', () => {
+test('addSiteSettings: new site gets channels', () => {
   const { cfg, changes } = addSiteSettings(null, [parseChannel('offer|App|https://x.app|desktop')]);
-  assert.deepEqual(cfg[':names'].sort(), ['channels', 'data']);
+  assert.deepEqual(cfg[':names'], ['channels']);
   assert.equal(cfg.channels.data[0].label, 'App');
-  assert.deepEqual(cfg.data.data, [{ key: 'sc-studio.form', value: 'live' }]);
-  assert.equal(changes.length, 2);
+  assert.equal(changes.length, 1);
 });
 
 test('addSiteSettings: uses an existing previews sheet, skips duplicates, keeps other data', () => {
   const site = multi({
-    previews: [{ schema: 'offer', label: 'Old', url: 'https://x.app', device: 'desktop' }],
+    previews: [{
+      schema: 'offer', label: 'Old', url: 'https://x.app', device: 'desktop',
+    }],
     data: [{ key: 'aem.repositoryId', value: 'r' }, { key: 'sc-studio.form', value: 'headless' }],
     other: [{ a: 1 }],
   });
   const { cfg, changes } = addSiteSettings(site, [parseChannel('offer|Same|https://x.app|desktop'), parseChannel('|Any|https://y.app|phone')]);
   assert.equal(cfg.channels, undefined);
   assert.equal(cfg.previews.data.length, 2);
-  assert.deepEqual(cfg.data.data, [{ key: 'aem.repositoryId', value: 'r' }, { key: 'sc-studio.form', value: 'live' }]);
-  assert.match(changes.at(-1), /was headless/);
-  assert.equal(except(cfg, ['data', 'previews']), except(site, ['data', 'previews']));
+  assert.equal(changes.length, 1);
+  assert.equal(except(cfg, ['previews']), except(site, ['previews']));
 });
 
 test('editor.path rows are relative, so Studio opens on the host Experience Workspace runs on', () => {

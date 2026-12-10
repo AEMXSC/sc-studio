@@ -5,10 +5,24 @@
   "description": "SC Studio and SC Model Editor: da.live apps for Structured Content",
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
+    "lint:js": "eslint *.js core adapters test/*.test.js test/core",
+    "lint:css": "stylelint \"*.css\"",
+    "lint": "npm run lint:js && npm run lint:css",
+    "lint:fix": "npm run lint:js -- --fix && npm run lint:css -- --fix",
+    "license:check": "license-check-and-add check -f license-check-and-add-config.json",
+    "license:add": "license-check-and-add add -f license-check-and-add-config.json",
     "build:da-sc-sdk": "esbuild --format=esm --minify ./tools/deps/da-sc-sdk/src/index.js --bundle --outfile=./tools/deps/da-sc-sdk/dist/index.js"
   },
   "devDependencies": {
-    "@adobe/da-sc-sdk": "0.7.0",
-    "linkedom": "^0.18.15"
+    "@adobe/da-sc-sdk": "0.9.0",
+    "@babel/eslint-parser": "7.29.7",
+    "esbuild": "0.28.2",
+    "eslint": "8.57.1",
+    "eslint-config-airbnb-base": "15.0.0",
+    "eslint-plugin-import": "2.32.0",
+    "license-check-and-add": "^4.0.5",
+    "linkedom": "^0.18.15",
+    "stylelint": "17.13.0",
+    "stylelint-config-standard": "40.0.0"
   }
 }

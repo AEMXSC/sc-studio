@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /**
  * SC Studio (AEMXSC/sc-studio) — a DA app that puts the structured content
  * form next to a live preview of every channel that consumes it (kiosk,
@@ -14,26 +29,24 @@
  *               {slug} x · {org} · {site}
  *   Devices: phone · tablet · desktop · kiosk · car (empty = phone)
  *
- * The stock form is embedded by default. The opt-in "live" form (?form=live, or
- * sc-studio.form = live in the site config) is drawn here on DA's structured content
- * SDK: it autosaves, has Preview and Publish, and sends the draft to the channel as
- * you type (see "Live drafts" below).
- * Either way, Studio watches the record and refreshes the channel (and reindexes the
- * path) when a preview or publish lands.
+ * The form (SC Editor) is drawn here on the structured content SDK: it autosaves, has
+ * Preview and Publish, and sends the draft to the channel as you type (see "Live drafts"
+ * below). Studio watches the record and refreshes the channel (and reindexes the path)
+ * when a preview or publish lands.
  */
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-// eslint-disable-next-line import/no-unresolved
-import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm } from './form.js';
-import {
-  dataSchemaOf, metadataFieldsOf, metadataValues, splitMetadata,
-} from './metadata-schema.js';
-import { ewOrigin, startLiveForm, studioPageUrl } from './live.js';
-import { imageCards, repositoryConfig } from './assets.js';
+import { metadataFieldsOf, metadataValues, splitMetadata } from './core/model/metadata-schema.js';
+import { startLiveForm } from './live.js';
+import { ewOrigin, studioPageUrl } from './adapters/shell.js';
+import { imageCards } from './assets.js';
+import { repositoryConfig } from './adapters/assets.js';
 import startPageMode from './page.js';
-import { servedUrl } from './panels.js';
-import { sectionsField, startCompose } from './compose.js';
+import { servedUrl } from './core/routes.js';
+import { startCompose } from './compose.js';
+import { sectionsField } from './core/model/sections.js';
 import startResize from './resize.js';
 import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
@@ -41,9 +54,7 @@ import startOutline from './outline.js';
 import startInfo from './info.js';
 import startVersions from './versions.js';
 import startReferences from './references.js';
-import { fromPolymorphic } from './polymorphic.js';
 
-const FORM_APP = 'https://da.live/app/aemsites/sc-editor/form#';
 const DA_ADMIN = 'https://admin.da.live';
 const DA_SC = 'https://da-sc.adobeaem.workers.dev';
 const SC_API = 'https://sc-api.adobeaem.workers.dev';
@@ -99,20 +110,6 @@ async function daJson(url, token, opts = {}) {
   const resp = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${token}`, ...opts.headers } });
   if (!resp.ok) throw Object.assign(new Error(`${resp.status} ${url}`), { status: resp.status });
   return resp;
-}
-
-/** Schema name from the record's da-form block (x-schema-name row). */
-async function detectSchema(doc, token) {
-  try {
-    const resp = await daJson(`${DA_ADMIN}/source/${doc.org}/${doc.site}${doc.path}.html`, token);
-    const html = await resp.text();
-    const dom = new DOMParser().parseFromString(html, 'text/html');
-    const row = [...dom.querySelectorAll('.da-form > div')]
-      .find((r) => r.firstElementChild?.textContent.trim() === 'x-schema-name');
-    return row?.lastElementChild?.textContent.trim() || '';
-  } catch {
-    return '';
-  }
 }
 
 /** The site's DA config (sheets "channels"/"previews" and "data"), or {} when it has none. */
@@ -300,82 +297,6 @@ function wire() {
     }
   });
   new ResizeObserver(fitDevice).observe($('device-wrap'));
-}
-
-/* ---- Which structured content form to use ----
- * Pick with ?form=<key>, or per site with the key "sc-studio.form" in the site
- * config's "data" sheet:
- *   headless  stock sc-editor form, hosted here with no second DA header (default)
- *   live      drawn here on DA's SDK: autosave, Preview/Publish, live drafts
- *   shell     the same form as a full da.live page
- *   dalive    the da-live form at da.live/form (gets the asset picker when
- *             adobe/da-live#1520 ships)
- *   assets    da-live's scassets preview branch, to try the asset picker now
- * Only these fixed Adobe URLs can be embedded. */
-const FORM_DIRECT = 'https://main--sc-editor--aemsites.aem.live/form.html#';
-const FORM_ORIGIN = new URL(FORM_DIRECT).origin;
-const FORM_SOURCES = {
-  live: { live: true },
-  headless: { hosted: true, url: FORM_DIRECT },
-  shell: { hosted: false, url: FORM_APP },
-  dalive: { hosted: false, url: 'https://da.live/form#' },
-  assets: { hosted: false, url: 'https://scassets--da-live--adobe.aem.page/form#' },
-};
-const DEFAULT_FORM = 'headless';
-
-/** The form the URL or the site config asks for, or null when neither does. */
-function formSourceKey(config) {
-  const fromUrl = new URLSearchParams(window.location.search).get('form');
-  const fromConfig = (config?.data?.data ?? []).find((r) => r.key === 'sc-studio.form')?.value?.trim();
-  return [fromUrl, fromConfig].find((k) => k && Object.hasOwn(FORM_SOURCES, k)) ?? null;
-}
-
-/**
- * A page built from sections is composed on the page, which only the live form can do: with no
- * form chosen, such a record opens in the live form, every other record in the default.
- */
-async function composes(doc, token) {
-  try {
-    const name = await detectSchema(doc, token);
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) return false;
-    const resp = await daJson(`${DA_ADMIN}/source/${doc.org}/${doc.site}/.da/forms/schemas/${name}.html`, token);
-    const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
-    return Boolean(code && sectionsField(fromPolymorphic(dataSchemaOf(JSON.parse(code.textContent)))));
-  } catch {
-    return false; // can't tell: the default form
-  }
-}
-
-/* ---- Host the headless form ourselves (no second DA shell / header) ----
- * DA apps receive { ready, token, context } plus a MessagePort from their host.
- * We play that host for the embedded form, relaying our own SDK payload with
- * the document path. Child messages (title, hash) are ignored. The child
- * ignores repeat inits, so we retry a few times to beat its listener setup.
- * Full-page forms (shell, dalive, assets) sign in on their own. */
-
-function hostForm(frame, payload) {
-  const init = () => {
-    const { port1, port2 } = new MessageChannel();
-    port1.start();
-    frame.contentWindow?.postMessage({ ...payload, ready: true }, FORM_ORIGIN, [port2]);
-  };
-  frame.addEventListener('load', () => [0, 300, 1000, 2500].forEach((ms) => setTimeout(init, ms)));
-  // Forward IMS token refreshes from DA to the form.
-  window.addEventListener('message', (e) => {
-    if (e.source === window.parent && e.data?.token) {
-      frame.contentWindow?.postMessage({ token: e.data.token }, FORM_ORIGIN);
-    }
-  });
-}
-
-function embedForm(sdk, form, fullPath) {
-  const frame = $('form-frame');
-  frame.hidden = false;
-  if (form.hosted) {
-    const { actions, ...payload } = sdk;
-    hostForm(frame, { ...payload, context: { ...sdk.context, path: fullPath } });
-  }
-  frame.src = `${form.url}${fullPath}`;
 }
 
 /** The record's model in SC Model Editor (tools/apps/model-editor, served with Studio). */
@@ -654,11 +575,17 @@ async function liveForm(sdk, doc, config) {
     // Layers there), the Info panel over the preview's right edge
     if (!compose) {
       document.querySelector('.studio').classList.add('record-view');
-      outline = startOutline({ el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [] });
+      outline = startOutline({
+        el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [],
+      });
     }
     const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
     versions = startVersions({
-      doc, daFetch, draft: () => live.draft(), saved: () => live.saved(), labelFor: fieldTitle,
+      doc,
+      daFetch,
+      draft: () => live.draft(),
+      saved: () => live.saved(),
+      labelFor: fieldTitle,
       createVersion: (label) => live.createVersion(label),
     });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
@@ -706,10 +633,7 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   document.body.classList.remove('loading');
   if (pageMode || early) return;
   const config = await loadSiteConfig(doc, token);
-  const form = FORM_SOURCES[formSourceKey(config) ?? (await composes(doc, token) ? 'live' : DEFAULT_FORM)];
-  const schema = form.live
-    ? await liveForm(sdk, doc, config)
-    : (embedForm(sdk, form, `/${doc.org}/${doc.site}${doc.path}`), await detectSchema(doc, token));
+  const schema = await liveForm(sdk, doc, config);
   channels = channelsFor(config, schema);
   $('channel').replaceChildren(...channels.map((c) => new Option(c.label)));
   if (!channels.length) {

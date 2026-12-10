@@ -1,10 +1,26 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Record mode's Info panel, as the Content Fragment editor's right panel: Basic (status, title,
  * location, model, first and last versions, previewed and published, by whom) and Metadata
  * (the model's governance record, if it names one: MLR status, job code, reviewers). It docks
  * beside the channel preview, which narrows to make room and stays live.
  */
-import versionApi from './version-api.js';
+import versionApi from './adapters/version-api.js';
+import { when, publishState, versionSpan } from './core/model/versions.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -14,34 +30,6 @@ const make = (tag, props = {}, ...children) => {
   el.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
   return el;
 };
-
-/** "Nov 30, 2026, 12:24 PM", or '' for no date. */
-export function when(value) {
-  const t = typeof value === 'number' ? value : Date.parse(value ?? '');
-  if (!Number.isFinite(t) || t <= 0) return '';
-  return new Date(t).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
-}
-
-/** Published, Previewed or Draft, from AEM's status and when DA last saved the record. */
-export function publishState(status, edited) {
-  const time = (s) => Date.parse(s?.lastModified ?? '') || 0;
-  const [previewed, published] = [time(status?.preview), time(status?.live)];
-  if (published && published >= previewed && (!edited || published >= edited)) return { label: 'Published', tone: 'ok' };
-  if (previewed && (!edited || previewed >= edited)) return { label: 'Previewed', tone: 'warn' };
-  return { label: 'Draft', tone: 'muted' };
-}
-
-/** The first and last versions from a version list in DA's shape (newest first or not). */
-export function versionSpan(list) {
-  const items = (Array.isArray(list) ? list : []).filter((v) => Number.isFinite(v?.timestamp))
-    .sort((a, b) => a.timestamp - b.timestamp);
-  const who = (v) => v?.users?.map((u) => u.email).filter(Boolean).join(', ') ?? '';
-  return items.length
-    ? { first: { at: items[0].timestamp, by: who(items[0]) }, last: { at: items.at(-1).timestamp, by: who(items.at(-1)) }, count: items.length }
-    : null;
-}
 
 /**
  * @param {object} o
@@ -82,7 +70,9 @@ export default function startInfo({
     ...Object.fromEntries(Object.entries(extra).map(([name, v]) => [name, { ...v, el: make('div', { className: 'info-body info-view' }) }])),
   };
   const viewTabs = Object.entries(views).map(([name, v]) => {
-    const b = make('button', { type: 'button', role: 'tab', className: 'panel-tab', textContent: v.title });
+    const b = make('button', {
+      type: 'button', role: 'tab', className: 'panel-tab', textContent: v.title,
+    });
     b.dataset.view = name;
     b.addEventListener('click', () => open(name)); // eslint-disable-line no-use-before-define
     return b;
@@ -130,22 +120,30 @@ export default function startInfo({
 
   async function refresh() {
     const location = `/${org}/${site}${path}`;
-    const copy = make('button', { type: 'button', className: 'icon info-copy', title: 'Copy the path', ariaLabel: 'Copy the path', textContent: '⧉' });
+    const copy = make('button', {
+      type: 'button', className: 'icon info-copy', title: 'Copy the path', ariaLabel: 'Copy the path', textContent: '⧉',
+    });
     copy.addEventListener('click', () => navigator.clipboard?.writeText(location));
-    const modelLink = make('a', { href: model.url, target: '_blank', rel: 'noopener', title: 'Open in SC Model Editor', textContent: '↗' });
+    const modelLink = make('a', {
+      href: model.url, target: '_blank', rel: 'noopener', title: 'Open in SC Model Editor', textContent: '↗',
+    });
     basic.replaceChildren(make('p', { className: 'info-note', textContent: 'Loading…' }));
     const folder = path.slice(0, path.lastIndexOf('/'));
     const [status, versions, listing] = await Promise.all([
       daFetch(`${AEM_ADMIN}/status/${org}/${site}/main${path}`, { headers: { 'x-content-source-authorization': `Bearer ${token}` } })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      versionApi({ org, site, path, daFetch }).list().catch(() => null),
+      versionApi({
+        org, site, path, daFetch,
+      }).list().catch(() => null),
       daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const name = path.slice(folder.length + 1);
     const edited = (Array.isArray(listing) ? listing : []).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
     const state = publishState(status, edited);
     const span = versionSpan(versions);
-    basic.replaceChildren(make('dl', { className: 'info-list' },
+    basic.replaceChildren(make(
+      'dl',
+      { className: 'info-list' },
       row('Status', make('span', { className: `info-status ${state.tone}`, textContent: state.label })),
       row('Title', title() || '—'),
       row('Location', make('span', { className: 'info-path', textContent: location }), copy),

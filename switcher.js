@@ -1,13 +1,29 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Record mode's header: back to the record's folder in DA, the record's title, and a menu of
  * the other records in that folder. A dropdown rather than a tree, as Contentstack's Visual
  * Builder switches pages: DA's browse is the tree. Each item is a link to the record on da.live
  * (target _top), so the address bar names it and can be shared. That link only changes da.live's
  * hash, which DA's shell ignores, so a plain click also reloads Studio on the new record.
  */
-import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { ewOrigin, studioRecordUrl } from './live.js';
-import { recordTitle } from './record-helpers.js';
+import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
+import { ewOrigin, studioRecordUrl } from './adapters/shell.js';
+import { recordTitle } from './core/model/record-helpers.js';
+import { siblings } from './core/model/record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
@@ -15,14 +31,6 @@ const MAX_TITLES = 50; // titles are read per record when the menu first opens
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
 export { recordTitle };
-
-/** The other records in a folder listing: HTML documents only, by name. */
-export function siblings(listing, folder) {
-  return (Array.isArray(listing) ? listing : [])
-    .filter((item) => item?.ext === 'html' && typeof item.name === 'string')
-    .map((item) => ({ name: item.name, path: `${folder}/${item.name}` }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
 
 /**
  * @param {object} o

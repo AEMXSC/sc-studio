@@ -1,0 +1,94 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/** Where a site page opens in the app: the same path, index as /. */
+export function pageUrl(origin, path) {
+  const clean = path.replace(/\/index$/, '/') || '/';
+  return `${origin}${clean}`;
+}
+
+/**
+ * A filled channel URL as the site serves it: an index document is its folder, so a path that ends
+ * in /index ends in / instead (aem.page answers /index with 404). The query is kept as it is, so an
+ * app that takes the record path there (?p={path}) still gets it whole.
+ */
+export function servedUrl(url) {
+  const [base, ...rest] = String(url).split(/(?=[?#])/);
+  return base.replace(/\/index$/, '/') + rest.join('');
+}
+
+/**
+ * The URL of a record in the app, from the site's channels: the first row for its schema on
+ * this app.
+ */
+export function channelUrl(rows, {
+  schema, path, org, site,
+}, origin, tier = 'preview') {
+  const slug = path.split('/').pop();
+  const fill = (row) => servedUrl(String(row?.url ?? '')
+    .replaceAll('{tier}', tier).replaceAll('{tld}', 'page').replaceAll('{path}', path)
+    .replaceAll('{slug}', slug)
+    .replaceAll('{org}', org)
+    .replaceAll('{site}', site));
+  const onApp = (url) => {
+    try {
+      return new URL(url).origin === origin;
+    } catch {
+      return false; // not a URL
+    }
+  };
+  return (Array.isArray(rows) ? rows : [])
+    .filter((row) => !row?.schema || row.schema === schema)
+    .map(fill)
+    .find(onApp) ?? '';
+}
+
+/** Studio's ref for the code it runs now: local from `aem up`, a branch from its host, or none. */
+function studioRef(host) {
+  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
+  if (host === 'localhost') return 'local';
+  return branch && branch !== 'main' ? branch : '';
+}
+
+// Experience Workspace runs at author.aem.live and da.live. Links back into it (browse, Studio,
+// SC Model Editor) go to the one that frames Studio, so an author never changes host mid-task.
+const EW_HOSTS = ['https://author.aem.live', 'https://da.live'];
+
+/**
+ * The Experience Workspace origin framing Studio: its frame ancestors, else the referrer;
+ * author.aem.live if neither says. adapters/shell.js passes the browser's.
+ */
+export function ewOrigin(ancestors = [], referrer = '') {
+  let from = '';
+  try { from = referrer ? new URL(referrer).origin : ''; } catch { /* not a URL */ }
+  return [...ancestors, from].find((o) => EW_HOSTS.includes(o)) || EW_HOSTS[0];
+}
+
+/**
+ * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
+ * from an aem.page/aem.live host, main otherwise. `from` is the app page it was opened from,
+ * for record mode's Open in visual editor.
+ */
+export function studioRecordUrl(org, site, path, host, { from = '', ew = ewOrigin() } = {}) {
+  const ref = studioRef(host);
+  const query = [ref && `ref=${ref}`, from && `from=${encodeURIComponent(from)}`].filter(Boolean).join('&');
+  return `${ew}/app/aemxsc/sc-studio/studio${query ? `?${query}` : ''}#/${org}/${site}${path}`;
+}
+
+/** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
+export function studioPageUrl(app, record, host, ew = ewOrigin()) {
+  const ref = studioRef(host);
+  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
+}

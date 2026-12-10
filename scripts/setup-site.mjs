@@ -3,7 +3,6 @@
  * Sets up an Experience Workspace site for SC Studio, the config half of AGENTS.md:
  *   - org config, data sheet: an editor.path row per records folder, so records open in SC Studio
  *   - site config, channels sheet: the apps and pages that show the records (preview + visual editor)
- *   - site config, data sheet: sc-studio.form = live, so records open in SC Editor
  *
  *   node scripts/setup-site.mjs --site aemxsc/my-site --folders offers,heroes \
  *     --channel "offer|App · offers|https://my-app.vercel.app/?tier={tier}|desktop"     # dry run
@@ -73,7 +72,7 @@ export function addEditorPaths(cfg, org, site, folders) {
   return { cfg: changes.length ? withSheet(next, 'data', rows) : next, changes };
 }
 
-/** The site config with the channels added and sc-studio.form = live, and what changed. */
+/** The site config with the channels added, and what changed. */
 export function addSiteSettings(cfg, channels) {
   let next = asMultiSheet(cfg);
   const changes = [];
@@ -85,12 +84,6 @@ export function addSiteSettings(cfg, channels) {
     changes.push(`site ${name}: add ${c.schema || '(every schema)'} | ${c.label} | ${c.url} | ${c.device}`);
   }
   if (changes.length) next = withSheet(next, name, rows);
-  const data = [...(next.data?.data ?? [])];
-  const form = data.find((r) => r.key === 'sc-studio.form');
-  if (form?.value !== 'live') {
-    changes.push(`site data: sc-studio.form = live${form ? ` (was ${form.value})` : ''}`);
-    next = withSheet(next, 'data', [...data.filter((r) => r.key !== 'sc-studio.form'), { key: 'sc-studio.form', value: 'live' }]);
-  }
   return { cfg: next, changes };
 }
 
@@ -163,7 +156,7 @@ async function main() {
     if (!same) throw new Error(`Other sheets in ${path} changed. Restore from ${dir}.`);
   };
   if (orgPlan.changes.length) await save(`${org}/`, orgPlan.cfg, orgCfg, ['data']);
-  if (sitePlan.changes.length) await save(`${org}/${site}/`, sitePlan.cfg, siteCfg, ['data', 'channels', 'previews']);
+  if (sitePlan.changes.length) await save(`${org}/${site}/`, sitePlan.cfg, siteCfg, ['channels', 'previews']);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

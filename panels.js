@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Page mode's rail panels, as Experience Workspace's page editor has them: Browse (the site's
  * files), Outline (what on this page can be edited) and Page (the page's metadata), beside
  * Properties (the selected record's form) and Versions (that record's history, as record mode's
@@ -12,61 +27,14 @@
  * - Page: the head the app rendered, and for each value the fields on the page that show it.
  *   Headless apps set these in code; when the site has a document at this path, a link opens it.
  */
+import { listingItems } from './core/model/listing.js';
+import { pageUrl, channelUrl } from './core/routes.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
   el.append(...children.filter((c) => c != null && c !== false));
   return el;
 };
-
-/** One listing, from DA (admin.da.live/list) or the Source Bus (api.aem.live), as { name, path, folder }. */
-export function listingItems(json, folder, sourceBus) {
-  const items = Array.isArray(json) ? json : [];
-  return items.map((item) => {
-    if (sourceBus) {
-      const raw = String(item?.name ?? '');
-      const isFolder = raw.endsWith('/') || item?.['content-type'] === 'application/folder';
-      const name = raw.replace(/\/$/, '').replace(/\.html$/, '');
-      const ext = isFolder ? '' : (raw.match(/\.([a-z0-9]+)$/i)?.[1] ?? '');
-      return { name, path: `${folder}/${name}`, folder: isFolder, ext };
-    }
-    const ext = item?.ext ?? '';
-    return { name: String(item?.name ?? ''), path: `${folder}/${item?.name}`, folder: !ext, ext };
-  })
-    .filter((i) => i.name && !i.name.startsWith('.') && (i.folder || i.ext === 'html'))
-    .sort((a, b) => a.name.localeCompare(b.name)); // folders and files together, as Experience Workspace's Browse
-}
-
-/** Where a site page opens in the app: the same path, index as /. */
-export function pageUrl(origin, path) {
-  const clean = path.replace(/\/index$/, '/') || '/';
-  return `${origin}${clean}`;
-}
-
-/**
- * A filled channel URL as the site serves it: an index document is its folder, so a path that ends
- * in /index ends in / instead (aem.page answers /index with 404). The query is kept as it is, so an
- * app that takes the record path there (?p={path}) still gets it whole.
- */
-export function servedUrl(url) {
-  const [base, ...rest] = String(url).split(/(?=[?#])/);
-  return base.replace(/\/index$/, '/') + rest.join('');
-}
-
-/** The URL of a record in the app, from the site's channels: the first row for its schema on this app. */
-export function channelUrl(rows, { schema, path, org, site }, origin, tier = 'preview') {
-  const slug = path.split('/').pop();
-  for (const row of Array.isArray(rows) ? rows : []) {
-    if (row?.schema && row.schema !== schema) continue;
-    const url = servedUrl(String(row?.url ?? '')
-      .replaceAll('{tier}', tier).replaceAll('{tld}', 'page').replaceAll('{path}', path)
-      .replaceAll('{slug}', slug).replaceAll('{org}', org).replaceAll('{site}', site));
-    try {
-      if (new URL(url).origin === origin) return url;
-    } catch { /* not a URL */ }
-  }
-  return '';
-}
 
 const HEAD_ROWS = [
   ['title', 'Title'], ['description', 'Description'], ['canonical', 'Canonical'], ['robots', 'Robots'], ['image', 'Image'],
@@ -150,7 +118,9 @@ export default function startPanels({
         if (collapsed.has(r.path)) collapsed.delete(r.path); else collapsed.add(r.path);
         renderOutline();
       });
-      const name = make('button', { type: 'button', className: 'ol-name', title: r.path, textContent: r.label || r.path.split('/').pop() });
+      const name = make('button', {
+        type: 'button', className: 'ol-name', title: r.path, textContent: r.label || r.path.split('/').pop(),
+      });
       name.addEventListener('click', () => post('sc:reveal', { path: r.path }));
       const head = make('div', { className: 'ol-head' }, toggle, name);
       head.style.setProperty('--depth', r.depth ?? 0);
@@ -283,7 +253,9 @@ export default function startPanels({
     try {
       const kind = await inspect(path);
       if (kind.record) {
-        const url = channelUrl(channels(), { schema: kind.schema, path, org, site }, origin);
+        const url = channelUrl(channels(), {
+          schema: kind.schema, path, org, site,
+        }, origin);
         if (url) navigate(url);
         openRecord(path);
         show('properties');

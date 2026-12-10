@@ -1,7 +1,23 @@
 /*
- * Compose layout for a record that is a page built from sections (a top-level list with several
- * models, oneOf): Layers on the left, the page in the middle, and on the right only the selected
- * item's fields, as Contentful Studio and Contentstack Studio lay out their page builders.
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
+ * Compose layout for a record that is a page built from sections (a top-level list of blocks,
+ * see core/model/sections.js): Layers on the left, the page in the middle, and on the right only
+ * the selected item's fields, as Contentful Studio and Contentstack Studio lay out their page
+ * builders.
  *
  *   Layers   Page (the record's own fields) · its sections, dragged here to reorder ·
  *            the references the model requires, shown locked: always on the page
@@ -10,6 +26,7 @@
  * The channel's page selects with structured-content-select; Studio answers every selection
  * with structured-content-focus, so the page outlines and scrolls to it.
  */
+import { sectionsField, lockedFields, itemTitle } from './core/model/sections.js';
 
 /* an icon per section model, as Layers in Contentful and Contentstack have; others get a block */
 const ICONS = {
@@ -32,39 +49,6 @@ function icon(model) {
 }
 
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
-const defName = (ref) => String(ref ?? '').split('/').pop();
-
-/** The record's list of sections: a top-level array whose items are one of several models. */
-export function sectionsField(schema) {
-  const entry = Object.entries(schema?.properties ?? {})
-    .find(([, p]) => p?.type === 'array' && Array.isArray(p.items?.oneOf));
-  if (!entry) return null;
-  const [key, prop] = entry;
-  const models = prop.items.oneOf.map((v) => schema.$defs?.[defName(v.$ref)] ?? {});
-  return {
-    key,
-    pointer: `/data/${key}`,
-    label: prop.title ?? key,
-    variants: models.map((m) => m.title ?? 'Section'),
-    // which model an entry is: its const discriminator (David's engine picks the same way)
-    modelOf: (item) => models.find((m) => Object.entries(m.properties ?? {})
-      .some(([k, p]) => p?.const !== undefined && item?.[k] === p.const)),
-  };
-}
-
-/** Required references: parts of the page its model fixes in place (an ISI, say). */
-const lockedFields = (schema) => (schema?.required ?? [])
-  .filter((k) => schema.properties?.[k]?.['x-semantic-type'] === 'reference')
-  .map((k) => ({ key: k, label: schema.properties[k].title ?? k }));
-
-/** A section's name in Layers: its model, then its first text. */
-function itemTitle(item, model) {
-  const first = Object.entries(model?.properties ?? {})
-    .find(([k, p]) => p?.type === 'string' && p.const === undefined && typeof item?.[k] === 'string' && item[k].trim());
-  const text = first ? item[first[0]].replace(/<[^>]*>/g, '').trim() : '';
-  return { model: model?.title ?? 'Section', text: text.length > 48 ? `${text.slice(0, 47)}…` : text };
-}
-
 /**
  * @param {object} o
  * @param {HTMLElement} o.layers the Layers panel
@@ -88,6 +72,20 @@ export function startCompose({
 
   const count = () => (live.draft()[field.key] ?? []).length;
 
+  /** In each section only its block's fields; one with no block yet shows its Choice. */
+  function showBlockFields(list) {
+    const items = live.draft()[field.key] ?? [];
+    list.querySelectorAll(':scope > .items > .item').forEach((li) => {
+      const block = field.blockOf(items[Number(li.dataset.item.split('/').pop())]);
+      const keep = new Set(block ? block.fields : [field.blockKey]);
+      li.querySelectorAll(':scope > .fields > *').forEach((child) => {
+        const input = child.querySelector('[data-pointer], [data-add]');
+        const at = input?.dataset.pointer ?? input?.dataset.add ?? '';
+        child.hidden = !keep.has(at.slice(li.dataset.item.length + 1).split('/')[0]);
+      });
+    });
+  }
+
   /** Shows only the selected item's fields, or all of them; runs after every draw of the form. */
   function filter() {
     const list = form.querySelector(`[data-add="${CSS.escape(field.pointer)}"]`)?.closest('fieldset.group');
@@ -97,6 +95,7 @@ export function startCompose({
     const page = selected === null;
     [...root.children].forEach((child) => { child.hidden = all ? false : (child === list ? page : !page); });
     list.classList.toggle('compose-one', !page && !all); // one section: its fields without the list's boxes
+    showBlockFields(list);
     if (page) return;
     [...list.children].forEach((child) => {
       child.hidden = all ? false : !child.classList.contains('items');
@@ -205,7 +204,9 @@ export function startCompose({
       if (adding >= 0) addAt(index, adding);
       else if (dragged >= 0 && dragged !== Math.min(index, count() - 1)) {
         const to = Math.min(index, count() - 1); // dropped on the end: it goes last
-        live.listAction({ action: 'move', pointer: field.pointer, from: dragged, to });
+        live.listAction({
+          action: 'move', pointer: field.pointer, from: dragged, to,
+        });
         select(to);
       }
       dragged = -1;
@@ -263,7 +264,9 @@ export function startCompose({
         Object.assign(b, { type: 'button', disabled, title: `${label === '↑' ? 'Move up' : 'Move down'}: ${model}` });
         b.setAttribute('aria-label', b.title);
         b.addEventListener('click', () => {
-          live.listAction({ action: 'move', pointer: field.pointer, from: i, to });
+          live.listAction({
+            action: 'move', pointer: field.pointer, from: i, to,
+          });
           select(to);
         });
         return b;

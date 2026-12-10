@@ -1,10 +1,25 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * A record's versions, from whichever API keeps them: DA's (admin.da.live) or, for sites moved
  * to Helix 6, the Source Bus's (api.aem.live). Experience Workspace's own History does the same
  * (da-nx nx2/utils/api.js `versions`). Both backends answer in DA's version list shape:
  * `{ timestamp, users: [{ email }], label, url }`, where a saved copy has a `url`.
  */
-import { sourceBusVersions } from './record-helpers.js';
+import { sourceBusVersions } from '../core/model/record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -33,7 +48,9 @@ export function isSourceBus(daFetch, org, site) {
  * @param {string} o.path the record's path, without .html
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  */
-export default function versionApi({ org, site, path, daFetch }) {
+export default function versionApi({
+  org, site, path, daFetch,
+}) {
   const file = `${path}.html`;
   const bus = `${AEM_API}/${org}/sites/${site}/source${file}`;
 

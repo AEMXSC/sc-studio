@@ -1,11 +1,26 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Record mode's References view (the Info rail's third icon), as the Content Fragment editor's:
  * the records that use this one ("Used by": what a change here reaches, such as the drugs that
  * show an ISI) and the records it uses. Read from the site's index on both tiers, so a record
  * shows up once it has been previewed or published.
  */
-import { studioRecordUrl } from './live.js';
-import { references } from './record-helpers.js';
+import { studioRecordUrl } from './adapters/shell.js';
+import { references } from './core/model/record-helpers.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -30,9 +45,14 @@ export default function startReferences({ doc, scApi, draft }) {
     const [preview, live] = await Promise.all([index('preview'), index('live')]);
     const { usedBy, uses } = references([...preview, ...live], path, draft());
     const list = (rows, empty) => (rows.length
-      ? make('ul', { className: 'ref-list' }, ...rows.map((r) => make('li', {},
-        make('a', { href: studioRecordUrl(org, site, r.path), target: '_top', title: r.path, textContent: r.name }),
-        make('span', { className: 'ref-model', textContent: r.model }))))
+      ? make('ul', { className: 'ref-list' }, ...rows.map((r) => make(
+        'li',
+        {},
+        make('a', {
+          href: studioRecordUrl(org, site, r.path), target: '_top', title: r.path, textContent: r.name,
+        }),
+        make('span', { className: 'ref-model', textContent: r.model }),
+      )))
       : make('p', { className: 'info-note', textContent: empty }));
     container.replaceChildren(
       make('h3', { className: 'ref-head', textContent: `Used by (${usedBy.length})` }),

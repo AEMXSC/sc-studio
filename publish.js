@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Page mode's Publish, like Universal Editor's: a panel with the destination (Preview or
  * Live) and the records on the page, each with its status against that destination.
  * Changed records are selected by default. Publishing previews each selected record
@@ -8,8 +23,8 @@
  * times (AEM admin status), the same comparison the live form makes for one record.
  */
 import { busy, toast } from './notify.js';
-import versionApi, { isSourceBus } from './version-api.js';
-import { aemAdminUrl } from './record-helpers.js';
+import versionApi, { isSourceBus } from './adapters/version-api.js';
+import { aemAdminUrl } from './core/model/record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 

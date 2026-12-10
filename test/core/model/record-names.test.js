@@ -1,17 +1,21 @@
-// switcher.js imports the SC SDK from da.live, so its pure helpers are read from the source.
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { recordTitle } from '../record-helpers.js';
-
-const src = readFileSync(new URL('../switcher.js', import.meta.url), 'utf8');
-const pick = (name) => {
-  const start = src.indexOf(`export function ${name}`);
-  const end = src.indexOf('\n}\n', start) + 2;
-  // eslint-disable-next-line no-new-func
-  return new Function(`${src.slice(start, end).replace('export ', '')}; return ${name};`)();
-};
-const siblings = pick('siblings');
+import { recordTitle, siblings } from '../../../core/model/record-helpers.js';
 
 test('a record is named by its title, name or headline, else its file name', () => {
   assert.equal(recordTitle({ metadata: { title: ' Leave No Trace ' }, data: { title: 'x' } }, 'f'), 'Leave No Trace');

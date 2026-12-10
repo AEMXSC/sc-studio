@@ -1,0 +1,13 @@
+{
+  "metadata": { "schemaName": "landing-page", "title": "Spring launch" },
+  "data": {
+    "title": "Spring launch",
+    "intro": "A page built from blocks in SC Studio: select one in Layers to edit only its fields.",
+    "sections": [
+      { "type": "hero", "heading": "Out the door by Friday", "text": "Everything you need for a spring weekend, packed and ready." },
+      { "type": "stat", "value": "38%", "label": "of customers book a second trip within a year" },
+      { "type": "quote", "quote": "The easiest trip we've ever planned.", "attribution": "A happy customer" },
+      { "type": "cta", "heading": "Ready when you are", "text": "Pick a date; we handle the rest.", "buttonLabel": "Book now", "buttonUrl": "https://example.com/book" }
+    ]
+  }
+}

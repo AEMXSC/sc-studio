@@ -1,16 +1,33 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Page mode: open any app by its URL, click what you want to change, edit it in place
  * or in the form, and the app shows it as you type, like Universal Editor for
  * structured content. The app adds bridge.js (see its header for the markup); Studio
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
-import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { ewOrigin, startLiveForm, studioRecordUrl } from './live.js';
-import { imageCards, repositoryConfig } from './assets.js';
+import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
+import { startLiveForm } from './live.js';
+import { ewOrigin, studioRecordUrl } from './adapters/shell.js';
+import { imageCards } from './assets.js';
+import { repositoryConfig } from './adapters/assets.js';
 import wirePublish from './publish.js';
-import { recordTitle } from './record-helpers.js';
-import { isSourceBus } from './version-api.js';
+import { recordTitle } from './core/model/record-helpers.js';
+import { isSourceBus } from './adapters/version-api.js';
 import startPanels from './panels.js';
 import startVersions from './versions.js';
 
@@ -252,7 +269,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       const modelUrl = `${ewOrigin()}/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${ref}#/${state.org}/${state.site}/${encodeURIComponent(state.live.schemaName)}`;
       Object.assign($('edit-schema'), { href: modelUrl, hidden: false });
       // the whole record in Studio's record mode (every field, its channels), on the same code
-      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path, undefined, { from: state.href }), hidden: false });
+      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path, { from: state.href }), hidden: false });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';

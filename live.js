@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * The live form (form source "live"): SC Studio draws the record's form itself, on
  * DA's structured content SDK, so it has the draft on every keystroke and can send it
  * to the channel as you type. Adapted from Frescopa Studio (scdemos/demo
@@ -12,17 +27,19 @@
  * - Preview and Publish go through the AEM admin API, after a successful save, and
  *   only for a valid record.
  */
-// eslint-disable-next-line import/no-unresolved
-import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
+import { createEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
-import { addPickers, fragmentFields } from './picker.js';
-import { annotateForm, annotatedFields } from './annotations.js';
+import { addPickers } from './picker.js';
+import { fragmentFields } from './core/model/fragments.js';
+import { annotateForm } from './annotations.js';
+import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
-import { fromPolymorphic } from './polymorphic.js';
 import { busy as showBusy, toast } from './notify.js';
-import versionApi, { isSourceBus } from './version-api.js';
-import { aemAdminUrl } from './record-helpers.js';
-import { dataSchemaOf } from './metadata-schema.js';
+import versionApi, { isSourceBus } from './adapters/version-api.js';
+import { aemAdminUrl } from './core/model/record-helpers.js';
+import { dataSchemaOf } from './core/model/metadata-schema.js';
+import { sectionsField } from './core/model/sections.js';
+import { studioRecordUrl } from './adapters/shell.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -30,44 +47,6 @@ const when = (date) => new Date(date).toLocaleString([], {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 const time = (date) => (date ? new Date(date).getTime() : 0);
-
-/** Studio's ref for the code it runs now: local from `aem up`, a branch from its host, else none. */
-function studioRef(host) {
-  const branch = /^([a-z0-9-]+)--sc-studio--aemxsc\./.exec(host)?.[1];
-  return host === 'localhost' ? 'local' : (branch && branch !== 'main' ? branch : '');
-}
-
-// Experience Workspace runs at author.aem.live and da.live. Links back into it (browse, Studio,
-// SC Model Editor) go to the one that frames Studio, so an author never changes host mid-task.
-const EW_HOSTS = ['https://author.aem.live', 'https://da.live'];
-
-/** The Experience Workspace origin framing Studio: its frame ancestors, else the referrer; author.aem.live if neither says. */
-export function ewOrigin(
-  ancestors = [...(globalThis.location?.ancestorOrigins || [])],
-  referrer = globalThis.document?.referrer || '',
-) {
-  let from = '';
-  try { from = referrer ? new URL(referrer).origin : ''; } catch { /* not a URL */ }
-  return [...ancestors, from].find((o) => EW_HOSTS.includes(o)) || EW_HOSTS[0];
-}
-
-/**
- * A record in SC Studio, on the code Studio runs now: ?ref=local from `aem up`, the branch
- * from an aem.page/aem.live host, main otherwise. It opens in the live form (form=live), the
- * form it's opened from, whatever form the site uses by default. `from` is the app page it
- * was opened from, for record mode's Open in visual editor.
- */
-export function studioRecordUrl(org, site, path, host = window.location.hostname, { from = '', ew = ewOrigin() } = {}) {
-  const ref = studioRef(host);
-  const back = from ? `&from=${encodeURIComponent(from)}` : '';
-  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}form=live${back}#/${org}/${site}${path}`;
-}
-
-/** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
-export function studioPageUrl(app, record, host = window.location.hostname, ew = ewOrigin()) {
-  const ref = studioRef(host);
-  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
-}
 
 // Models read in the last few seconds, so clicking from record to record on a page doesn't
 // fetch the same model each time. Short, so a model just changed in SC Model Editor shows soon.
@@ -147,7 +126,9 @@ export async function startLiveForm({
    * Studio's own, so the change watcher doesn't reload the record for it.
    */
   async function createVersion(label) {
-    const ok = await versionApi({ org, site, path, daFetch }).create(label);
+    const ok = await versionApi({
+      org, site, path, daFetch,
+    }).create(label);
     known = await lastEdited().catch(() => known);
     return ok;
   }
@@ -166,14 +147,14 @@ export async function startLiveForm({
   const [loadedRevision, json] = await Promise.all([lastEdited(), loadDocument()]);
   const { schemaName } = json.metadata ?? {};
   if (!/^[a-z0-9][a-z0-9-]*$/.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
-  // lists of several models are read as oneOf, in whichever notation the model was saved
-  const schema = fromPolymorphic(structuredClone(await cachedSchema(`${org}/${site}/${schemaName}`, () => loadSchema(schemaName))));
+  const schema = structuredClone(await cachedSchema(`${org}/${site}/${schemaName}`, () => loadSchema(schemaName)));
 
   let engine;
   let lastDocument;
   let busy = false; // a Preview, Publish or freshness check is running
+  // a warning (a model that isn't a document schema yet, say) doesn't block, as in EW's own form
   const errorCount = () => Object.keys(engine.getState().validation.errors).length
-    + Number((engine.getState().schemaIssues?.length ?? 0) > 0);
+    + Number((engine.getState().schemaIssues ?? []).some((issue) => issue.severity !== 'warning'));
   const checkErrors = () => {
     const errors = errorCount();
     els.preview.disabled = sourceOnly || busy || errors > 0;
@@ -233,11 +214,6 @@ export async function startLiveForm({
     onHistory();
   };
 
-  // A model with oneOf (a list with several models) runs on David Nuescheler's engine, a fork
-  // of the SDK's with the same API that supports it; every other model keeps the SDK's.
-  const createEngine = JSON.stringify(schema).includes('"oneOf"')
-    ? (await import('./tools/deps/sc-engine/index.js')).createEngine
-    : sdkEngine;
   engine = createEngine({
     schema,
     document: json,
@@ -266,7 +242,7 @@ export async function startLiveForm({
     els.json.replaceChildren(...jsonTokens(JSON.stringify(engine.getState().document, null, 2))
       .map(({ text, type }) => {
         if (!type) return document.createTextNode(text);
-        return Object.assign(document.createElement('span'), { className: 'tok-' + type, textContent: text });
+        return Object.assign(document.createElement('span'), { className: `tok-${type}`, textContent: text });
       }));
   }
   if (els.json && els.jsonToggle) {
@@ -416,8 +392,12 @@ export async function startLiveForm({
       if (action === 'move' && at(from) && at(to) && from < items().length && to < items().length) engine.moveItem(pointer, from, to);
       else if (action === 'remove' && at(from) && from < items().length) engine.removeItem(`${pointer}/${from}`);
       else if (action === 'add' && at(to) && to <= items().length) {
-        engine.addItem(pointer, at(variant) ? variant : undefined); // the model, on David's engine
+        engine.addItem(pointer);
         const last = items().length - 1;
+        // a page's section: the block picked in the palette (or on the page), by its place there
+        const page = sectionsField(schema);
+        const block = page?.pointer === pointer && at(variant) ? page.blocks[variant] : null;
+        if (block) engine.setField(`${pointer}/${last}/${page.blockKey}`, block.value);
         if (to < last) engine.moveItem(pointer, last, to);
       } else return;
       draw();

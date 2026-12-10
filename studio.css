@@ -1274,18 +1274,6 @@ body:not(.page-mode) .pm {
   background: var(--bg);
 }
 
-/* a list with several models: pick the entry's model, then add */
-.item-adder {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.item-adder select {
-  width: auto;
-  min-width: 140px;
-}
-
 /* ---- Compose layout: a record that is a page built from sections ----
  * Layers | the page | only the selected item's fields, as Contentful Studio and
  * Contentstack Studio lay out their page builders. */

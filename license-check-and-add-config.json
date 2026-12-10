@@ -1,0 +1,43 @@
+{
+  "$comment": "Scope: SC Studio's own JS/HTML and its root tests. The tool scans every file not ignored, like aem-apps' config.",
+  "license": "license.txt",
+  "ignore": [
+    "node_modules/**",
+    ".*",
+    "**/.*",
+    "tools/**",
+    "templates/**",
+    "scripts/**",
+    "docs/**",
+    "icons/**",
+    "test/tools/**",
+    "config-backup-*/**",
+    "**/*.md",
+    "**/*.css",
+    "**/*.json",
+    "**/*.svg",
+    "**/*.mjs",
+    "**/*.cjs",
+    "license.txt"
+  ],
+  "blocking": true,
+  "logInfo": false,
+  "logError": true,
+  "licenseFormats": {
+    "js": {
+      "prepend": "/*",
+      "append": " */",
+      "eachLine": {
+        "prepend": " * "
+      }
+    },
+    "html": {
+      "prepend": "<!--",
+      "append": "-->",
+      "eachLine": {
+        "prepend": " "
+      }
+    }
+  },
+  "trailingWhitespace": "TRIM"
+}

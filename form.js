@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Adapted from Frescopa Studio (scdemos/demo tools/frescopa-studio/form.js, Apache-2.0),
  * by Kunwar Saluja. Unchanged apart from this note.
  */
@@ -85,7 +100,9 @@ function richTools(editor) {
     return button;
   };
   /* eslint-disable no-alert */
-  return el('div', { class: 'rich-tools' },
+  return el(
+    'div',
+    { class: 'rich-tools' },
     tool('B', 'Bold', () => document.execCommand('bold')),
     tool('I', 'Italic', () => document.execCommand('italic')),
     tool('•', 'Bulleted list', () => document.execCommand('insertUnorderedList')),
@@ -93,7 +110,8 @@ function richTools(editor) {
     tool('🔗', 'Link', () => {
       const href = window.prompt('Link address (https://…)');
       if (href && /^(https?:|mailto:|\/)/i.test(href)) document.execCommand('createLink', false, href);
-    }));
+    }),
+  );
   /* eslint-enable no-alert */
 }
 
@@ -116,9 +134,12 @@ function control(node, engine) {
 
   let input;
   if (node.enumValues) {
-    input = el('select', common,
+    input = el(
+      'select',
+      common,
       el('option', { value: '' }, ''),
-      ...node.enumValues.map((v) => el('option', { value: v }, String(v))));
+      ...node.enumValues.map((v) => el('option', { value: v }, String(v))),
+    );
   } else if (node.semanticType === 'long-text') {
     input = el('textarea', { ...common, rows: 3, maxlength: node.validation?.maxLength });
   } else if (node.kind === 'number' || node.kind === 'integer') {
@@ -163,11 +184,14 @@ function fields(node, engine, rerender) {
 
 function group(node, engine, rerender) {
   // a read-only group disables everything in it, whatever its fields say
-  return el('fieldset', { class: 'group', disabled: node.readonly || null },
+  return el(
+    'fieldset',
+    { class: 'group', disabled: node.readonly || null },
     el('legend', {}, node.label),
     help(node),
     ...children(node, engine, rerender),
-    errorSlot(node));
+    errorSlot(node),
+  );
 }
 
 function list(node, engine, rerender) {
@@ -175,12 +199,10 @@ function list(node, engine, rerender) {
   // after the form is redrawn, focus goes back where the author was working
   const change = (fn, focusAfter) => () => { fn(); rerender(focusAfter); };
   const items = node.items.map((item, index) => {
-    // an entry of a list with several models is named by its model (David's engine)
-    const model = item.variants && item.variantIndex >= 0 ? item.variants[item.variantIndex] : null;
     const text = item.kind === 'object'
       ? item.children.find((c) => c.kind === 'string' && !c.enumValues && !c.readonly && c.value)?.value
       : null;
-    const title = [model, text || (model ? '' : `${node.itemLabel} ${index + 1}`)].filter(Boolean).join(': ');
+    const title = text || `${node.itemLabel} ${index + 1}`;
     const tools = el('div', { class: 'item-tools' });
     const tool = (icon, label, action, disabled, focusAfter) => {
       const button = el('button', {
@@ -193,31 +215,29 @@ function list(node, engine, rerender) {
     tool('chevronup', 'Move up', () => engine.moveItem(node.pointer, index, index - 1), index === 0, moved(index - 1));
     tool('chevrondown', 'Move down', () => engine.moveItem(node.pointer, index, index + 1), index === count - 1, moved(index + 1));
     tool('delete', 'Remove', () => engine.removeItem(item.pointer), false, `[data-add="${node.pointer}"]`);
-    const body = { object: () => [fields(item, engine, rerender)], array: () => [list(item, engine, rerender)] }[item.kind]
-      ?.() ?? [field(item, engine)];
+    const body = { object: () => [fields(item, engine, rerender)], array: () => [list(item, engine, rerender)] }[item.kind]?.() ?? [field(item, engine)];
     return el('li', { class: 'item', 'data-item': item.pointer }, el('div', { class: 'item-head' }, el('span', { class: 'item-title' }, title), tools), ...body);
   });
   const full = node.maxItems !== undefined && count >= node.maxItems;
   const add = el('button', {
     type: 'button', class: 'item-add', disabled: full, 'data-add': node.pointer,
   }, `Add ${(node.itemLabel ?? 'entry').toLowerCase()}`);
-  // a list with several models (David's engine): the author picks the entry's model first
-  const kinds = node.itemVariants?.length ? el('select', { class: 'item-kind', 'aria-label': `Model of the new ${(node.itemLabel ?? 'entry').toLowerCase()}` },
-    ...node.itemVariants.map((label, i) => el('option', { value: i }, label))) : null;
-  add.addEventListener('click', change(() => (kinds ? engine.addItem(node.pointer, Number(kinds.value)) : engine.addItem(node.pointer)),
-    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea, .rich)`));
-  return el('fieldset', { class: 'group', disabled: node.readonly || null },
+  add.addEventListener('click', change(
+    () => engine.addItem(node.pointer),
+    `[data-item="${node.pointer}/${count}"] :is(input, select, textarea, .rich)`,
+  ));
+  return el(
+    'fieldset',
+    { class: 'group', disabled: node.readonly || null },
     el('legend', {}, node.label),
     help(node),
     el('ol', { class: 'items' }, ...items),
-    kinds ? el('div', { class: 'item-adder' }, kinds, add) : add,
-    errorSlot(node));
+    add,
+    errorSlot(node),
+  );
 }
 
 function render(node, engine, rerender) {
-  if (node.kind === 'union') {
-    return el('p', { class: 'field-error' }, `${node.label}: this value matches none of its models. Fix it in the source.`);
-  }
   if (node.kind === 'object') return group(node, engine, rerender);
   if (node.kind === 'array') return list(node, engine, rerender);
   if (node.kind === 'unsupported') return null;

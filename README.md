@@ -273,7 +273,7 @@ Record mode's details panel has a **Metadata** tab under **Info**, as the Conten
    - **internal** (`"x-internal": true`): saved beside the record at `/.metadata/<record path>`, never previewed, published or delivered. The standard has no "not delivered" yet.
 3. **The governance form**, if the model names a governance model (below).
 
-The standard locks its metadata to Schema name and Title, and an SDK change is the only way to add fields there. So `x-metadata` and `x-internal` are SC Studio's extension: the SDK and Engineering's Schema Editor keep them as they are, and the model stays a valid document schema. See `metadata-schema.js`.
+The standard locks its metadata to Schema name and Title, and an SDK change is the only way to add fields there. So `x-metadata` and `x-internal` are SC Studio's extension: the SDK and Engineering's Schema Editor keep them as they are, and the model stays a valid document schema. See `core/model/metadata-schema.js`.
 
 ### Governance model
 

@@ -1,14 +1,29 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Record mode's Versions view (the Info rail's second icon), as the Content Fragment editor's:
  * the record's history from DA or, for sites moved to Helix 6, the Source Bus, newest first. Saved versions can be compared with the record
  * as it is now, field by field, and restored; edits without a saved copy are listed as history.
  * Restoring first saves the current record as a version, so a restore can itself be undone.
  * A copy is kept only when a version is created: "Save version" does that, and so does Publish.
  */
-import { convertHtmlToJson } from 'https://da.live/nx/deps/da-sc-sdk/dist/index.js';
-import { when } from './info.js';
-import { changedFields, versionRows } from './record-helpers.js';
-import versionApi from './version-api.js';
+import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
+import { when } from './core/model/versions.js';
+import { changedFields, versionRows } from './core/model/record-helpers.js';
+import versionApi from './adapters/version-api.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -54,7 +69,9 @@ export default function startVersions({
     const rows = versionRows(await api.list().catch(() => []));
 
     const form = make('form', { className: 'version-new' });
-    const input = make('input', { type: 'text', name: 'label', placeholder: 'Label (optional)', ariaLabel: 'Version label' });
+    const input = make('input', {
+      type: 'text', name: 'label', placeholder: 'Label (optional)', ariaLabel: 'Version label',
+    });
     const button = make('button', { type: 'submit', className: 'ghost', textContent: 'Save version' });
     form.append(input, button);
     form.addEventListener('submit', async (e) => {
@@ -97,8 +114,12 @@ export default function startVersions({
     const { json } = await versionData(row.url);
     const diff = changedFields(json.data, draft());
     return diff.length
-      ? make('table', {}, make('tr', {}, make('th', { textContent: 'Field' }), make('th', { textContent: 'This version' }), make('th', { textContent: 'Now' })),
-        ...diff.map((d) => make('tr', {}, make('td', { textContent: labelFor(d.key) }), make('td', { textContent: d.then }), make('td', { textContent: d.now }))))
+      ? make(
+        'table',
+        {},
+        make('tr', {}, make('th', { textContent: 'Field' }), make('th', { textContent: 'This version' }), make('th', { textContent: 'Now' })),
+        ...diff.map((d) => make('tr', {}, make('td', { textContent: labelFor(d.key) }), make('td', { textContent: d.then }), make('td', { textContent: d.now }))),
+      )
       : make('p', { className: 'info-note', textContent: 'Same as now.' });
   }
 
@@ -189,11 +210,15 @@ export default function startVersions({
     const rows = versionRows(await api.list().catch(() => []));
     const draw = () => {
       const seg = (value, text) => {
-        const b = make('button', { type: 'button', className: `ver-seg${filter === value ? ' is-selected' : ''}`, textContent: text, ariaPressed: String(filter === value) });
+        const b = make('button', {
+          type: 'button', className: `ver-seg${filter === value ? ' is-selected' : ''}`, textContent: text, ariaPressed: String(filter === value),
+        });
         b.addEventListener('click', () => { filter = value; draw(); });
         return b;
       };
-      const add = make('button', { type: 'button', className: 'icon ver-add', title: 'Create version', ariaLabel: 'Create version', disabled: adding }, icon('addcircle'));
+      const add = make('button', {
+        type: 'button', className: 'icon ver-add', title: 'Create version', ariaLabel: 'Create version', disabled: adding,
+      }, icon('addcircle'));
       add.addEventListener('click', () => { adding = true; draw(); });
       const toolbar = make('div', { className: 'ver-toolbar' }, email ? make('div', { className: 'ver-segment', role: 'group', ariaLabel: 'Filter versions' }, seg('all', 'All'), seg('me', 'Only me')) : make('span'), add);
 
@@ -206,9 +231,13 @@ export default function startVersions({
     };
 
     function newRow() {
-      const input = make('input', { type: 'text', name: 'label', className: 'ver-input', placeholder: 'Version name', value: `Version ${dateOf(Date.now())}`, ariaLabel: 'Version name' });
+      const input = make('input', {
+        type: 'text', name: 'label', className: 'ver-input', placeholder: 'Version name', value: `Version ${dateOf(Date.now())}`, ariaLabel: 'Version name',
+      });
       const save = make('button', { type: 'submit', className: 'ver-btn', textContent: 'Save' });
-      const cancel = make('button', { type: 'button', className: 'icon', title: 'Cancel', ariaLabel: 'Cancel' }, icon('close'));
+      const cancel = make('button', {
+        type: 'button', className: 'icon', title: 'Cancel', ariaLabel: 'Cancel',
+      }, icon('close'));
       const form = make('form', { className: 'ver-new-row' }, input, make('div', { className: 'ver-new-actions' }, save, cancel));
       cancel.addEventListener('click', () => { adding = false; draw(); });
       form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { adding = false; draw(); } });
@@ -228,7 +257,9 @@ export default function startVersions({
 
     function versionRow(row) {
       const out = make('div', { className: 'ver-diff' });
-      const more = make('button', { type: 'button', className: 'icon ver-more', title: 'More actions', ariaLabel: 'More actions', ariaHasPopup: 'menu' }, icon('more'));
+      const more = make('button', {
+        type: 'button', className: 'icon ver-more', title: 'More actions', ariaLabel: 'More actions', ariaHasPopup: 'menu',
+      }, icon('more'));
       const compareItem = make('button', { type: 'button', role: 'menuitem', textContent: 'Compare' });
       const restoreItem = make('button', { type: 'button', role: 'menuitem', textContent: 'Restore' });
       const menu = make('div', { className: 'ver-menu', role: 'menu', hidden: true }, make('p', { className: 'ver-menu-head', textContent: 'Actions' }), restoreItem, compareItem);

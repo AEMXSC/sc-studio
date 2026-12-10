@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Image fields in page mode, like Universal Editor's: a card with the image's thumbnail
  * and name, and ✕ to remove it. "+ Add" offers the same two sources as EW's form:
  * - Upload from computer, into the record's own DA media folder;
@@ -13,39 +28,10 @@ import { resolveAssetSelection } from 'https://da.live/nx2/utils/aem-assets/sele
 import { buildAssetSelectorProps } from 'https://da.live/nx2/utils/aem-assets/selector-props.js';
 // eslint-disable-next-line import/no-unresolved
 import { createImagesOnlyFilterSchema } from 'https://da.live/nx2/utils/aem-assets/filter-schema.js';
-// eslint-disable-next-line import/no-unresolved
-import { isDynamicMediaEnabled, shouldFilterApprovedAssets } from 'https://da.live/nx2/utils/aem-assets/config.js';
+import { isImageField, damFolder, fileName } from './core/model/assets.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const SELECTOR_URL = 'https://experience.adobe.com/solutions/CQ-assets-selectors/static-assets/resources/assets-selectors.js';
-const IMAGE_FIELD = /image|photo|picture|banner|thumbnail/i;
-
-/** An image field: "image", "heroImage", "bannerImage"… but not "imageAlt". */
-export const isImageField = (key) => key === 'src' || (IMAGE_FIELD.test(key) && !/alt/i.test(key));
-
-/** The AEM Assets repository from the site's (then the org's) DA config, as EW reads it. */
-export function repositoryConfig(...configs) {
-  const rows = configs.flatMap((c) => (c?.[':names'] ?? ['data']).flatMap((name) => c?.[name]?.data ?? []));
-  const get = (key) => rows.find((r) => r.key === key)?.value || null;
-  const repositoryId = get('aem.repositoryId');
-  if (!repositoryId) return null;
-  const tierType = repositoryId.startsWith('delivery') ? 'delivery' : 'author';
-  const customOrigin = get('aem.assets.prod.origin');
-  const isDmEnabled = isDynamicMediaEnabled({
-    repositoryId, customOrigin, dmDelivery: get('aem.asset.dm.delivery'), smartCrop: get('aem.asset.smartcrop.select'),
-  });
-  let assetOrigin = customOrigin || repositoryId;
-  if (!customOrigin && tierType === 'author') assetOrigin = repositoryId.replace('author', isDmEnabled ? 'delivery' : 'publish');
-  return {
-    repositoryId,
-    tierType,
-    assetOrigin,
-    assetBasePath: get('aem.assets.prod.basepath') || '/adobe/assets',
-    isDmEnabled,
-    approvedOnly: shouldFilterApprovedAssets({ tierType, isDmEnabled, configuredValue: get('aem.asset.dm.approvedonly') }),
-  };
-}
-
 let selectorLoad;
 function loadSelector() {
   selectorLoad ??= new Promise((resolve, reject) => {
@@ -59,19 +45,6 @@ function loadSelector() {
     document.head.append(script);
   });
   return selectorLoad;
-}
-
-/**
- * The AEM folder an image URL points into (…/content/dam/<folder>/<file>.jpg…), so the
- * selector can open there with the current image in view, as Universal Editor does.
- */
-export function damFolder(url) {
-  try {
-    const { pathname } = new URL(url);
-    return /^(\/content\/dam\/.*?)\/[^/]+\.(?:jpe?g|png|gif|webp|avif|svg|tiff?)(?:\/|$)/i.exec(pathname)?.[1] ?? null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -119,7 +92,9 @@ async function chooseImage(repoConfig, token, folder) {
       onClose: () => finish(null),
       handleSelection: ([asset] = []) => {
         if (!asset) return finish(null);
-        const { href, alt, isImage, error } = resolveAssetSelection({ asset, repoConfig });
+        const {
+          href, alt, isImage, error,
+        } = resolveAssetSelection({ asset, repoConfig });
         if (error) return finish({ error });
         if (!isImage) return finish({ error: 'Only images can be chosen here.' });
         return finish({ href, alt });
@@ -130,18 +105,6 @@ async function chooseImage(repoConfig, token, folder) {
     selectors.renderAssetSelector(container, props);
   });
 }
-
-/** The image's name as Universal Editor shows it: the asset, not a rendition of it. */
-export const fileName = (url) => {
-  try {
-    const { pathname } = new URL(url);
-    // …/hero.jpg/jcr:content/renditions/cq5dam.web.1280.1280.jpeg names a rendition of hero.jpg
-    const asset = /^(.*?\/[^/]+\.[a-z0-9]+)\/(?:jcr:content|_jcr_content)\//i.exec(pathname)?.[1] ?? pathname;
-    return decodeURIComponent(asset.split('/').filter(Boolean).pop() ?? url);
-  } catch {
-    return url;
-  }
-};
 
 const button = (className, text, label) => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className, textContent: text });

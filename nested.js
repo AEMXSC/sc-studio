@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Referenced records, edited in the right rail: a reference's Open puts that record's form in
  * the rail, over the page's, with a breadcrumb back (Page › Adventure section › Alpine). As
  * Contentful's slide-in editor does, the author never leaves the page they're composing.
@@ -8,7 +23,8 @@
  * - One level is live at a time; a reference inside it opens one more level. Back closes the
  *   level (after its last save) and reopens the one before from DA.
  */
-import { startLiveForm, studioRecordUrl } from './live.js';
+import { startLiveForm } from './live.js';
+import { studioRecordUrl } from './adapters/shell.js';
 
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
 

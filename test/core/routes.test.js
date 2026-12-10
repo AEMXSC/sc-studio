@@ -1,27 +1,33 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-
-// live.js imports the SDK from da.live; only the URL helper is under test, so it's read as text
-const { readFile } = await import('node:fs/promises');
-const src = await readFile(new URL('../live.js', import.meta.url), 'utf8');
-// from the ref helper to the live form (or the model cache, where one sits before it)
-const end = ['// Models read in the last few seconds', 'export async function startLiveForm']
-  .map((s) => src.indexOf(s)).filter((i) => i > 0);
-const fn = src.slice(src.indexOf('function studioRef'), Math.min(...end));
-// eslint-disable-next-line no-new-func
-const { studioRecordUrl, studioPageUrl, ewOrigin } = new Function(`${fn.replaceAll('export ', '')}; return { studioRecordUrl, studioPageUrl, ewOrigin };`)();
+import { studioRecordUrl, studioPageUrl, ewOrigin } from '../../core/routes.js';
 
 test('Open goes to the record in Studio, on the code Studio runs now, in the live form', () => {
   const at = (host) => studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/adventures/x', host);
-  assert.equal(at('localhost'), 'https://author.aem.live/app/aemxsc/sc-studio/studio?ref=local&form=live#/aemxsc/wknd-adventures/wknd-next/adventures/x');
-  assert.equal(at('main--sc-studio--aemxsc.aem.live'), 'https://author.aem.live/app/aemxsc/sc-studio/studio?form=live#/aemxsc/wknd-adventures/wknd-next/adventures/x');
-  assert.equal(at('feat-x--sc-studio--aemxsc.aem.page'), 'https://author.aem.live/app/aemxsc/sc-studio/studio?ref=feat-x&form=live#/aemxsc/wknd-adventures/wknd-next/adventures/x');
+  assert.equal(at('localhost'), 'https://author.aem.live/app/aemxsc/sc-studio/studio?ref=local#/aemxsc/wknd-adventures/wknd-next/adventures/x');
+  assert.equal(at('main--sc-studio--aemxsc.aem.live'), 'https://author.aem.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/adventures/x');
+  assert.equal(at('feat-x--sc-studio--aemxsc.aem.page'), 'https://author.aem.live/app/aemxsc/sc-studio/studio?ref=feat-x#/aemxsc/wknd-adventures/wknd-next/adventures/x');
 });
 
 test('Open record carries the app page it came from, for View on page', () => {
   assert.equal(
     studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/alerts/a', 'main--sc-studio--aemxsc.aem.live', { from: 'https://wknd-next-sc.vercel.app/?persona=x' }),
-    'https://author.aem.live/app/aemxsc/sc-studio/studio?form=live&from=https%3A%2F%2Fwknd-next-sc.vercel.app%2F%3Fpersona%3Dx#/aemxsc/wknd-adventures/wknd-next/alerts/a',
+    'https://author.aem.live/app/aemxsc/sc-studio/studio?from=https%3A%2F%2Fwknd-next-sc.vercel.app%2F%3Fpersona%3Dx#/aemxsc/wknd-adventures/wknd-next/alerts/a',
   );
 });
 
@@ -46,7 +52,7 @@ test('Record and page links use the EW host they are given', () => {
   const ew = 'https://author.aem.live';
   assert.equal(
     studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/adventures/x', 'main--sc-studio--aemxsc.aem.live', { ew }),
-    'https://author.aem.live/app/aemxsc/sc-studio/studio?form=live#/aemxsc/wknd-adventures/wknd-next/adventures/x',
+    'https://author.aem.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/adventures/x',
   );
   assert.ok(studioPageUrl('https://a.example/', '/x', 'localhost', ew).startsWith('https://author.aem.live/app/aemxsc/sc-studio/studio?ref=local&'));
 });

@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 // Page mode sends from its own toolbar (#publish-btn). The record panel it shows beside the page reuses
 // record mode's toolbar (.live-head), so each action there must be hidden in page mode, or page mode
 // shows two Send buttons (#32 did). These checks read studio.html and studio.css; no browser needed.
@@ -38,7 +53,7 @@ test('page mode hides every action of the record toolbar, so it shows one Send',
     .filter((id) => !KEPT_IN_PAGE_MODE.has(id));
   assert.ok(ids.includes('live-send'), 'the record toolbar has its Send');
   const shown = ids.filter((id) => id !== 'edit-schema' && !hiding.includes(`.page-mode #${id}`));
-  assert.deepEqual(shown, [], `add ".page-mode #<id>" to the page-mode display: none rule in studio.css, or to KEPT_IN_PAGE_MODE here if page mode needs it`);
+  assert.deepEqual(shown, [], 'add ".page-mode #<id>" to the page-mode display: none rule in studio.css, or to KEPT_IN_PAGE_MODE here if page mode needs it');
 });
 
 test('page mode keeps its own Send', () => {

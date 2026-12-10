@@ -1,8 +1,23 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aemAdminUrl, changedFields, references, sourceBusVersions, versionRows,
-} from '../record-helpers.js';
+} from '../../../core/model/record-helpers.js';
 
 test('admin URLs: admin.hlx.page for DA sites, api.aem.live for Source Bus sites', () => {
   const doc = { org: 'o', site: 's', path: '/alerts/fire-ban' };
@@ -14,8 +29,12 @@ test('admin URLs: admin.hlx.page for DA sites, api.aem.live for Source Bus sites
 test('history rows: newest first, saved versions keep their copy, duplicates collapse', () => {
   const rows = versionRows([
     { timestamp: 100, users: [{ email: 'a@x' }] },
-    { timestamp: 300, users: [{ email: 'b@x' }], url: '/versionsource/o/s/v1/f.html', label: 'Published' },
-    { timestamp: 300, users: [{ email: 'b@x' }], url: '/versionsource/o/s/v1/f.html', label: 'Published' },
+    {
+      timestamp: 300, users: [{ email: 'b@x' }], url: '/versionsource/o/s/v1/f.html', label: 'Published',
+    },
+    {
+      timestamp: 300, users: [{ email: 'b@x' }], url: '/versionsource/o/s/v1/f.html', label: 'Published',
+    },
     { timestamp: 200, users: [] },
     { users: [] },
   ]);
@@ -31,12 +50,16 @@ test('source bus versions: history entries take their snapshot\'s copy and label
   const base = 'https://api.aem.live/o/sites/s/source/r.html/.versions';
   const list = sourceBusVersions(
     [
-      { version: 'V1', 'version-date': '2026-12-04T10:00:00.000Z', 'version-by': 'a@x', 'version-comment': 'Published' },
+      {
+        version: 'V1', 'version-date': '2026-12-04T10:00:00.000Z', 'version-by': 'a@x', 'version-comment': 'Published',
+      },
       { version: 'V0', 'version-date': '2026-12-01T10:00:00.000Z', 'version-by': 'c@x' },
     ],
     [
       { timestamp: 300, users: ['b@x'], operation: 'edit' },
-      { timestamp: 200, users: ['a@x'], operation: 'version', snapshot: 'V1' },
+      {
+        timestamp: 200, users: ['a@x'], operation: 'version', snapshot: 'V1',
+      },
       { timestamp: 100, users: [], operation: 'create' },
     ],
     base,
@@ -48,12 +71,16 @@ test('source bus versions: history entries take their snapshot\'s copy and label
     [100, '', '', ''],
   ]);
   assert.deepEqual(sourceBusVersions(null, undefined, base), []);
-  assert.deepEqual(versionRows(sourceBusVersions([], [{ timestamp: 5, users: ['z@x'] }], base)), [{ at: 5, by: 'z@x', label: '', url: '' }]);
+  assert.deepEqual(versionRows(sourceBusVersions([], [{ timestamp: 5, users: ['z@x'] }], base)), [{
+    at: 5, by: 'z@x', label: '', url: '',
+  }]);
 });
 
 test('compare: only the fields that changed, values as text', () => {
   assert.deepEqual(
-    changedFields({ title: 'Fire ban', details: 'Same', tags: ['a'] }, { title: 'Fire ban!!', details: 'Same', tags: ['a', 'b'], extra: 1 }),
+    changedFields({ title: 'Fire ban', details: 'Same', tags: ['a'] }, {
+      title: 'Fire ban!!', details: 'Same', tags: ['a', 'b'], extra: 1,
+    }),
     [
       { key: 'title', then: 'Fire ban', now: 'Fire ban!!' },
       { key: 'tags', then: '["a"]', now: '["a","b"]' },

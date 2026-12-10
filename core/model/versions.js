@@ -1,0 +1,46 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/** "Nov 30, 2026, 12:24 PM", or '' for no date. */
+export function when(value) {
+  const t = typeof value === 'number' ? value : Date.parse(value ?? '');
+  if (!Number.isFinite(t) || t <= 0) return '';
+  return new Date(t).toLocaleString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+}
+
+/** Published, Previewed or Draft, from AEM's status and when DA last saved the record. */
+export function publishState(status, edited) {
+  const time = (s) => Date.parse(s?.lastModified ?? '') || 0;
+  const [previewed, published] = [time(status?.preview), time(status?.live)];
+  if (published && published >= previewed && (!edited || published >= edited)) return { label: 'Published', tone: 'ok' };
+  if (previewed && (!edited || previewed >= edited)) return { label: 'Previewed', tone: 'warn' };
+  return { label: 'Draft', tone: 'muted' };
+}
+
+/** The first and last versions from a version list in DA's shape (newest first or not). */
+export function versionSpan(list) {
+  const items = (Array.isArray(list) ? list : []).filter((v) => Number.isFinite(v?.timestamp))
+    .sort((a, b) => a.timestamp - b.timestamp);
+  const who = (v) => v?.users?.map((u) => u.email).filter(Boolean).join(', ') ?? '';
+  return items.length
+    ? {
+      first: { at: items[0].timestamp, by: who(items[0]) },
+      last: { at: items.at(-1).timestamp, by: who(items.at(-1)) },
+      count: items.length,
+    }
+    : null;
+}

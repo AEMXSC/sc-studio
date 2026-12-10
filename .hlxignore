@@ -4,3 +4,7 @@ scripts/
 templates/
 AGENTS.md
 CLAUDE.md
+.eslintrc.cjs
+.stylelintrc.json
+license.txt
+license-check-and-add-config.json

@@ -1,4 +1,19 @@
 /*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * SC Studio bridge: makes any web app (Next.js, React, Astro, plain HTML) editable in
  * SC Studio's page mode, the way Universal Editor's cors.js does for UE. A classic
  * script, not a module: Edge Delivery serves code without CORS headers.
@@ -94,50 +109,6 @@
   const typeOf = (el) => el.dataset.aueType || 'text';
   const send = (type, payload = {}) => studio && window.parent.postMessage({ ...payload, v: V, type }, studio);
 
-  function sendPage() {
-    const roots = [...document.querySelectorAll('[data-content-path]')];
-    const records = [...new Set(roots.map((el) => el.dataset.contentPath))];
-    // a name per record for Studio's Publish list: its label, else its first heading, else
-    // its first field with text (an image field has none), else all its text
-    const labels = {};
-    roots.forEach((el) => {
-      const text = el.dataset.aueLabel
-        || el.querySelector('h1, h2, h3, h4')?.textContent
-        || [...el.querySelectorAll('[data-aue-prop]')].map((f) => f.textContent.trim()).find(Boolean)
-        || el.textContent;
-      labels[el.dataset.contentPath] ??= text.trim().replace(/\s+/g, ' ').slice(0, 80);
-    });
-    const site = document.querySelector('meta[name="sc:site"]')?.content ?? '';
-    const outline = outlineOf(roots, labels);
-    const page = JSON.stringify({
-      site, url: window.location.href, records, labels, outline, head: headOf(outline),
-    });
-    if (page === lastPage) return;
-    lastPage = page;
-    send('sc:page', JSON.parse(page));
-  }
-
-  /** The records in document order (each once), how deep each sits in another, and its fields. */
-  function outlineOf(roots, labels) {
-    const seen = new Set();
-    return roots.filter((el) => !seen.has(el.dataset.contentPath) && seen.add(el.dataset.contentPath))
-      .map((root) => {
-        let depth = 0;
-        for (let up = recordOf(root.parentElement); up; up = recordOf(up.parentElement)) depth += 1;
-        const fields = [];
-        root.querySelectorAll('[data-aue-prop]').forEach((el) => {
-          const field = fieldOf(el);
-          if (recordOf(el) !== root || fields.some((f) => f.field === field)) return;
-          fields.push({
-            field, label: el.dataset.aueLabel || field, kind: typeOf(el), text: textOf(el), media: mediaOf(el),
-          });
-        });
-        return {
-          path: root.dataset.contentPath, label: labels[root.dataset.contentPath], depth, fields,
-        };
-      });
-  }
-
   const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const textOf = (el) => (el.dataset.aueType === 'media' ? '' : el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300));
   /** An image's own address: Next.js and other optimisers wrap it as ?url=… */
@@ -180,17 +151,48 @@
     return { ...head, sources };
   }
 
-  /** Studio's Outline picked a record or field: bring it into view and select it. */
-  function onReveal({ path, field }) {
-    if (typeof path !== 'string') return;
-    const roots = [...document.querySelectorAll('[data-content-path]')].filter((el) => el.dataset.contentPath === path);
-    const root = roots.find((el) => el.getClientRects().length) ?? roots[0];
-    if (!root) return;
-    const el = typeof field === 'string'
-      ? [...root.querySelectorAll('[data-aue-prop]')].find((f) => recordOf(f) === root && fieldOf(f) === field) ?? null
-      : null;
-    (el ?? root).scrollIntoView({ block: 'center', behavior: 'smooth' });
-    if (edit) select(root, el, { quiet: true });
+  /** The records in document order (each once), how deep each sits in another, and its fields. */
+  function outlineOf(roots, labels) {
+    const seen = new Set();
+    return roots.filter((el) => !seen.has(el.dataset.contentPath) && seen.add(el.dataset.contentPath))
+      .map((root) => {
+        let depth = 0;
+        for (let up = recordOf(root.parentElement); up; up = recordOf(up.parentElement)) depth += 1;
+        const fields = [];
+        root.querySelectorAll('[data-aue-prop]').forEach((el) => {
+          const field = fieldOf(el);
+          if (recordOf(el) !== root || fields.some((f) => f.field === field)) return;
+          fields.push({
+            field, label: el.dataset.aueLabel || field, kind: typeOf(el), text: textOf(el), media: mediaOf(el),
+          });
+        });
+        return {
+          path: root.dataset.contentPath, label: labels[root.dataset.contentPath], depth, fields,
+        };
+      });
+  }
+
+  function sendPage() {
+    const roots = [...document.querySelectorAll('[data-content-path]')];
+    const records = [...new Set(roots.map((el) => el.dataset.contentPath))];
+    // a name per record for Studio's Publish list: its label, else its first heading, else
+    // its first field with text (an image field has none), else all its text
+    const labels = {};
+    roots.forEach((el) => {
+      const text = el.dataset.aueLabel
+        || el.querySelector('h1, h2, h3, h4')?.textContent
+        || [...el.querySelectorAll('[data-aue-prop]')].map((f) => f.textContent.trim()).find(Boolean)
+        || el.textContent;
+      labels[el.dataset.contentPath] ??= text.trim().replace(/\s+/g, ' ').slice(0, 80);
+    });
+    const site = document.querySelector('meta[name="sc:site"]')?.content ?? '';
+    const outline = outlineOf(roots, labels);
+    const page = JSON.stringify({
+      site, url: window.location.href, records, labels, outline, head: headOf(outline),
+    });
+    if (page === lastPage) return;
+    lastPage = page;
+    send('sc:page', JSON.parse(page));
   }
 
   /** Long text as the app shows it: a paragraph per blank-line block, built as DOM (no HTML). */
@@ -245,7 +247,11 @@
     if (revert) el.innerText = start;
     flushEdit();
     const value = valueOf(el, type);
-    if (!ready && !revert && value !== base) held = { path, field, base, typed: value };
+    if (!ready && !revert && value !== base) {
+      held = {
+        path, field, base, typed: value,
+      };
+    }
     editing = null;
     el.removeAttribute('contenteditable');
     el.classList.remove('sc-editing');
@@ -287,7 +293,9 @@
     const target = el ?? root;
     target.classList.add('sc-selected');
     showChip(target);
-    selected = { root, el, path: root.dataset.contentPath, field: el ? fieldOf(el) : null };
+    selected = {
+      root, el, path: root.dataset.contentPath, field: el ? fieldOf(el) : null,
+    };
     const inline = Boolean(el && INLINE.has(typeOf(el)));
     send('sc:select', {
       path: selected.path,
@@ -297,6 +305,19 @@
       inline,
     });
     if (inline && accepts && !quiet) startEditing(el, selected.path, selected.field);
+  }
+
+  /** Studio's Outline picked a record or field: bring it into view and select it. */
+  function onReveal({ path, field }) {
+    if (typeof path !== 'string') return;
+    const roots = [...document.querySelectorAll('[data-content-path]')].filter((el) => el.dataset.contentPath === path);
+    const root = roots.find((el) => el.getClientRects().length) ?? roots[0];
+    if (!root) return;
+    const el = typeof field === 'string'
+      ? [...root.querySelectorAll('[data-aue-prop]')].find((f) => recordOf(f) === root && fieldOf(f) === field) ?? null
+      : null;
+    (el ?? root).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (edit) select(root, el, { quiet: true });
   }
 
   function onClick(e) {
@@ -393,8 +414,7 @@
     if (type === 'sc:mode') {
       accepts = msg.accepts === true;
       setMode(msg.edit === true);
-    }
-    else if (type === 'sc:record') onRecord(msg);
+    } else if (type === 'sc:record') onRecord(msg);
     else if (type === 'sc:draft') onDraft(msg);
     else if (type === 'sc:reveal') onReveal(msg);
   });
