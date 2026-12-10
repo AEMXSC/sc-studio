@@ -33,6 +33,20 @@ Experience Workspace ships (0.9), with no fork of it.
   Not yet in v1: rules for one block only (a field required in quotes only); the SDK checks
   the Group's rules for every entry.
 
+## Test the page builder
+
+`test/fixtures/page-builder/` is a working example, kept on `aemxsc/sc-studio-test`:
+`landing-page.schema.json` (the model, four blocks), `records/landing/spring-launch.json`
+(a page with one section of each) and `channel.html`, the smallest front end Studio can
+build a page in: it draws the draft and speaks the page-builder messages (listed at its top).
+
+- Open it: `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>#/aemxsc/sc-studio-test/landing/spring-launch`
+- Put it on another site: `node scripts/seed-test-site.mjs --site <org>/<site>` (dry run;
+  `--apply` writes), then a `channels` row for `landing-page` with the channel's URL and
+  `?path={path}` (`scripts/setup-site.mjs --channel`).
+- The channel draws drafts, so use **Draft**. The test site isn't an Edge Delivery site,
+  so Send and the publish status don't apply there.
+
 ## Target layout (mirrors schema-editor)
 
 ```
