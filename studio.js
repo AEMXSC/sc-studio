@@ -40,7 +40,7 @@ import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 
 import { renderForm } from './form.js';
 import { metadataFieldsOf, metadataValues, splitMetadata } from './core/model/metadata-schema.js';
 import { startLiveForm } from './live.js';
-import { ewOrigin, studioPageUrl } from './adapters/shell.js';
+import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { imageCards } from './assets.js';
 import { repositoryConfig } from './adapters/assets.js';
 import startPageMode from './page.js';
@@ -272,10 +272,6 @@ function wire() {
   new ResizeObserver(fitDevice).observe($('device-wrap'));
 }
 
-/** The record's model in SC Model Editor (tools/apps/model-editor, served with Studio). */
-// Studio served by `aem up` opens the local SC Model Editor too (?ref=local)
-const modelEditorUrl = (org, site, name) => `${ewOrigin()}/app/aemxsc/sc-studio/tools/apps/model-editor/model-editor${LOCAL ? '?ref=local' : ''}#/${org}/${site}/${encodeURIComponent(name)}`;
-
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
 
@@ -505,7 +501,7 @@ async function liveForm(sdk, doc, config) {
     switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()));
     pageLink();
     undoRedo(() => nested.current() ?? live);
-    Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
+    Object.assign($('edit-schema'), { href: schemaEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
     // as the Content Fragment editor: the fields on the left, the Info panel over the
     // preview's right edge
     document.querySelector('.studio').classList.add('record-view');
@@ -528,7 +524,7 @@ async function liveForm(sdk, doc, config) {
       doc,
       daFetch,
       token: sdk.token,
-      model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: modelEditorUrl(doc.org, doc.site, live.schemaName) },
+      model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: schemaEditorUrl(doc.org, doc.site, live.schemaName) },
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
       governance: metadataTab(sdk, doc, live, decorate),
       views: {

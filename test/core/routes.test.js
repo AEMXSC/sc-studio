@@ -15,7 +15,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { studioRecordUrl, studioPageUrl, ewOrigin } from '../../core/routes.js';
+import {
+  studioRecordUrl, studioPageUrl, ewOrigin, schemaEditorUrl,
+} from '../../core/routes.js';
 
 test('Open goes to the record in Studio, on the code Studio runs now, in the live form', () => {
   const at = (host) => studioRecordUrl('aemxsc', 'wknd-adventures', '/wknd-next/adventures/x', host);
@@ -55,4 +57,12 @@ test('Record and page links use the EW host they are given', () => {
     'https://author.aem.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/adventures/x',
   );
   assert.ok(studioPageUrl('https://a.example/', '/x', 'localhost', ew).startsWith('https://author.aem.live/app/aemxsc/sc-studio/studio?ref=local&'));
+});
+
+test('Edit model opens the model in Experience Workspace\'s schema editor, on the same host', () => {
+  assert.equal(
+    schemaEditorUrl('aemxsc', 'wknd-adventures', 'wknd-hero', 'https://da.live'),
+    'https://da.live/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/aemxsc/wknd-adventures/wknd-hero',
+  );
+  assert.match(schemaEditorUrl('o', 's', 'a b'), /^https:\/\/author\.aem\.live\/.*#\/o\/s\/a%20b$/);
 });

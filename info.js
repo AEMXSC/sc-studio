@@ -125,7 +125,7 @@ export default function startInfo({
     });
     copy.addEventListener('click', () => navigator.clipboard?.writeText(location));
     const modelLink = make('a', {
-      href: model.url, target: '_blank', rel: 'noopener', title: 'Open in SC Model Editor', textContent: '↗',
+      href: model.url, target: '_blank', rel: 'noopener', title: 'Open in the schema editor', textContent: '↗',
     });
     basic.replaceChildren(make('p', { className: 'info-note', textContent: 'Loading…' }));
     const folder = path.slice(0, path.lastIndexOf('/'));

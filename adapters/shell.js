@@ -36,3 +36,11 @@ export const studioRecordUrl = (org, site, path, { from = '' } = {}) => routes.s
 
 /** An app page in Studio's page mode, with `record` open in the rail. */
 export const studioPageUrl = (app, record) => routes.studioPageUrl(app, record, host(), ewOrigin());
+
+/** A record's model in Experience Workspace's schema editor (see core/routes.js). */
+export const schemaEditorUrl = (org, site, name) => routes.schemaEditorUrl(
+  org,
+  site,
+  name,
+  ewOrigin(),
+);
