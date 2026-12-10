@@ -26,10 +26,6 @@
 </head>
 <body class="loading">
   <main class="studio">
-    <!-- compose layout only (a page built from sections): the page's outline -->
-    <aside class="pane layers-pane" id="layers" aria-label="Layers" hidden></aside>
-    <div class="divider" id="divider-layers" hidden></div>
-    <div class="divider" id="divider-rail" hidden></div>
     <section class="pane form-pane" aria-label="Content form">
       <!-- page mode: the rail's panels, as Experience Workspace's page editor has them (panels.js) -->
       <div class="page-panel-tabs" id="rail-tabs" role="tablist" aria-label="Panels" hidden>
@@ -110,11 +106,6 @@
           <div class="menu" id="record-menu" popover></div>
         </div>
         <!-- shown when the record's schema names a governance schema ("x-governance") -->
-        <div class="rail-head" id="rail-head" hidden>
-          <button type="button" class="crumb rail-record" id="rail-record"></button>
-          <h2 class="rail-title" id="rail-title"></h2>
-          <button type="button" class="ghost danger" id="rail-delete" hidden>Delete section</button>
-        </div>
         <form class="live-form" id="live-form" novalidate></form>
         <pre class="live-json" id="live-json" aria-label="The record as JSON (read-only)" hidden></pre>
         <div class="governance" id="governance" hidden>

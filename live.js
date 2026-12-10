@@ -38,7 +38,6 @@ import { busy as showBusy, toast } from './notify.js';
 import versionApi, { isSourceBus } from './adapters/version-api.js';
 import { aemAdminUrl } from './core/model/record-helpers.js';
 import { dataSchemaOf } from './core/model/metadata-schema.js';
-import { sectionsField } from './core/model/sections.js';
 import { studioRecordUrl } from './adapters/shell.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -379,28 +378,6 @@ export async function startLiveForm({
       engine.setField(`/metadata/${key}`, value);
       // an SDK that edits only `data` leaves it unchanged: say so rather than lose the value
       return engine.getState().document.metadata?.[key] === value;
-    },
-    /**
-     * A list changed from the page (drag and drop in the channel): move, add or remove an entry
-     * of a top-level list. Goes through the engine, so it's validated, saved and undoable.
-     */
-    listAction({
-      action, pointer, from, to, variant,
-    }) {
-      const items = () => engine.getState().document.data[pointer.split('/').pop()] ?? [];
-      const at = (n) => Number.isInteger(n) && n >= 0;
-      if (action === 'move' && at(from) && at(to) && from < items().length && to < items().length) engine.moveItem(pointer, from, to);
-      else if (action === 'remove' && at(from) && from < items().length) engine.removeItem(`${pointer}/${from}`);
-      else if (action === 'add' && at(to) && to <= items().length) {
-        engine.addItem(pointer);
-        const last = items().length - 1;
-        // a page's section: the block picked in the palette (or on the page), by its place there
-        const page = sectionsField(schema);
-        const block = page?.pointer === pointer && at(variant) ? page.blocks[variant] : null;
-        if (block) engine.setField(`${pointer}/${last}/${page.blockKey}`, block.value);
-        if (to < last) engine.moveItem(pointer, last, to);
-      } else return;
-      draw();
     },
     /** A value typed outside the form (page mode's inline editing); the SDK validates it. */
     setField: (pointer, value) => engine.setField(pointer, value),

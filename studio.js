@@ -45,9 +45,6 @@ import { imageCards } from './assets.js';
 import { repositoryConfig } from './adapters/assets.js';
 import startPageMode from './page.js';
 import { servedUrl } from './core/routes.js';
-import { startCompose } from './compose.js';
-import { sectionsField } from './core/model/sections.js';
-import startResize from './resize.js';
 import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
 import startOutline from './outline.js';
@@ -151,16 +148,6 @@ function fitDevice() {
   const { device } = ch; // each channel row names its device
   const wrap = $('device-wrap').getBoundingClientRect();
   const el = $('device');
-  // composing a page: a desktop channel fills the canvas, edge to edge, as page builders do;
-  // narrower than a desktop, it's drawn at desktop width and scaled down to fit
-  if (compose && device === 'desktop') {
-    const scale = Math.min(wrap.width / DEVICES.desktop.w, 1);
-    el.style.width = `${Math.max(wrap.width, DEVICES.desktop.w)}px`;
-    el.style.height = `${wrap.height / scale}px`;
-    el.style.transform = `scale(${scale})`;
-    el.dataset.device = 'canvas';
-    return;
-  }
   const { w, h } = DEVICES[device];
   const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
   el.style.width = `${w}px`;
@@ -198,11 +185,9 @@ function pageLink() {
  * Sent only with the live form and on the Preview tier, and only to the channel's own
  * origin. An app that doesn't listen still updates after Preview. */
 let draft = null; // () => the live form's current data, once it has started
-let liveHandle = null; // the live form, for list changes made on the page
-let compose = null; // the compose layout, for a record that is a page built from sections
 let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
-let outline = null; // record mode's Fields rail (outline.js), not for a page built from sections
+let outline = null; // record mode's Fields rail (outline.js)
 let info = null; // record mode's Info panel (info.js)
 let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
@@ -282,18 +267,6 @@ function wire() {
     if (e.data?.type === 'structured-content-ready') {
       sendDraft();
       sharedDrafts.forEach((data, path) => sendShared(path, data));
-      compose?.resend(); // a reloaded page outlines the selection again
-    }
-    // page sections rearranged or selected on the page: only from the channel's own origin,
-    // for this record, on a top-level list
-    const fromPage = liveHandle && frame.src && e.origin === new URL(frame.src).origin
-      && e.data?.path === ctx.doc.path && /^\/data\/[A-Za-z][A-Za-z0-9-]*$/.test(e.data.pointer ?? '');
-    if (fromPage && e.data.type === 'structured-content-action') {
-      liveHandle.listAction(e.data);
-      compose?.afterAction(e.data);
-    }
-    if (fromPage && e.data.type === 'structured-content-select' && e.data.pointer === compose?.pointer) {
-      compose.select(e.data.index, { fromPage: true });
     }
   });
   new ResizeObserver(fitDevice).observe($('device-wrap'));
@@ -484,7 +457,6 @@ async function liveForm(sdk, doc, config) {
     daFetch,
     token: sdk.token,
     decorate,
-    pageLabel: () => (compose ? $('rail-title').textContent : 'Page'),
     onDraft: (path, data) => {
       sharedDrafts.set(path, data);
       sendShared(path, data);
@@ -503,10 +475,8 @@ async function liveForm(sdk, doc, config) {
       doc,
       daFetch,
       openRecord: (path) => nested.open(path),
-      // the compose layout shows only the selected item's fields, after every draw
       decorate: (form, setField) => {
         decorate(form, setField);
-        if (form === $('live-form')) compose?.filter();
         if (form === $('live-form')) outline?.refresh();
       },
       token: sdk.token,
@@ -515,7 +485,6 @@ async function liveForm(sdk, doc, config) {
       },
       onDraft: () => {
         queueDraft();
-        compose?.refresh();
         outline?.refresh();
       },
       // every tier just published is reindexed, not only the one on screen: published on Draft,
@@ -531,54 +500,18 @@ async function liveForm(sdk, doc, config) {
       onHistory: () => showHistory(),
     });
     draft = live.draft;
-    liveHandle = live;
     // back to the folder, the record's title and the folder's other records
     switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
     switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()));
     pageLink();
     undoRedo(() => nested.current() ?? live);
-    if (sectionsField(live.schema)) {
-      document.querySelector('.studio').classList.add('compose');
-      $('layers').hidden = false;
-      $('divider-layers').hidden = false;
-      $('divider-rail').hidden = false;
-      startResize(document.querySelector('.studio'), { layers: $('divider-layers'), rail: $('divider-rail') });
-      $('rail-head').hidden = false;
-      compose = startCompose({
-        layers: $('layers'),
-        form: $('live-form'),
-        title: $('rail-title'),
-        remove: $('rail-delete'),
-        record: $('rail-record'),
-        live,
-        onSelect: () => nested.closeAll(), // another selection: back to the page's form
-        // a block dragged from the palette: the page shows where it can drop
-        dragPage: (variant) => {
-          const frame = $('preview-frame');
-          if (!frame.src) return;
-          frame.contentWindow?.postMessage({
-            type: 'structured-content-drag', path: doc.path, pointer: sectionsField(live.schema).pointer, variant,
-          }, new URL(frame.src).origin);
-        },
-        focusPage: ({ pointer, index }) => {
-          const frame = $('preview-frame');
-          if (!frame.src) return;
-          frame.contentWindow?.postMessage({
-            type: 'structured-content-focus', path: doc.path, pointer, index,
-          }, new URL(frame.src).origin);
-        },
-      });
-      compose.select(null);
-    }
     Object.assign($('edit-schema'), { href: modelEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
-    // as the Content Fragment editor: the fields on the left (a page built from sections has
-    // Layers there), the Info panel over the preview's right edge
-    if (!compose) {
-      document.querySelector('.studio').classList.add('record-view');
-      outline = startOutline({
-        el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [],
-      });
-    }
+    // as the Content Fragment editor: the fields on the left, the Info panel over the
+    // preview's right edge
+    document.querySelector('.studio').classList.add('record-view');
+    outline = startOutline({
+      el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [],
+    });
     const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
     versions = startVersions({
       doc,

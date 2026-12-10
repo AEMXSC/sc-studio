@@ -42,21 +42,20 @@ function nameOf(handle, path) {
  * @param {Function} o.daFetch
  * @param {string} o.token
  * @param {Function} o.decorate the form decorator the page's form uses (image cards)
- * @param {() => string} o.pageLabel where Back goes: "Page", or "Page sections · 2 of 6 · Adventure"
  * @param {(path: string, data: object) => void} o.onDraft
  * @param {(path: string, tiers: string[]) => void} o.onPublished
  * @param {(open: boolean) => void} o.onToggle the rail switched between the page and a record
  * @param {() => void} o.onHistory undo/redo availability changed
  */
 export default function startNested({
-  els, doc, daFetch, token, decorate, pageLabel, onDraft, onPublished, onToggle, onHistory,
+  els, doc, daFetch, token, decorate, onDraft, onPublished, onToggle, onHistory,
 }) {
   const stack = []; // [{ path, name }]: the open records, the last one live
   let current = null; // its live form
   let opening = Promise.resolve();
 
   function drawCrumbs() {
-    const back = make('button', 'crumb crumb-back', `← ${pageLabel()}`);
+    const back = make('button', 'crumb crumb-back', '← Page');
     back.type = 'button';
     back.title = 'Back to the page';
     back.addEventListener('click', () => closeAll());
