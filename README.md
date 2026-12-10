@@ -98,6 +98,12 @@ What it does:
 4. **Writes the config** with [`scripts/setup-site.mjs`](scripts/setup-site.mjs): `editor.path` rows, `channels` rows and `sc-studio.form` = `live`. It shows you a dry run first, only adds rows, and backs both configs up before saving.
 5. **Checks it** with your app on localhost in the visual editor.
 
+**Records on an Edge Delivery site?** If a record's preview page shows `x-schema-name`, `title` and the other fields as a list of headings, open the site's code repo and paste:
+
+> Use https://github.com/AEMXSC/sc-studio (read its AGENTS.md, "Make a site's records visual") to make the records on `<org>/<site>` look like real content. Show me each record page and the config changes before you apply them.
+
+It copies [`templates/blocks/da-form/`](templates/blocks/da-form/) into the site, writes one block per model that draws its record the way its channel shows it (a card, an email, an app screen), and makes each record's page its preview in SC Studio. [frescopa26](https://main--frescopa26--aemxsc.aem.page/roasts/morning-ritual) is the example.
+
 The org config write needs an org admin. You can also run the script yourself:
 
 ```bash
