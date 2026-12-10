@@ -34,6 +34,20 @@ blocks is out of scope.
   unchanged. A model is one record's shape: `oneOf` and `x-polymorphic` aren't supported,
   as in SDK 0.9.
 
+## Test it
+
+The WKND demo is the test case: `aemxsc/wknd-adventures`, shown in the Next.js app
+`https://wknd-next-sc.vercel.app/` (channels: desktop app and phone). Replace `<branch>`
+with the branch to test (`/` becomes `-`).
+
+- **Record mode** (SC Editor, the channel previews):
+  `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>#/aemxsc/wknd-adventures/wknd-next/hero/default`
+- **Page mode** (the visual editor on the app):
+  `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>&app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F`
+
+These records feed the live demo: typing autosaves to them. Undo, or don't Send, when
+trying edits.
+
 ## Target layout (mirrors schema-editor)
 
 ```
