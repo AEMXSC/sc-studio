@@ -62,7 +62,7 @@ test('Record and page links use the EW host they are given', () => {
 test('Edit model opens the model in Experience Workspace\'s schema editor, on the same host', () => {
   assert.equal(
     schemaEditorUrl('aemxsc', 'wknd-adventures', 'wknd-hero', 'https://da.live'),
-    'https://da.live/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/aemxsc/wknd-adventures/wknd-hero',
+    'https://da.live/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/aemxsc/wknd-adventures/schemas/wknd-hero',
   );
-  assert.match(schemaEditorUrl('o', 's', 'a b'), /^https:\/\/author\.aem\.live\/.*#\/o\/s\/a%20b$/);
+  assert.match(schemaEditorUrl('o', 's', 'a b'), /^https:\/\/author\.aem\.live\/.*#\/o\/s\/schemas\/a%20b$/);
 });

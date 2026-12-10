@@ -98,5 +98,5 @@ export function studioPageUrl(app, record, host, ew = ewOrigin()) {
  * schema-editor, GA): Studio edits records, the product edits their models.
  */
 export function schemaEditorUrl(org, site, name, ew = ewOrigin()) {
-  return `${ew}/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/${org}/${site}/${encodeURIComponent(name)}`;
+  return `${ew}/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/${org}/${site}/schemas/${encodeURIComponent(name)}`;
 }
