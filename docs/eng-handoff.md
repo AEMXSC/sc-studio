@@ -111,6 +111,13 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     Beyond EW's panel: opening "N changes" shows what those edits changed (the fields that
     differ between the saved versions on either side, or now for the newest group), and every
     comparison marks only the changed text. EW's history records who and when, not what.
+  - [x] Info: `sc-record-info`, from EW's file details (da-live `da-file-item`): Version
+    counts saved copies and Modified by names the latest editor, as EW does; Previewed and
+    Published link to their pages. A record adds status, title, location (copy), model and
+    first version. Basic | Metadata is nx2's segmented control; the model's metadata and
+    governance forms go in its `metadata` slot until the form pane is rebuilt. Tests 65/65.
+    Smoke-tested on WKND (record mode): both tabs, links, copy, Versions and References tabs.
+  - [ ] Publish: Send as EW's deploy popover (nx2 `ew-actions`).
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
