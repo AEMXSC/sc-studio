@@ -31,9 +31,13 @@ export function annotatedFields(schema) {
     }
     if (!node || typeof node !== 'object') return;
     const semantic = node['x-semantic-type'];
+    // SC Model Editor marks these with their own annotation; older schemas used x-semantic-type
+    let kind = ['reference', 'tags', 'asset'].includes(semantic) ? semantic : null;
+    if (node['x-reference']) kind = 'reference';
+    if (node['x-taxonomy'] && node.type === 'array') kind = 'tags';
     const field = {
       pattern: new RegExp(`^${pointer}$`),
-      kind: ['reference', 'tags', 'asset'].includes(semantic) ? semantic : null,
+      kind,
       schemas: node['x-reference']?.schemas ?? [],
       taxonomy: node['x-taxonomy']?.path ?? '/taxonomy',
       category: node['x-taxonomy']?.category ?? null,
@@ -42,7 +46,7 @@ export function annotatedFields(schema) {
       key: pointer.split('/').pop(),
     };
     if (field.kind || field.unique || field.translatable) out.push(field);
-    if (semantic === 'tags') return;
+    if (kind === 'tags') return;
     Object.entries(node.properties ?? {}).forEach(([k, child]) => walk(child, `${pointer}/${escapeKey(k)}`, seen));
     if (node.items) walk(node.items, `${pointer}/\\d+`, seen);
     // a list entry that is one of several models (page sections): each model's fields

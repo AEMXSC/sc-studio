@@ -15,10 +15,12 @@
  */
 /*
  * Content Fragment features from schema annotations (proposal: AEMXSC sc-hls-prototype,
- * docs/annotations.md). The SC SDK ignores x- keywords, so they're read from the raw schema:
+ * docs/annotations.md). The SC SDK ignores these x- keywords, so they're read from the raw
+ * schema. x-semantic-type is the SDK's (long-text, rich-text); older schemas also used it for
+ * "reference" and "tags", which still read.
  *
- *   "x-semantic-type": "reference", "x-reference": { "schemas": [...] }   record picker
- *   "x-semantic-type": "tags", "x-taxonomy": { "path", "category" }       tag picker
+ *   "x-reference": { "schemas": [...] }   on a string                      record picker
+ *   "x-taxonomy": { "path", "category" }  on a list of strings             tag picker
  *   "x-semantic-type": "asset"                                            image card (assets.js)
  *   "x-unique": true                                                      warns on a duplicate
  *   "x-translatable": true                                                badge on the label

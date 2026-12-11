@@ -89,8 +89,11 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   EW's form. The page builder is removed (out of scope). Studio's tests: 45/45. The SC Model
   Editor on 0.9: it checks the data schema and wraps it when it saves, so 0.9's
   missing-document-schema warning is dropped; the SDK's other warnings show without blocking
-  Save, as the SDK's own verdict (it had blocked every save). Tests 403/404: the one left is
-  the decision below on Fragment Reference and Tags.
+  Save, as the SDK's own verdict (it had blocked every save). Fragment Reference and Tags no
+  longer use `x-semantic-type`, which 0.9 keeps for its own `long-text` and `rich-text`:
+  a reference is a string with `x-reference`, tags a list of strings with `x-taxonomy`,
+  annotations the SDK ignores, so models raise no SDK warnings. Older models still read and
+  save in this form; records don't change. Tests 407/407.
 - [x] **2. Store and bus.** `core/session/bus.js` and `store.js`: one `RecordStore` per open
   record (record, schema, draft, history, save, busy and publish state), as schema-editor's
   `SchemaStore`. Its I/O is `adapters/record-repository.js` and the SDK's `createEngine`, both
