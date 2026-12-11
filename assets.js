@@ -20,13 +20,18 @@
  *   Advisor included), on the site's repository (aem.repositoryId in its DA config).
  *   A pick stores the delivery URL resolved by da.live's own helpers, as EW does.
  */
-// eslint-disable-next-line import/no-unresolved
-import { resolveAssetSelection } from 'https://da.live/nx2/utils/aem-assets/selection.js';
-// eslint-disable-next-line import/no-unresolved
-import { buildAssetSelectorProps } from 'https://da.live/nx2/utils/aem-assets/selector-props.js';
-// eslint-disable-next-line import/no-unresolved
-import { createImagesOnlyFilterSchema } from 'https://da.live/nx2/utils/aem-assets/filter-schema.js';
 import { isSourceBus } from './adapters/version-api.js';
+import getNx2 from './ui/shared/nx.js';
+
+const [
+  { resolveAssetSelection },
+  { buildAssetSelectorProps },
+  { createImagesOnlyFilterSchema },
+] = await Promise.all([
+  import(`${getNx2()}/utils/aem-assets/selection.js`),
+  import(`${getNx2()}/utils/aem-assets/selector-props.js`),
+  import(`${getNx2()}/utils/aem-assets/filter-schema.js`),
+]);
 
 const DA_ADMIN = 'https://admin.da.live';
 const SELECTOR_URL = 'https://experience.adobe.com/solutions/CQ-assets-selectors/static-assets/resources/assets-selectors.js';

@@ -33,7 +33,9 @@ function recordIndex({ org, site }) {
     if (!indexes.has(key)) {
       indexes.set(key, fetch(`${SC_API}/live/${org}/${site}/query.json?limit=1000`)
         .then((r) => (r.ok ? r.json() : { data: [] }))
-        .then((j) => (j.data ?? []).map((d) => ({ path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {} })))
+        .then((j) => (j.data ?? []).map((d) => ({
+          path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {},
+        })))
         .catch(() => []));
     }
     return indexes.get(key);

@@ -107,7 +107,7 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   returns is unchanged, so record mode, page mode and nested records didn't change. Selection
   and mode stay in `page.js` and `panels.js` until phase 3 moves those views. Tests 58/58;
   smoke test passed on the WKND demo (edit, draft, undo, JSON, page mode, Versions).
-- [ ] **3. Views rebuilt as Lit on nx2, one at a time.** Each view is rebuilt, not ported:
+- [x] **3. Views rebuilt as Lit on nx2, one at a time.** Each view is rebuilt, not ported:
   a Lit element in `ui/<view>/` drawn as Experience Workspace's own view is (nx2 components,
   S2 styles, EW's markup and CSS where EW has the view), so Studio looks like the rest of EW.
   Its old rules leave `studio.css`, and its pure logic lives in `core/` with tests in
@@ -231,7 +231,7 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     Split and comments (an app has no document view). Address rules in `core/model/address.js`.
     Tests 425/425. Smoke-tested on WKND in both modes: address focus and rest, Edit | Preview,
     device sizes, More, Draft | Live, reload, the details panel opening and closing.
-  - [ ] App frame: `sc-tool-panel` (`ui/tool-panel/`), the panel on the right as EW's tool
+  - [x] App frame: `sc-tool-panel` (`ui/tool-panel/`), the panel on the right as EW's tool
     panel (da-live `shared/tool-panel`, `da-tool-panel`): its views as tabs in its header, and
     Close; the canvas header's toggle opens it again on the view it last showed (`tools.js`).
     EW's own element moves each view into its shadow root, out of reach of Studio's code and
@@ -243,6 +243,8 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     channel preview in the middle, and Info, Versions and References in the tool panel (they
     were an overlay on the preview). Layouts compared in a mock first; option 1 (mirror EW)
     chosen, with the Outline kept beside the record.
+    Tests 424/424. Smoke-tested on WKND in both modes: tabs, Close and the header's reopen,
+    the Outline's jump (focus), EW's asset field on WKND's image URL fields.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;

@@ -53,16 +53,17 @@ export default function startNested({
   let current = null; // its live form
   let opening = Promise.resolve();
 
+  /** The trail: ← Page, then each open record (the clicks are handled below, on els.crumbs). */
   function drawCrumbs() {
     const back = make('button', 'crumb crumb-back', '← Page');
     back.type = 'button';
     back.title = 'Back to the page';
-    back.addEventListener('click', () => closeAll());
+    back.dataset.level = '-1';
     const trail = stack.map((level, i) => {
       if (i === stack.length - 1) return make('span', 'crumb crumb-here', level.name);
       const b = make('button', 'crumb', level.name);
       b.type = 'button';
-      b.addEventListener('click', () => { opening = opening.then(() => show(i)); });
+      b.dataset.level = String(i);
       return b;
     });
     const sep = () => {
@@ -73,8 +74,11 @@ export default function startNested({
     els.crumbs.replaceChildren(back, ...trail.flatMap((c) => [sep(), c]));
   }
 
-  /** Closes the live level (after its last save), then opens stack[index] live. */
-  async function show(index) {
+  /**
+   * Closes the live level (after its last save), then opens stack[index] live. `openNext` opens
+   * a record its references point to, one level deeper.
+   */
+  async function show(index, openNext) {
     stack.length = index + 1;
     await current?.close();
     current = null;
@@ -100,7 +104,7 @@ export default function startNested({
         },
         onPublished: (tiers) => onPublished(path, tiers),
         onHistory,
-        openRecord: (next) => open(next),
+        openRecord: openNext,
       });
       stack[index].name = nameOf(current, path);
       drawCrumbs();
@@ -118,7 +122,7 @@ export default function startNested({
       stack.push({ path, name: path.split('/').pop() });
       els.pane.hidden = false;
       onToggle(true);
-      await show(stack.length - 1);
+      await show(stack.length - 1, open);
     });
     return opening;
   }
@@ -136,6 +140,13 @@ export default function startNested({
     });
     return opening;
   }
+
+  els.crumbs.addEventListener('click', (e) => {
+    const level = e.target.closest('button[data-level]')?.dataset.level;
+    if (level === undefined) return;
+    if (level === '-1') closeAll();
+    else opening = opening.then(() => show(Number(level), open));
+  });
 
   return {
     open,

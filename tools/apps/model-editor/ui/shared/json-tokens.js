@@ -19,6 +19,7 @@
 const TOKEN = /("(?:[^"\\]|\\.)*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
 
 /** `[{ text, type }]` covering all of `json`; `type` is key, string, number, literal or null. */
+// eslint-disable-next-line import/prefer-default-export
 export function jsonTokens(json) {
   const tokens = [];
   const plain = (text) => { if (text) tokens.push({ text, type: null }); };

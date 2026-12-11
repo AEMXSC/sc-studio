@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// As schema-editor's adapters (adapters/index.js): EW's modules load from da.live by URL.
+// eslint-disable-next-line import/no-unresolved
 import { isDynamicMediaEnabled, shouldFilterApprovedAssets } from 'https://da.live/nx2/utils/aem-assets/config.js';
 
 /** The AEM Assets repository from the site's (then the org's) DA config, as EW reads it. */

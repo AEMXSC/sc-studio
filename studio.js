@@ -75,6 +75,12 @@ const $ = (id) => document.getElementById(id);
 let ctx;
 let channels = [];
 let tier = 'preview';
+let draft = null; // () => the live form's current data, once it has started
+let draftTimer;
+let switcher = null; // record mode's header (switcher.js), with the live form
+let outline = null; // record mode's Outline (outline.js)
+let tools = null; // record mode's tool panel (tools.js): Info, Versions, References
+let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
 /**
  * The record: Studio's own hash when it names one (the record switcher reloads Studio on a new
@@ -153,6 +159,17 @@ function fitDevice() {
   el.dataset.device = device;
 }
 
+/** Open in visual editor: the app page this record was opened from, else the channel on screen. */
+function pageLink() {
+  if (!switcher || !ctx) return;
+  const from = new URLSearchParams(window.location.search).get('from') ?? '';
+  const ch = channels[$('header').channel];
+  let app = '';
+  if (/^https?:\/\//.test(from)) app = from;
+  else if (ch) app = fill(ch.url, ctx.doc, 'preview');
+  switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
+}
+
 function render() {
   const ch = channels[$('header').channel];
   if (!ch) return;
@@ -166,27 +183,12 @@ function render() {
   pageLink();
 }
 
-/** Open in visual editor: the app page this record was opened from, else the channel on screen. */
-function pageLink() {
-  if (!switcher || !ctx) return;
-  const from = new URLSearchParams(window.location.search).get('from') ?? '';
-  const ch = channels[$('header').channel];
-  const app = /^https?:\/\//.test(from) ? from : (ch ? fill(ch.url, ctx.doc, 'preview') : '');
-  switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
-}
-
 /* ---- Live drafts: the channel shows unsaved changes as you type ----
  * Same messages as Frescopa Studio, so an app built for either Studio works in both:
  *   app -> Studio  { type: 'structured-content-ready' }
  *   Studio -> app  { type: 'structured-content', org, site, path, data }
  * Sent only with the live form and on the Preview tier, and only to the channel's own
  * origin. An app that doesn't listen still updates after Preview. */
-let draft = null; // () => the live form's current data, once it has started
-let draftTimer;
-let switcher = null; // record mode's header (switcher.js), with the live form
-let outline = null; // record mode's Outline (outline.js)
-let tools = null; // record mode's tool panel (tools.js): Info, Versions, References
-let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
 function sendDraft() {
   const frame = $('preview-frame');
@@ -319,27 +321,6 @@ function governanceForm(sdk, doc, schema) {
   };
 }
 
-/**
- * The Info panel's Metadata tab, under the record's schema name and title (ui/info): the
- * model's own metadata fields (x-metadata, see metadata-schema.js), then its governance form
- * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
- * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
- */
-function metadataTab(sdk, doc, live) {
-  const own = metadataFieldsOf(live.schema);
-  const governance = governanceForm(sdk, doc, live.schema);
-  return async (container) => {
-    if (own) await ownMetadataForm(sdk, doc, live, own, container);
-    if (governance) await governance(container);
-    if (!own && !governance) {
-      container.append(Object.assign(document.createElement('p'), {
-        className: 'info-note',
-        textContent: `The ${live.schema.title || live.schemaName} model has no metadata fields yet. Add them in SC Model Editor: a component of the model, picked as its Metadata fields; each field is delivered with the record or kept internal.`,
-      }));
-    }
-  };
-}
-
 const INTERNAL_SAVE_MS = 600;
 
 /** The model's own metadata fields as a form; each change is saved where its field is kept. */
@@ -361,7 +342,8 @@ async function ownMetadataForm(sdk, doc, live, own, container) {
   const saveInternal = (data) => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      const { html, error } = convertJsonToHtml({ json: { metadata: { schemaName: live.schemaName }, data } });
+      const json = { metadata: { schemaName: live.schemaName }, data };
+      const { html, error } = convertJsonToHtml({ json });
       if (error) { status.textContent = error; return; }
       const body = new FormData();
       body.append('data', new Blob([html], { type: 'text/html' }));
@@ -373,7 +355,10 @@ async function ownMetadataForm(sdk, doc, live, own, container) {
   let metaForm = null; // <sc-form>, EW's form (ui/form)
   const engine = sdkEngine({
     schema: own.schema,
-    document: { metadata: { schemaName: live.schemaName }, data: metadataValues(own.fields, live.metadata(), internalData) },
+    document: {
+      metadata: { schemaName: live.schemaName },
+      data: metadataValues(own.fields, live.metadata(), internalData),
+    },
     onChange: () => {
       metaForm?.refresh();
       const { delivered, internal } = splitMetadata(own.fields, engine.getState().document.data);
@@ -391,6 +376,27 @@ async function ownMetadataForm(sdk, doc, live, own, container) {
     engine, doc, fields: annotatedFields(own.schema),
   });
   form.replaceChildren(metaForm);
+}
+
+/**
+ * The Info panel's Metadata tab, under the record's schema name and title (ui/info): the
+ * model's own metadata fields (x-metadata, see metadata-schema.js), then its governance form
+ * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
+ * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
+ */
+function metadataTab(sdk, doc, live) {
+  const own = metadataFieldsOf(live.schema);
+  const governance = governanceForm(sdk, doc, live.schema);
+  return async (container) => {
+    if (own) await ownMetadataForm(sdk, doc, live, own, container);
+    if (governance) await governance(container);
+    if (!own && !governance) {
+      container.append(Object.assign(document.createElement('p'), {
+        className: 'info-note',
+        textContent: `The ${live.schema.title || live.schemaName} model has no metadata fields yet. Add them in SC Model Editor: a component of the model, picked as its Metadata fields; each field is delivered with the record or kept internal.`,
+      }));
+    }
+  };
 }
 
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
@@ -505,7 +511,11 @@ async function liveForm(sdk, doc, config) {
       doc,
       daFetch,
       token: sdk.token,
-      model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: schemaEditorUrl(doc.org, doc.site, live.schemaName) },
+      model: {
+        name: live.schemaName,
+        title: live.schema.title || live.schemaName,
+        url: schemaEditorUrl(doc.org, doc.site, live.schemaName),
+      },
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
       metadata: () => {
         const { schemaName = live.schemaName, title = '' } = live.metadata();

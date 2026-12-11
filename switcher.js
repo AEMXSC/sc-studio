@@ -22,8 +22,7 @@
  */
 import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, studioRecordUrl } from './adapters/shell.js';
-import { recordTitle } from './core/model/record-helpers.js';
-import { siblings } from './core/model/record-helpers.js';
+import { recordTitle, siblings } from './core/model/record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
@@ -97,7 +96,8 @@ export default function startSwitcher({ el, doc, daFetch }) {
       // the link updates da.live's address; Studio reloads itself on the record (a modified click
       // opens a new tab as usual)
       a.addEventListener('click', (e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || item.path === path) return;
+        const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+        if (e.button !== 0 || modified || item.path === path) return;
         const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
         // a hash-only change doesn't reload this frame either: set it, then reload
         setTimeout(() => {

@@ -17,11 +17,16 @@
  * Experience Workspace's Spectrum 2 UI library (da-nx nx2), as its own apps load it. Studio's
  * views are Lit elements built from nx2's components and styles, so they look as EW's do.
  */
-const NX2 = 'https://da.live/nx2';
+const NX = 'https://da.live/nx';
 
-export default function getNx2() { return NX2; }
+/**
+ * Base URL of da-nx's nx2 build, as schema-editor's ui/shared/nx.js has it: modules load as
+ * `await import(`${getNx2()}/…`)`, never by a literal URL (lint enforces it). nx2 is expected
+ * to become nx; then this returns `NX` and nothing else changes.
+ */
+export default function getNx2() { return `${NX}2`; }
 
 // nx2's components draw their icons (the dialog's close…) from codeBase/img/icons: Studio's own
 // copies, so they load from Studio's origin
-const { setConfig } = await import(`${NX2}/scripts/nx.js`);
+const { setConfig } = await import(`${getNx2()}/scripts/nx.js`);
 await setConfig({ codeBase: new URL('..', import.meta.url).href.replace(/\/$/, '') });

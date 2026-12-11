@@ -13,9 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Page mode sends from its own toolbar (#publish-btn). The record panel it shows beside the page reuses
-// record mode's toolbar (.live-head), so each action there must be hidden in page mode, or page mode
-// shows two Send buttons (#32 did). These checks read studio.html and studio.css; no browser needed.
+// Page mode sends from its own toolbar (#publish-btn). The record panel it shows beside the page
+// reuses record mode's toolbar (.live-head), so each action there must be hidden in page mode, or
+// page mode shows two Send buttons (#32 did). These checks read studio.html and studio.css; no
+// browser needed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -63,17 +64,17 @@ test('page mode keeps its own Send', () => {
 
 test('a menu button hides when every item in its menu starts hidden', () => {
   const buttons = [...html.matchAll(/<button\b[^>]*\bid="([^"]+)"[^>]*\bpopovertarget="([^"]+)"/g)];
-  for (const [, button, menu] of buttons) {
+  buttons.forEach(([, button, menu]) => {
     assert.match(html, new RegExp(`\\bid="${menu}"[^>]*\\bpopover\\b`), `#${button} opens #${menu}, which exists`);
     // menus only (class="menu"): a flat list of links and buttons
     const m = html.match(new RegExp(`<div\\b[^>]*\\bclass="menu"[^>]*\\bid="${menu}"[^>]*>([\\s\\S]*?)</div>`));
-    if (!m) continue;
+    if (!m) return;
     const items = [...m[1].matchAll(/<(a|button)\b([^>]*)>/g)];
     assert.ok(items.length, `#${menu} has items`);
-    if (!items.every(([, , attrs]) => /\shidden\b/.test(attrs))) continue;
+    if (!items.every(([, , attrs]) => /\shidden\b/.test(attrs))) return;
     const ok = hiding.some((s) => s.startsWith(`#${button}:has(`) && s.includes(`#${menu}`) && s.includes('[hidden]'));
     assert.ok(ok, `#${button} would open an empty #${menu}: hide it with "#${button}:has(+ #${menu} > …[hidden])"`);
-  }
+  });
 });
 
 test('page mode has a back link to the site\'s files, like record mode\'s header', () => {

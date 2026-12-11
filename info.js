@@ -49,8 +49,8 @@ const aemEnv = (env) => (env?.lastModified
  * @param {() => { schemaName: string, title: string }} o.metadata the record's own metadata
  * @param {(container: HTMLElement) => Promise<void>} o.governance renders the model's
  *   metadata and governance forms into the Metadata tab
- * @param {Object<string, { title: string, render: (container: HTMLElement) => (void | Promise<void>) }>} o.views
- *   the other views (versions, references), drawn each time they are shown
+ * @param {Object<string, { title: string, render: Function }>} o.views the other views
+ *   (versions, references): `render(el)` draws one each time it is shown
  * @returns {{ id: string, label: string, el: HTMLElement, onShow: () => void }[]} the views,
  *   for the tool panel: Info first
  */

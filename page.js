@@ -77,6 +77,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   };
   let draftTimer;
   let opens = 0;
+  let panels = null; // the tool panel's views (panels.js), once the chrome is wired
   // ?record=: the record to open in the rail once the app passes the channels check
   const asked = new URLSearchParams(window.location.search).get('record') ?? '';
   let pendingRecord = asked.startsWith('/') ? asked : '';
@@ -87,70 +88,6 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   const els = {
     form: $('live-form'), status: $('live-status'), send: $('live-send'),
   };
-
-  function open(input) {
-    const url = appUrl(input);
-    if (!url) {
-      setStatus('Enter the app\'s address, e.g. my-app.vercel.app or localhost:3001', 'err');
-      return;
-    }
-    Object.assign(state, {
-      origin: url.origin, org: '', site: '', allowed: false, check: null,
-    });
-    header.openHref = url.href;
-    const opened = ++opens; // a later open wins
-    if (document.readyState === 'complete') frame.src = url.href;
-    else window.addEventListener('load', () => { if (opened === opens) frame.src = url.href; }, { once: true });
-    showLocation(url.href);
-    remember(state.href);
-    setStatus('Opening the app…');
-  }
-
-  /** The app told us which DA site it reads: only listed apps (or localhost) may edit. */
-  async function onPage({
-    site, records, labels, url, outline, head,
-  }) {
-    showLocation(url);
-    // the records on the page, named as the app shows them (for Publish)
-    state.records = (Array.isArray(records) ? records : [])
-      .filter((path) => typeof path === 'string' && path.startsWith('/'))
-      .map((path) => ({ path, label: (typeof labels?.[path] === 'string' && labels[path]) || path.split('/').pop() }));
-    const [, org, name] = SITE.exec(site ?? '') ?? [];
-    if (!org) {
-      setStatus('This app doesn\'t say which Experience Workspace site it reads. Add <meta name="sc:site" content="org/site"> (see the README).', 'err');
-      return;
-    }
-    if (org !== state.org || name !== state.site || !state.check) {
-      Object.assign(state, { org, site: name, allowed: false });
-      Object.assign(header, { backHref: siteFilesUrl(org, name), backLabel: name });
-      // one check per site, shared by the page reports that arrive while it runs
-      state.check = connected.then(({ sdk }) => Promise.all([
-        loadSiteConfig({ org, site: name }, sdk.token),
-        loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
-      ])).then(([config, orgConfig]) => {
-        state.repo = repositoryConfig(config, orgConfig);
-        state.config = config;
-        return LOCAL_HOST.test(new URL(state.origin).hostname) || channelOrigins(config, org, name).includes(state.origin);
-      });
-    }
-    state.allowed = await state.check;
-    if (!state.allowed) {
-      setStatus(`This app isn't listed in ${org}/${name}'s channels, so it can't be edited here. Add it to the site's "channels" sheet.`, 'err');
-      return;
-    }
-    post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
-    panels?.page({ outline, head });
-    // back from record mode (Open in visual editor): that record opens in the rail
-    if (pendingRecord) {
-      const path = pendingRecord;
-      pendingRecord = '';
-      openRecord(path);
-    }
-    const count = records?.length ?? 0;
-    const recordsHere = `${count} ${count === 1 ? 'record' : 'records'} on this page`;
-    header.addressTitle = `${org}/${name} · ${recordsHere}`;
-    setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
-  }
 
   /** Like Universal Editor's location: the address follows the app as you navigate in it. */
   function showLocation(href) {
@@ -165,6 +102,25 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     url.searchParams.delete('tier'); // Studio adds it; the author never typed it
     state.href = url.href;
     header.href = url.href; // the bar shows it at rest, not while the author types
+  }
+
+  function open(input) {
+    const url = appUrl(input);
+    if (!url) {
+      setStatus('Enter the app\'s address, e.g. my-app.vercel.app or localhost:3001', 'err');
+      return;
+    }
+    Object.assign(state, {
+      origin: url.origin, org: '', site: '', allowed: false, check: null,
+    });
+    header.openHref = url.href;
+    opens += 1;
+    const opened = opens; // a later open wins
+    if (document.readyState === 'complete') frame.src = url.href;
+    else window.addEventListener('load', () => { if (opened === opens) frame.src = url.href; }, { once: true });
+    showLocation(url.href);
+    remember(state.href);
+    setStatus('Opening the app…');
   }
 
   function sendDraft() {
@@ -192,8 +148,6 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     showHistory(); // history is per record
     $('edit-schema').hidden = true;
     $('open-record').hidden = true;
-    // the rail's tabs decide what shows (panels.js): the form stays hidden behind Versions
-    $('live').hidden = panels ? !panels.showing('properties') : false;
     $('live').classList.remove('empty');
     Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
     $('record-bar').hidden = false;
@@ -235,6 +189,53 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       els.status.textContent = error.message;
       state.path = '';
     }
+  }
+
+  /** The app told us which DA site it reads: only listed apps (or localhost) may edit. */
+  async function onPage({
+    site, records, labels, url, outline, head,
+  }) {
+    showLocation(url);
+    // the records on the page, named as the app shows them (for Publish)
+    state.records = (Array.isArray(records) ? records : [])
+      .filter((path) => typeof path === 'string' && path.startsWith('/'))
+      .map((path) => ({ path, label: (typeof labels?.[path] === 'string' && labels[path]) || path.split('/').pop() }));
+    const [, org, name] = SITE.exec(site ?? '') ?? [];
+    if (!org) {
+      setStatus('This app doesn\'t say which Experience Workspace site it reads. Add <meta name="sc:site" content="org/site"> (see the README).', 'err');
+      return;
+    }
+    if (org !== state.org || name !== state.site || !state.check) {
+      Object.assign(state, { org, site: name, allowed: false });
+      Object.assign(header, { backHref: siteFilesUrl(org, name), backLabel: name });
+      // one check per site, shared by the page reports that arrive while it runs
+      state.check = connected.then(({ sdk }) => Promise.all([
+        loadSiteConfig({ org, site: name }, sdk.token),
+        loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
+      ])).then(([config, orgConfig]) => {
+        state.repo = repositoryConfig(config, orgConfig);
+        state.config = config;
+        return LOCAL_HOST.test(new URL(state.origin).hostname)
+          || channelOrigins(config, org, name).includes(state.origin);
+      });
+    }
+    state.allowed = await state.check;
+    if (!state.allowed) {
+      setStatus(`This app isn't listed in ${org}/${name}'s channels, so it can't be edited here. Add it to the site's "channels" sheet.`, 'err');
+      return;
+    }
+    post('sc:mode', { edit: state.edit, accepts: true }); // the app may start inline edits on click
+    panels?.page({ outline, head });
+    // back from record mode (Open in visual editor): that record opens in the rail
+    if (pendingRecord) {
+      const path = pendingRecord;
+      pendingRecord = '';
+      openRecord(path);
+    }
+    const count = records?.length ?? 0;
+    const recordsHere = `${count} ${count === 1 ? 'record' : 'records'} on this page`;
+    header.addressTitle = `${org}/${name} · ${recordsHere}`;
+    setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
   }
 
   /** The rail's second line, as in Universal Editor: the selected field with its type. */
@@ -281,7 +282,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     else if (type === 'sc:edit') onEdit(msg);
   });
 
-  /** A site file: a record (structured content, opens in Properties) or a page (opens in the app). */
+  /** A site file: a record (structured content, opens in Properties) or a page (in the app). */
   async function inspect(path) {
     const { daFetch } = await connected;
     const bus = await isSourceBus(daFetch, state.org, state.site);
@@ -296,12 +297,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     return { record: true, schema: json?.metadata?.schemaName ?? '' };
   }
 
-  let panels = null;
-
   /** The header and rail menus, laid out like Universal Editor's. */
   function wireChrome() {
     document.body.classList.add('page-mode');
-    // who is signed in, for Versions' "Only me": the IMS profile, with the token Studio already holds
+    // who is signed in, for Versions' "Only me": the IMS profile, on the token Studio holds
     connected.then(({ sdk }) => imsEmail(sdk.token))
       .then((email) => { state.email = email; if (panels?.showing('versions')) panels.show('versions'); })
       .catch(() => {});
@@ -310,7 +309,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       where: () => ({
         org: state.org, site: state.site, origin: state.origin, url: state.href,
       }),
-      connected: connected.then(({ daFetch }) => ({ daFetch, sourceBus: (org, site) => isSourceBus(daFetch, org, site) })),
+      connected: connected.then(({ daFetch }) => ({
+        daFetch,
+        sourceBus: (org, site) => isSourceBus(daFetch, org, site),
+      })),
       navigate: (href) => {
         const url = appUrl(href);
         if (url) frame.src = url.href;
@@ -328,7 +330,9 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     // Publish works on every record on the page, as in Universal Editor (publish.js)
     connected.then(({ sdk, daFetch }) => wirePublish({
       el: $('publish-btn'),
-      page: () => ({ org: state.org, site: state.site, records: state.allowed ? state.records : [] }),
+      page: () => ({
+        org: state.org, site: state.site, records: state.allowed ? state.records : [],
+      }),
       daFetch,
       token: sdk.token,
       beforePublish: async () => {

@@ -44,13 +44,17 @@ const make = (tag, props = {}, ...children) => {
  * @param {object} o
  * @param {(type: string, payload?: object) => void} o.post a message to the app (bridge)
  * @param {() => { org: string, site: string, origin: string, url: string }} o.where
- * @param {Promise<{ daFetch: Function, sourceBus: (org: string, site: string) => Promise<boolean> }>} o.connected
+ * @param {Promise<{ daFetch: Function, sourceBus: Function }>} o.connected the signed-in fetch,
+ *   and `sourceBus(org, site)`: whether a site is on Helix 6
  * @param {(url: string) => void} o.navigate load an address in the app's frame
- * @param {(path: string) => Promise<{ record: boolean, schema?: string }>} o.inspect what a site file is
+ * @param {(path: string) => Promise<{ record: boolean, schema?: string }>} o.inspect what a site
+ *   file is
  * @param {() => object[]} o.channels the site's channels rows
  * @param {(path: string) => void} o.openRecord
- * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} o.editPage the page editor's URL
- * @param {() => ({ label: string, render: (el: HTMLElement) => void } | null)} o.versions the open record's
+ * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} o.editPage
+ *   the page editor's URL
+ * @param {() => ({ label: string, render: (el: HTMLElement) => void } | null)} o.versions the
+ *   open record's history (record mode's Versions view), or null when none is open
  */
 export default function startPanels({
   post, where, connected, navigate, inspect, channels, openRecord, editPage, versions,
@@ -58,25 +62,9 @@ export default function startPanels({
   const $ = (id) => document.getElementById(id);
   let outline = [];
   let head = null;
-  const tools = startTools({
-    panel: $('tools'),
-    header: $('header'),
-    views: [
-      { id: 'properties', label: 'Properties', el: $('live') },
-      { id: 'outline', label: 'Outline', el: $('panel-outline') },
-      {
-        // eslint-disable-next-line no-use-before-define
-        id: 'browse', label: 'Files', el: $('panel-browse'), onShow: () => browseRoot(),
-      },
-      { id: 'page', label: 'Page', el: $('panel-page') },
-      {
-        // eslint-disable-next-line no-use-before-define
-        id: 'versions', label: 'Versions', el: $('panel-versions'), onShow: () => renderVersions(),
-      },
-    ],
-  });
+  let tools = null; // the tool panel (tools.js): started below, once its views can draw
   const show = (name) => tools.show(name);
-  const current = () => tools.active();
+  const current = () => tools?.active();
 
   // ---- Versions ----
   function renderVersions() {
@@ -104,7 +92,7 @@ export default function startPanels({
     pageMeta.head = head;
     pageMeta.records = outline;
     pageMeta.editUrl = '';
-    // a document at this path in the site (a page of an Edge Delivery site, or one kept for this route)
+    // a document at this path in the site (an Edge Delivery page, or one kept for this route)
     const { org, site, url } = where();
     if (!head || !org || !url) return;
     let path;
@@ -128,7 +116,7 @@ export default function startPanels({
     return listingItems(await resp.json(), folder, bus);
   }
 
-  /** The site path of the page in the app now (index for a folder's own page), to mark it in the tree. */
+  /** The site path of the app's page now (index for a folder's own page), marked in the tree. */
   function currentPath() {
     try {
       const { pathname } = new URL(where().url);
@@ -179,6 +167,22 @@ export default function startPanels({
 
   $('browse-refresh').addEventListener('click', () => browse.refresh());
 
+  tools = startTools({
+    panel: $('tools'),
+    header: $('header'),
+    views: [
+      { id: 'properties', label: 'Properties', el: $('live') },
+      { id: 'outline', label: 'Outline', el: $('panel-outline') },
+      {
+        id: 'browse', label: 'Files', el: $('panel-browse'), onShow: browseRoot,
+      },
+      { id: 'page', label: 'Page', el: $('panel-page') },
+      {
+        id: 'versions', label: 'Versions', el: $('panel-versions'), onShow: renderVersions,
+      },
+    ],
+  });
+
   return {
     show,
     /** Whether a panel is the one on screen. */
@@ -191,7 +195,10 @@ export default function startPanels({
       renderPage();
       if (current() === 'browse') browseRoot();
     },
-    /** Something was selected in the app (or in Outline), a record or one of its fields: show its form, or its versions if they're open. */
+    /**
+     * Something was selected in the app (or in Outline), a record or one of its fields: show its
+     * form, or its versions if they're open.
+     */
     selected(path, field = '') {
       pageOutline.selectedPath = path;
       pageOutline.selectedField = field || '';

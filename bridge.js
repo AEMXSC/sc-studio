@@ -30,7 +30,8 @@
  * Inert unless SC Studio frames the page. Messages (all carry v: 1):
  *   app -> Studio  sc:ready (no data) · sc:page { site, url, records, labels, outline, head }
  *                  sc:select { path, field, label, kind, inline } · sc:edit { path, field, value }
- *   Studio -> app  sc:connect { edit, accepts } · sc:mode { edit, accepts } · sc:record { path, data }
+ *   Studio -> app  sc:connect { edit, accepts } · sc:mode { edit, accepts }
+ *                  sc:record { path, data }
  *                  (accepts: the app passed Studio's channels check, so text fields edit on click)
  *                  sc:draft { path, data }  (also re-dispatched as a window "sc:draft" event)
  *                  sc:reveal { path, field }  (Studio's Outline: scroll to it and select it)
@@ -68,7 +69,8 @@
 
   let studio = null; // Studio's origin, once it has connected
   let edit = false;
-  let accepts = false; // Studio has checked this app and takes its edits: start inline edits on click
+  // Studio has checked this app and takes its edits: start inline edits on click
+  let accepts = false;
   let selected = null; // { root, el, path, field }
   // { el, path, field, type, start, base, ready, timer }: editable from the click; `ready` once
   // Studio has sent the record, which it needs before it accepts an edit
@@ -107,7 +109,8 @@
   const recordOf = (el) => el?.closest('[data-content-path]') ?? null;
   const fieldOf = (el) => props[el.dataset.aueProp] ?? el.dataset.aueProp;
   const typeOf = (el) => el.dataset.aueType || 'text';
-  const send = (type, payload = {}) => studio && window.parent.postMessage({ ...payload, v: V, type }, studio);
+  const send = (type, payload = {}) => studio
+    && window.parent.postMessage({ ...payload, v: V, type }, studio);
 
   const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const textOf = (el) => (el.dataset.aueType === 'media' ? '' : el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300));
@@ -154,7 +157,8 @@
   /** The records in document order (each once), how deep each sits in another, and its fields. */
   function outlineOf(roots, labels) {
     const seen = new Set();
-    return roots.filter((el) => !seen.has(el.dataset.contentPath) && seen.add(el.dataset.contentPath))
+    const first = (el) => !seen.has(el.dataset.contentPath) && seen.add(el.dataset.contentPath);
+    return roots.filter(first)
       .map((root) => {
         let depth = 0;
         for (let up = recordOf(root.parentElement); up; up = recordOf(up.parentElement)) depth += 1;
@@ -163,7 +167,11 @@
           const field = fieldOf(el);
           if (recordOf(el) !== root || fields.some((f) => f.field === field)) return;
           fields.push({
-            field, label: el.dataset.aueLabel || field, kind: typeOf(el), text: textOf(el), media: mediaOf(el),
+            field,
+            label: el.dataset.aueLabel || field,
+            kind: typeOf(el),
+            text: textOf(el),
+            media: mediaOf(el),
           });
         });
         return {
@@ -270,7 +278,7 @@
     }
   }
 
-  /** Editable at once, with the text the app shows; Studio's stored value replaces it in onRecord. */
+  /** Editable at once, with the text the app shows; Studio's stored value replaces it later. */
   function startEditing(el, path, field) {
     const type = typeOf(el);
     // innerText applies CSS text-transform: show and read the text as stored (an uppercase
@@ -357,7 +365,8 @@
     }
     // a Studio that doesn't send `accepts` only allows editing from here
     const target = selected?.el;
-    if (!accepts && target && selected.path === path && INLINE.has(typeOf(target)) && editing?.el !== target) {
+    const inline = target && INLINE.has(typeOf(target));
+    if (!accepts && inline && selected.path === path && editing?.el !== target) {
       startEditing(target, path, selected.field);
     }
     if (!editing || editing.ready || editing.path !== path) return;

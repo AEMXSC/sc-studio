@@ -22,7 +22,8 @@ import { readRecord, linkedBlocks, formValue } from '../templates/blocks/da-form
 const row = (key, value) => `<div><div><h3>${key}</h3></div><div>${value}</div></div>`;
 const list = (...items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
 
-// As aem.page renders a channel doc with an object (cta) and a list of objects (stats), wrappers included
+// As aem.page renders a channel doc with an object (cta) and a list of objects (stats), wrappers
+// included
 const APP = `<main><div class="section">
   <div class="da-form-wrapper"><div class="da-form">${row('x-schema-name', 'channel-app')}${row('title', 'App version: Help desk')}</div></div>
   <div class="channel-app-wrapper"><div class="channel-app">
