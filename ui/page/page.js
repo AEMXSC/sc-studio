@@ -33,6 +33,7 @@ import imsEmail from '../../adapters/ims.js';
 import { LOCAL_HOST, appUrl } from '../../core/model/address.js';
 import '../canvas-header/canvas-header.js';
 import './record-head.js';
+import './empty-state.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;

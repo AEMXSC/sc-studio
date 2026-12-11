@@ -46,11 +46,7 @@
         <sc-page-metadata id="page-meta"></sc-page-metadata>
       </sc-rail-panel>
       <div class="live" id="live" hidden>
-        <div class="rail-empty">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 19 9 31l12 4 4 12z"/><path d="M41 9v12M35 15h12"/></svg>
-          <p class="rail-empty-title">Nothing selected</p>
-          <p>Select content in the app to edit it in this panel.</p>
-        </div>
+        <sc-empty-state heading="Nothing selected">Select content in the app to edit it in this panel.</sc-empty-state>
         <!-- record mode: back to the folder, the record's title, the folder's other records (ui/switcher/switcher.js) -->
         <sc-record-switch id="record-switch" role="navigation" aria-label="Record" hidden></sc-record-switch>
         <!-- record mode: the record as Experience Workspace's form outline (ui/outline/controller.js) -->
