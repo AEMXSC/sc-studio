@@ -325,7 +325,7 @@ function governanceForm(sdk, doc, schema, decorate) {
 }
 
 /**
- * The Info panel's Metadata tab: the record's shared metadata (schema name, title), then the
+ * The Info panel's Metadata tab, under the record's schema name and title (ui/info): the
  * model's own metadata fields (x-metadata, see metadata-schema.js), then its governance form
  * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
  * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
@@ -334,19 +334,6 @@ function metadataTab(sdk, doc, live, decorate) {
   const own = metadataFieldsOf(live.schema);
   const governance = governanceForm(sdk, doc, live.schema, decorate);
   return async (container) => {
-    const { schemaName = live.schemaName, title = '' } = live.metadata();
-    // as the Basic tab draws its rows (info.js)
-    const row = (label, value) => {
-      const div = Object.assign(document.createElement('div'), { className: 'info-row' });
-      div.append(
-        Object.assign(document.createElement('dt'), { textContent: label }),
-        Object.assign(document.createElement('dd'), { textContent: value || '—' }),
-      );
-      return div;
-    };
-    const shared = Object.assign(document.createElement('dl'), { className: 'info-list' });
-    shared.append(row('Schema name', schemaName), row('Title', title));
-    container.append(shared);
     if (own) await ownMetadataForm(sdk, doc, live, own, container, decorate);
     if (governance) await governance(container);
     if (!own && !governance) {
@@ -530,6 +517,10 @@ async function liveForm(sdk, doc, config) {
       token: sdk.token,
       model: { name: live.schemaName, title: live.schema.title || live.schemaName, url: schemaEditorUrl(doc.org, doc.site, live.schemaName) },
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
+      metadata: () => {
+        const { schemaName = live.schemaName, title = '' } = live.metadata();
+        return { schemaName, title };
+      },
       governance: metadataTab(sdk, doc, live, decorate),
       views: {
         versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },

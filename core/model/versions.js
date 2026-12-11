@@ -40,9 +40,26 @@ export function versionSpan(list) {
     ? {
       first: { at: items[0].timestamp, by: who(items[0]) },
       last: { at: items.at(-1).timestamp, by: who(items.at(-1)) },
-      count: items.length,
     }
     : null;
+}
+
+/**
+ * Version and Modified by, as Experience Workspace's file details show them (da-live
+ * shared/da-file-item/item.js `fetchDaStatus`): the saved copies, each once, whichever store
+ * keeps them, and who made the latest entry, by the name part of their email. Null when the
+ * history couldn't be read.
+ * @param {{ timestamp: number, url?: string, users?: { email: string }[] }[] | null} list
+ * @returns {{ version: number, modifiedBy: string } | null}
+ */
+export function fileDetails(list) {
+  if (!Array.isArray(list)) return null;
+  const latest = list.reduce((a, b) => (!a || b.timestamp > a.timestamp ? b : a), null);
+  const names = (latest?.users ?? []).map((u) => u.email?.split('@')[0]).filter(Boolean);
+  return {
+    version: new Set(list.map((v) => v.url).filter(Boolean)).size,
+    modifiedBy: names.join(', ').toLowerCase() || 'anonymous',
+  };
 }
 
 /**

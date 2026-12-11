@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dateParts, editSpan, textChange, timelineItems, timelineKey,
+  dateParts, editSpan, fileDetails, textChange, timelineItems, timelineKey,
 } from '../../../core/model/versions.js';
 import { versionRows } from '../../../core/model/record-helpers.js';
 
@@ -84,4 +84,18 @@ test('an agent\'s edits are marked, as Experience Workspace marks them', () => {
 test('date and time as the Versions panel shows them', () => {
   const at = new Date(2026, 11, 10, 15, 59).getTime();
   assert.deepEqual(dateParts(at), { date: 'Dec 10, 2026', time: '3:59 PM' });
+});
+
+test('version count and last modifier as Experience Workspace\'s file details show them', () => {
+  const list = [
+    { timestamp: 100, url: '/versionsource/a/1.html', users: [{ email: 'Ann@x.com' }] },
+    { timestamp: 300, users: [{ email: 'Bo.Lee@x.com' }, { email: 'cy@x.com' }] },
+    { timestamp: 200, url: '/versionsource/a/2.html', users: [{ email: 'ann@x.com' }] },
+    { timestamp: 250, url: '/versionsource/a/2.html', users: [] },
+  ];
+  assert.deepEqual(fileDetails(list), { version: 2, modifiedBy: 'bo.lee, cy' }, 'saved copies only, once each');
+  assert.deepEqual(fileDetails([{ timestamp: 1, url: 'https://bus/.versions/01J', users: [{ email: 'a@x' }] }]), { version: 1, modifiedBy: 'a' }, 'Source Bus copies count');
+  assert.deepEqual(fileDetails([]), { version: 0, modifiedBy: 'anonymous' });
+  assert.deepEqual(fileDetails([{ timestamp: 1, users: [] }]), { version: 0, modifiedBy: 'anonymous' });
+  assert.equal(fileDetails(null), null, 'history unreadable');
 });

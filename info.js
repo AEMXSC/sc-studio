@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 /*
- * Record mode's Info panel, as the Content Fragment editor's right panel: Basic (status, title,
- * location, model, first and last versions, previewed and published, by whom) and Metadata
- * (the model's governance record, if it names one: MLR status, job code, reviewers). It docks
- * beside the channel preview, which narrows to make room and stays live.
+ * Record mode's Info panel, as the Content Fragment editor's right panel: its views (Info,
+ * Versions, References) are tabs in the panel's header, and it docks beside the channel
+ * preview, which narrows to make room and stays live. The Info view is the `sc-record-info`
+ * element (ui/info): Basic, the record's details as Experience Workspace shows a file's, and
+ * Metadata, the record's own metadata and the model's metadata and governance forms.
  */
 import versionApi from './adapters/version-api.js';
-import { when, publishState, versionSpan } from './core/model/versions.js';
+import { fileDetails, publishState, versionSpan } from './core/model/versions.js';
+import './ui/info/info.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
@@ -30,6 +32,11 @@ const make = (tag, props = {}, ...children) => {
   el.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
   return el;
 };
+
+/** AEM's status for one environment, as the Info view shows it: when, by whom and where. */
+const aemEnv = (env) => (env?.lastModified
+  ? { at: env.lastModified, by: env.lastModifiedBy ?? '', url: env.url ?? '' }
+  : null);
 
 /**
  * @param {object} o
@@ -41,32 +48,32 @@ const make = (tag, props = {}, ...children) => {
  * @param {string} o.token for AEM's status (the content source token)
  * @param {{ name: string, title: string, url: string }} o.model
  * @param {() => string} o.title the record's title
- * @param {((container: HTMLElement) => Promise<void>) | null} o.governance renders the
- *   governance form into the Metadata tab, or null when the model has none
+ * @param {() => { schemaName: string, title: string }} o.metadata the record's own metadata
+ * @param {(container: HTMLElement) => Promise<void>} o.governance renders the model's
+ *   metadata and governance forms into the Metadata tab
  * @param {Object<string, { title: string, render: (container: HTMLElement) => (void | Promise<void>) }>} o.views
  *   the panel's other views (versions, references), drawn each time they open
  * @returns {{ refresh: () => void }}
  */
 export default function startInfo({
-  toggle, panel, doc, daFetch, token, model, title, governance, views: extra = {},
+  toggle, panel, doc, daFetch, token, model, title, metadata, governance, views: extra = {},
 }) {
   const { org, site, path } = doc;
-  const tabs = make('div', { className: 'info-tabs', role: 'tablist' });
-  const basic = make('div', { className: 'info-body', role: 'tabpanel' });
-  const meta = make('div', { className: 'info-body', role: 'tabpanel', hidden: true });
-  const tab = (label, body) => {
-    const b = make('button', { type: 'button', role: 'tab', textContent: label });
-    b.addEventListener('click', () => select(b, body));
-    return b;
-  };
-  const basicTab = tab('Basic', basic);
-  const metaTab = tab('Metadata', meta);
-  tabs.append(basicTab, metaTab);
+  const info = document.createElement('sc-record-info');
+  const forms = make('div', { slot: 'metadata' });
+  info.append(forms);
+  let formsStarted = false;
+  info.addEventListener('tab', (e) => {
+    if (e.detail.tab !== 'metadata' || formsStarted) return;
+    formsStarted = true;
+    governance(forms).catch((error) => forms.append(make('p', { className: 'info-note', textContent: error.message })));
+  });
+
   const close = make('button', {
     type: 'button', className: 'icon info-close', ariaLabel: 'Close panel', title: 'Close panel', innerHTML: '<i class="i i-splitright" aria-hidden="true"></i>',
   });
   const views = {
-    info: { title: 'Info', el: make('div', { className: 'info-view' }, tabs, basic, meta) },
+    info: { title: 'Info', el: make('div', { className: 'info-view' }, info) },
     ...Object.fromEntries(Object.entries(extra).map(([name, v]) => [name, { ...v, el: make('div', { className: 'info-body info-view' }) }])),
   };
   const viewTabs = Object.entries(views).map(([name, v]) => {
@@ -80,26 +87,11 @@ export default function startInfo({
   const tabBar = make('div', { className: 'panel-tabs', role: 'tablist', ariaLabel: 'Record details' }, ...viewTabs);
   panel.replaceChildren(make('div', { className: 'info-head' }, tabBar, close), ...Object.values(views).map((v) => v.el));
 
-  let metaStarted = false;
-  function select(button, body) {
-    [basicTab, metaTab].forEach((b) => b.setAttribute('aria-selected', String(b === button)));
-    [basic, meta].forEach((b) => { b.hidden = b !== body; });
-    if (body === meta && !metaStarted) {
-      metaStarted = true;
-      if (governance) {
-        governance(meta).catch((error) => meta.append(make('p', { className: 'info-note', textContent: error.message })));
-      } else {
-        meta.append(make('p', { className: 'info-note', textContent: `The ${model.title} model has no metadata model yet. A developer adds one for the whole site with SC Studio's scripts/add-metadata.mjs (see the README: Metadata); each record then gets a form here, kept beside it and never delivered.` }));
-      }
-    }
-  }
-  select(basicTab, basic);
-
   // one view at a time. The panel closes from its header; while it is closed, the preview's
   // toolbar shows the button that opens it again, on the view it last showed
   let current = null;
   let last = 'info';
-  const draw = () => (current === 'info' ? refresh() : views[current]?.render(views[current].el));
+  const draw = () => (current === 'info' ? refresh() : views[current]?.render(views[current].el)); // eslint-disable-line no-use-before-define
   function open(name) {
     current = name && views[name] ? name : null;
     if (current) last = current;
@@ -115,45 +107,36 @@ export default function startInfo({
   toggle.addEventListener('click', () => { open(last); viewTabs.find((b) => b.dataset.view === last)?.focus(); });
   toggle.hidden = false;
 
-  const row = (label, ...value) => make('div', { className: 'info-row' }, make('dt', { textContent: label }), make('dd', {}, ...value));
-  const byline = (at, by) => (at ? `${when(at)}${by ? ` by ${by}` : ''}` : '—');
-
   async function refresh() {
-    const location = `/${org}/${site}${path}`;
-    const copy = make('button', {
-      type: 'button', className: 'icon info-copy', title: 'Copy the path', ariaLabel: 'Copy the path', textContent: '⧉',
-    });
-    copy.addEventListener('click', () => navigator.clipboard?.writeText(location));
-    const modelLink = make('a', {
-      href: model.url, target: '_blank', rel: 'noopener', title: 'Open in the schema editor', textContent: '↗',
-    });
-    basic.replaceChildren(make('p', { className: 'info-note', textContent: 'Loading…' }));
+    // what is known now; the rest reads "Checking" until AEM and the history answer
+    const known = {
+      title: title(), location: `/${org}/${site}${path}`, model, metadata: metadata(),
+    };
+    info.details = info.details ? { ...info.details, ...known } : known;
     const folder = path.slice(0, path.lastIndexOf('/'));
     const [status, versions, listing] = await Promise.all([
       daFetch(`${AEM_ADMIN}/status/${org}/${site}/main${path}`, { headers: { 'x-content-source-authorization': `Bearer ${token}` } })
-        .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        .then((r) => (r.ok ? r.json() : { unauthorized: r.status === 401 || r.status === 403 }))
+        .catch(() => null),
       versionApi({
         org, site, path, daFetch,
       }).list().catch(() => null),
       daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     const name = path.slice(folder.length + 1);
-    const edited = (Array.isArray(listing) ? listing : []).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
-    const state = publishState(status, edited);
-    const span = versionSpan(versions);
-    basic.replaceChildren(make(
-      'dl',
-      { className: 'info-list' },
-      row('Status', make('span', { className: `info-status ${state.tone}`, textContent: state.label })),
-      row('Title', title() || '—'),
-      row('Location', make('span', { className: 'info-path', textContent: location }), copy),
-      row('Model', `${model.title} `, make('code', { textContent: model.name }), ' ', modelLink),
-      row('First version', byline(span?.first.at, span?.first.by)),
-      row('Last modified', byline(edited, '')),
-      row('Versions', span ? String(span.count) : '—'),
-      row('Previewed', byline(status?.preview?.lastModified, status?.preview?.lastModifiedBy)),
-      row('Published', byline(status?.live?.lastModified, status?.live?.lastModifiedBy)),
-    ));
+    const edited = (Array.isArray(listing) ? listing : []).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? null;
+    const counts = fileDetails(versions);
+    info.details = {
+      ...known,
+      status: publishState(status, edited ?? 0),
+      version: counts?.version ?? '—',
+      modifiedBy: counts?.modifiedBy ?? '—',
+      first: versionSpan(versions)?.first ?? null,
+      edited,
+      preview: aemEnv(status?.preview),
+      live: aemEnv(status?.live),
+      unauthorized: Boolean(status?.unauthorized),
+    };
   }
 
   return { refresh: () => { if (current) draw(); } };
