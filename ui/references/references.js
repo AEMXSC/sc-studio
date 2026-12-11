@@ -14,19 +14,54 @@
  * limitations under the License.
  */
 /*
- * Record mode's References view (the Info rail's third icon), as the Content Fragment editor's:
- * the records that use this one ("Used by": what a change here reaches, such as the drugs that
- * show an ISI) and the records it uses. Read from the site's index on both tiers, so a record
- * shows up once it has been previewed or published.
+ * Record mode's References view (a tool panel view), as the Content Fragment editor's: the
+ * records that use this one ("Used by": what a change here reaches, such as the drugs that show
+ * an ISI) and the records it uses. Read from the site's index on both tiers, so a record shows
+ * up once it has been previewed or published.
+ *
+ * <sc-references>: `rows` is { usedBy, uses } (core/model/record-helpers.js `references`), or
+ * null while loading; `hrefOf(path)` is a record's address in Studio.
  */
+import { LitElement, html, nothing } from 'da-lit';
+import { loadStyle } from '../shared/styles.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import { references } from '../../core/model/record-helpers.js';
 
-const make = (tag, props = {}, ...children) => {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
-  return el;
-};
+const style = await loadStyle(import.meta.url);
+
+class ScReferences extends LitElement {
+  static properties = {
+    rows: { attribute: false },
+    hrefOf: { attribute: false },
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.shadowRoot.adoptedStyleSheets = [style];
+  }
+
+  list(rows, empty) {
+    if (!rows.length) return html`<p class="info-note">${empty}</p>`;
+    return html`<ul class="ref-list">${rows.map((r) => html`<li>
+      <a href=${this.hrefOf?.(r.path) ?? nothing} target="_top" title=${r.path}>${r.name}</a>
+      <span class="ref-model">${r.model}</span>
+    </li>`)}</ul>`;
+  }
+
+  render() {
+    if (!this.rows) return html`<p class="info-note">Loading…</p>`;
+    const { usedBy, uses } = this.rows;
+    return html`
+      <h3 class="ref-head">Used by (${usedBy.length})</h3>
+      <p class="info-note">A change here reaches these records when they show this one.</p>
+      ${this.list(usedBy, 'No other record uses this one.')}
+      <h3 class="ref-head">Uses (${uses.length})</h3>
+      ${this.list(uses, 'This record uses no other record.')}
+      <p class="info-note">From the site's index: records appear once previewed or published.</p>`;
+  }
+}
+
+if (!customElements.get('sc-references')) customElements.define('sc-references', ScReferences);
 
 /**
  * @param {object} o
@@ -40,28 +75,18 @@ export default function startReferences({ doc, scApi, draft }) {
   const index = (tier) => fetch(`${scApi}/${tier}/${org}/${site}/query.json?limit=1000`, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : { data: [] })).then((j) => j.data ?? []).catch(() => []);
 
+  /** Draws the view into the tool panel's container, each time it is shown. */
   async function render(container) {
-    container.replaceChildren(make('p', { className: 'info-note', textContent: 'Loading…' }));
+    let view = container.querySelector('sc-references');
+    if (!view) {
+      view = Object.assign(document.createElement('sc-references'), {
+        hrefOf: (p) => studioRecordUrl(org, site, p),
+      });
+      container.replaceChildren(view);
+    }
+    view.rows = null;
     const [preview, live] = await Promise.all([index('preview'), index('live')]);
-    const { usedBy, uses } = references([...preview, ...live], path, draft());
-    const list = (rows, empty) => (rows.length
-      ? make('ul', { className: 'ref-list' }, ...rows.map((r) => make(
-        'li',
-        {},
-        make('a', {
-          href: studioRecordUrl(org, site, r.path), target: '_top', title: r.path, textContent: r.name,
-        }),
-        make('span', { className: 'ref-model', textContent: r.model }),
-      )))
-      : make('p', { className: 'info-note', textContent: empty }));
-    container.replaceChildren(
-      make('h3', { className: 'ref-head', textContent: `Used by (${usedBy.length})` }),
-      make('p', { className: 'info-note', textContent: 'A change here reaches these records when they show this one.' }),
-      list(usedBy, 'No other record uses this one.'),
-      make('h3', { className: 'ref-head', textContent: `Uses (${uses.length})` }),
-      list(uses, 'This record uses no other record.'),
-      make('p', { className: 'info-note', textContent: 'From the site\'s index: records appear once previewed or published.' }),
-    );
+    view.rows = references([...preview, ...live], path, draft());
   }
 
   return { render };
