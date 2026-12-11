@@ -23,6 +23,8 @@
  * It is hosted the way DA's library hosts plugins, so it receives the author's DA
  * token. That is a trust decision: the picker's code is served from adobe-rnd/aem-apps.
  */
+import { openPicker } from '../shared/picker-dialog.js';
+
 const FRAGMENT_PICKER = new URL('https://main--aem-apps--adobe-rnd.aem.live/tools/plugins/fragments/fragments.html');
 
 /** The path of the fragment link the picker sends, if it's a page on this site. */
@@ -45,32 +47,17 @@ export default function chooseFragment(title, doc, token) {
     frame.referrerPolicy = 'no-referrer';
     frame.src = FRAGMENT_PICKER.href;
     frame.title = title;
-    const close = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost', textContent: 'Close' });
-    const dialog = document.createElement('dialog');
-    dialog.className = 'picker';
-    dialog.setAttribute('aria-label', title);
-    dialog.append(close, frame);
-
     let path = null;
-    const finish = () => {
-      dialog.close();
-      dialog.remove();
-      resolve(path);
-    };
-    close.addEventListener('click', finish);
-    dialog.addEventListener('cancel', finish);
+    const picker = openPicker({ title, content: frame, onClose: () => resolve(path) });
     frame.addEventListener('load', () => {
       const channel = new MessageChannel();
       channel.port1.onmessage = ({ data }) => {
         if (data?.action === 'sendHTML') path = fragmentPath(data.details, doc);
-        if (data?.action === 'closeLibrary') finish();
+        if (data?.action === 'closeLibrary') picker.close();
       };
       frame.contentWindow.postMessage({
         ready: true, context: { org: doc.org, repo: doc.site, path: doc.path }, token,
       }, FRAGMENT_PICKER.origin, [channel.port2]);
     }, { once: true });
-
-    document.body.append(dialog);
-    dialog.showModal();
   });
 }

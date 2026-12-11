@@ -290,13 +290,6 @@ select {
   display: none;
 }
 
-/* image fields: a card like Universal Editor's (thumbnail, name, remove) or "+ Add" */
-
-.picker-body {
-  flex: 1;
-  min-height: 0;
-}
-
 .page-mode .device[data-size="tablet"],
 .page-mode .device[data-size="phone"] {
   right: auto;
@@ -319,31 +312,6 @@ select {
 }
 
 /* rail header: record breadcrumb, then the selected field, then the record's state */
-
-/* fragment picker plugin, in a dialog */
-.picker {
-  width: min(1200px, 94vw);
-  height: min(800px, 90vh);
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.picker[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.picker::backdrop {
-  background: rgb(0 0 0 / 40%);
-}
-
-.picker iframe {
-  flex: 1;
-  width: 100%;
-  border: 0;
-}
 
 /* Schema annotations (adapters/site-data.js): tags, badges, uniqueness, governance */
 
@@ -452,11 +420,6 @@ body:not(.page-mode) .studio .live-form {
    are pills (accent for the main action, outline for the rest), statuses are tinted badges
    with an icon, fields have 2px borders, notices are in-line alerts. Tokens: --s2-* (nx2).
    ------------------------------------------------------------------------------------------ */
-
-.picker > .ghost {
-  align-self: flex-end;
-  margin: 12px 16px 0;
-}
 
 .ghost:disabled {
   opacity: 1;

@@ -22,6 +22,7 @@
  */
 import { isSourceBus } from '../../adapters/version-api.js';
 import getNx2 from '../shared/nx.js';
+import { openPicker } from '../shared/picker-dialog.js';
 
 const [
   { resolveAssetSelection },
@@ -57,21 +58,14 @@ function loadSelector() {
 async function chooseImage(repoConfig, token, folder, { imagesOnly = true } = {}) {
   const selectors = await loadSelector();
   if (typeof selectors?.renderAssetSelector !== 'function') return { error: 'The AEM Assets selector could not be loaded.' };
-  const dialog = Object.assign(document.createElement('dialog'), { className: 'picker' });
-  dialog.setAttribute('aria-label', 'Choose an image from AEM Assets');
-  const close = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost', textContent: 'Close' });
-  const container = Object.assign(document.createElement('div'), { className: 'picker-body' });
-  dialog.append(close, container);
-  document.body.append(dialog);
-  dialog.showModal();
   return new Promise((resolve) => {
-    const finish = (result) => {
-      dialog.close();
-      dialog.remove();
-      resolve(result);
+    let result = null; // what the author chose, unless they closed the modal
+    const container = document.createElement('div');
+    const picker = openPicker({ title: 'Choose an image from AEM Assets', content: container, onClose: () => resolve(result) });
+    const finish = (chosen) => {
+      result = chosen;
+      picker.close();
     };
-    close.addEventListener('click', () => finish(null));
-    dialog.addEventListener('cancel', () => finish(null));
     const props = buildAssetSelectorProps({
       imsToken: token,
       repoConfig,
