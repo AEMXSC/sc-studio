@@ -1,6 +1,7 @@
 /* Record mode's header (sc-record-switch): the rules studio.css gave it, in its own shadow root */
 :host {
   display: flex;
+  unicode-bidi: isolate; /* as the <nav> it replaces */
   gap: 8px;
   align-items: center;
   min-height: 56px;
