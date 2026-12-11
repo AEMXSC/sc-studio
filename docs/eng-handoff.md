@@ -190,8 +190,10 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
       (`ui/form/sources.js`): Upload runs EW's uploader over Studio's upload (media bus on
       Helix 6 sites, DA otherwise, as nx2's `uploadMedia`); AEM Assets opens the selector.
       EW's own sources sign in through nx2's IMS, which has no session in Studio's frame.
-    - Images in plain URL fields (older models, such as WKND's "Image URL"): Studio's image
-      card (`ui/form/image-field.js`), until those models move to the shared Image.
+    - Images in plain URL fields (older models, such as WKND's "Image URL"): EW's same asset
+      field, the URL as its value and the alt text field beside it, if any, as its alt.
+    - The Outline's jump focuses the field: EW's form scrolls only to a field out of view and
+      marks only groups, so on a short record a jump showed nothing.
     - Tags (`x-taxonomy`): the site's taxonomy sheet (in the field's category) as EW's
       switches; a tag the sheet no longer lists stays, so it can be removed.
     - `x-unique`: a warning under the field when another published record of the model holds
@@ -237,9 +239,10 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     tab reordering and Panels picker are left out (Studio's views are few and always shown).
     Page mode, as EW's page editor: the header and the app in the middle, the tool panel the
     whole height on the right with Properties (the form), Outline, Files, Page and Versions.
-    Record mode, as EW's form: the form and the channel preview in the middle, Outline, Info,
-    Versions and References in the tool panel (they were a column left of the form and an
-    overlay on the preview). Layouts compared in a mock first; option 1 (mirror EW) chosen.
+    Record mode: the Outline stays beside the form (the author finds a field next to it), the
+    channel preview in the middle, and Info, Versions and References in the tool panel (they
+    were an overlay on the preview). Layouts compared in a mock first; option 1 (mirror EW)
+    chosen, with the Outline kept beside the record.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;

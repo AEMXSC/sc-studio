@@ -29,7 +29,8 @@
  * `loadTaxonomy`: (sheet path) => its rows; `fragments`: the fragment fields' pointer patterns;
  * `chooseFragment`: (label) => the chosen fragment's path, or null.
  * Fires `select` ({ pointer, origin }) when a field is selected. `refresh()` after the engine
- * changed; `select(pointer)` to go to a field (the Outline's jump).
+ * changed; `select(pointer)` to go to a field; `reveal(pointer)` to go to it and focus it
+ * (the Outline's jump).
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { NAV_ORIGIN } from './ew.js';
@@ -108,6 +109,19 @@ class ScForm extends LitElement {
     if (!pointer) return;
     this._nav = { pointer, origin, seq: (this._nav?.seq ?? 0) + 1 };
     this.dispatchEvent(new CustomEvent('select', { bubbles: true, detail: { pointer, origin } }));
+  }
+
+  /**
+   * Goes to a field and focuses it, as Studio's Outline did: EW's form scrolls only to a field
+   * out of view and marks only groups, so a field already on screen showed nothing.
+   */
+  async reveal(pointer) {
+    this.select(pointer);
+    const fields = this.querySelector('sc-form-fields');
+    await fields?.updateComplete;
+    const el = fields?.shadowRoot?.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus?.(); // EW's fields focus their own input
   }
 
   render() {

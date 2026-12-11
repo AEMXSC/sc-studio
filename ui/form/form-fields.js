@@ -23,10 +23,9 @@
  * public extension point for this is on the list for Engineering (docs/eng-handoff.md).
  *
  * An image the model stores on the SDK's shared Image (`$ref` …/schemas/shared/image) is
- * EW's own asset field, with the sources Studio gives it (sources.js). A plain text field that
- * holds an image URL (named image, photo…, or an asset by the model's annotation), as older
- * models do, is Studio's image card instead (image-field.js), until those models move to the
- * shared Image.
+ * EW's own asset field, with the sources Studio gives it (sources.js). So is a plain text field
+ * that holds an image URL (named image, photo…, or an asset by the model's annotation), as older
+ * models have: its URL is the field's value, and the alt text field beside it, if any, its alt.
  *
  * The model's other annotations (core/model/annotations.js) come in the same way:
  * - tags (x-taxonomy, a list of strings): the taxonomy sheet's tags as EW's switches;
@@ -43,8 +42,7 @@
  */
 import { html, nothing } from 'da-lit';
 import { EwFormFields } from './ew.js';
-import './image-field.js';
-import { isImageField } from '../../core/model/assets.js';
+import isImageField from '../../core/model/assets.js';
 import { tagChoices, uniqueClash } from '../../core/model/annotations.js';
 import { loadStyle } from '../shared/styles.js';
 
@@ -80,29 +78,39 @@ class ScFormFields extends EwFormFields {
       .reduce((v, k) => (v == null ? v : v[k]), this.state?.document);
   }
 
-  /** Saves a picked image, and its alt text beside it when that is still empty. */
-  onImage(node, { href, alt }) {
-    const p = node.pointer;
-    const altPointer = [`${p}Alt`, p.endsWith('/src') ? `${p.slice(0, -4)}/alt` : null]
-      .find((a) => a && this.valueAt(a) !== undefined && !this.valueAt(a));
+  /** The model's alt text field beside an image URL field (imageAlt, or alt beside src). */
+  altPointer(pointer) {
+    const byPointer = this.state?.model?.byPointer ?? {};
+    return [`${pointer}Alt`, pointer.endsWith('/src') ? `${pointer.slice(0, -4)}/alt` : null]
+      .find((a) => a && byPointer[a]);
+  }
+
+  /** Saves the image's URL and its alt text, as EW's asset field gives them. */
+  onImage(node, field, altPointer) {
     this._mutate((editor) => {
-      editor.setField(p, href || undefined);
-      if (alt && altPointer) editor.setField(altPointer, alt);
+      editor.setField(node.pointer, field.value || undefined);
+      if (altPointer) editor.setField(altPointer, field.altText || undefined);
     });
   }
 
+  /** An image URL field (an older model's): EW's own asset field, as the shared Image has it. */
   renderImage(node, hideLabel) {
-    return html`<sc-image-field
+    const altPointer = this.altPointer(node.pointer);
+    return html`<ew-form-asset
       data-pointer=${node.pointer}
-      .value=${this._primitiveValue(node) || ''}
       .label=${hideLabel ? '' : node.label ?? ''}
       .required=${!hideLabel && !!node.required}
       .description=${hideLabel ? '' : node.description ?? ''}
       .error=${this._error(node.pointer)}
+      .value=${this._primitiveValue(node) || ''}
+      .altText=${altPointer ? this.valueAt(altPointer) ?? '' : ''}
+      .assetType=${'image'}
+      .acceptsAltText=${!!altPointer}
+      .sources=${this.assetSources}
+      .previewOrigin=${this.previewOrigin}
       ?disabled=${!!node.readonly}
-      .images=${this.images}
-      @change=${(e) => this.onImage(node, e.detail)}
-    ></sc-image-field>`;
+      @change=${(e) => this.onImage(node, e.target, altPointer)}
+    ></ew-form-asset>`;
   }
 
   /** The model's annotated field this node is, of a kind (test), if any. */

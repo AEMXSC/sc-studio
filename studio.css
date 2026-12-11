@@ -915,10 +915,10 @@ body:not(.page-mode) .studio .live-form {
 .record-view #live:not([hidden]) {
   display: grid;
   grid-template:
-    "switch" auto
-    "head" auto
-    "main" 1fr
-    / minmax(0, 1fr);
+    "switch switch" auto
+    "head head" auto
+    "outline main" 1fr
+    / 200px minmax(0, 1fr);
 }
 
 .record-view #record-switch { grid-area: switch; }
@@ -928,7 +928,17 @@ body:not(.page-mode) .studio .live-form {
 .record-view #nested { grid-area: 1 / 1 / -1 / -1; }
 
 .fields-outline {
+  grid-area: outline;
   min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* laptop screens (15-17"): the Outline narrows (each row names its field on hover) */
+@media (max-width: 1599px) {
+  .record-view #live:not([hidden]) {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
 }
 
 .fields-outline[hidden] {

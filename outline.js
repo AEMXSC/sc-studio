@@ -36,7 +36,7 @@ export default function startOutline({
   // a section that references a record is named by it once the names arrive
   names?.then((byPath) => { el.recordName = (path) => byPath.get(path); });
   // Experience Workspace's form (ui/form) goes to a field itself, as from EW's Outline
-  el.addEventListener('jump', ({ detail: { pointer } }) => form.querySelector('sc-form')?.select(pointer));
+  el.addEventListener('jump', ({ detail: { pointer } }) => form.querySelector('sc-form')?.reveal(pointer));
   // the field being edited is the outline's current row (EW's form says which, as `select`)
   form.addEventListener('select', (e) => { el.current = e.detail.pointer; });
   el.hidden = false;

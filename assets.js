@@ -46,25 +46,6 @@ function loadSelector() {
 }
 
 /**
- * Uploads an image into the record's own DA media folder (<folder>/.<record>/<file>), the
- * place EW's form and Canvas put uploads. Preview and publish copy it to the media bus.
- */
-async function uploadImage({ file, doc, daFetch }) {
-  if (!file?.type?.startsWith('image/')) return { error: 'Choose an image file.' };
-  if (/[/\\?#]|^\.{1,2}$/.test(file.name)) return { error: 'That file name can\'t be used. Rename the file and try again.' };
-  const parent = doc.path.slice(0, doc.path.lastIndexOf('/'));
-  const record = doc.path.slice(parent.length + 1);
-  const body = new FormData();
-  body.append('data', file);
-  const resp = await daFetch(`${DA_ADMIN}/source/${doc.org}/${doc.site}${parent}/.${record}/${encodeURIComponent(file.name)}`, {
-    method: 'POST', body,
-  });
-  if (!resp.ok) return { error: `The upload failed (${resp.status}). Try again.` };
-  const href = (await resp.json().catch(() => null))?.source?.contentUrl;
-  return href ? { href } : { error: 'The upload didn\'t return the file\'s address.' };
-}
-
-/**
  * Opens the selector in a dialog. Resolves with { href, alt, name }, { error }, or null when
  * closed. `imagesOnly` (the default) limits it to images, as an image field needs.
  */
@@ -109,16 +90,14 @@ async function chooseImage(repoConfig, token, folder, { imagesOnly = true } = {}
 
 /**
  * The image sources for a record, signed in with Studio's token, for Experience Workspace's
- * form (ui/form): `upload(file)` into the record's media, `aem(folder, { imagesOnly })` (AEM
- * Assets, when the site has a repository) and `postMedia(path, file)`, the upload EW's own
- * uploader makes (a DA source path, /org/site/…). The choosers resolve with { href, alt },
- * { error } or null.
+ * form (ui/form): `aem(folder, { imagesOnly })` (AEM Assets, when the site has a repository),
+ * resolving with { href, alt }, { error } or null, and `postMedia(path, file)`, the upload EW's
+ * own uploader makes (a DA source path, /org/site/…).
  */
 export default function imageSource({
-  repoConfig, token, doc, daFetch,
+  repoConfig, token, daFetch,
 }) {
   return {
-    upload: (file) => uploadImage({ file, doc, daFetch }),
     aem: repoConfig ? (folder, options) => chooseImage(repoConfig, token, folder, options) : null,
     // as nx2's source.uploadMedia: Helix 6 sites upload to the media bus and keep a path
     // relative to the page (./media_…); other sites store the file in DA

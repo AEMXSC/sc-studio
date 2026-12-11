@@ -185,7 +185,7 @@ let draft = null; // () => the live form's current data, once it has started
 let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
 let outline = null; // record mode's Outline (outline.js)
-let tools = null; // record mode's tool panel (tools.js): Outline, Info, Versions, References
+let tools = null; // record mode's tool panel (tools.js): Info, Versions, References
 let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
 function sendDraft() {
@@ -479,8 +479,7 @@ async function liveForm(sdk, doc, config) {
     pageLink();
     undoRedo(() => nested.current() ?? live);
     Object.assign($('edit-schema'), { href: schemaEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
-    // as Experience Workspace's form: the form and the channel in the middle, the tool panel
-    // on the right
+    // the Outline beside the form, the channel in the middle, the tool panel on the right
     document.querySelector('.studio').classList.add('record-view');
     outline = startOutline({
       el: $('fields-outline'),
@@ -521,7 +520,7 @@ async function liveForm(sdk, doc, config) {
     tools = startTools({
       panel: $('tools'),
       header: $('header'),
-      views: [{ id: 'outline', label: 'Outline', el: $('fields-outline') }, ...info],
+      views: info,
     });
     return live.schemaName;
   } catch (error) {

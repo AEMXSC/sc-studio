@@ -151,9 +151,7 @@ export async function startLiveForm({
       doc,
       fields: annotatedFields(schema),
       onOpen: openRecord,
-      images: imageSource({
-        repoConfig, token, doc, daFetch,
-      }),
+      images: imageSource({ repoConfig, token, daFetch }),
       schemaName,
       loadTaxonomy: (path) => taxonomySheet(doc, daFetch, path),
       fragments: fragmentFields(schema),

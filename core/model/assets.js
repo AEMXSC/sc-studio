@@ -16,29 +16,6 @@
 const IMAGE_FIELD = /image|photo|picture|banner|thumbnail/i;
 
 /** An image field: "image", "heroImage", "bannerImage"… but not "imageAlt". */
-export const isImageField = (key) => key === 'src' || (IMAGE_FIELD.test(key) && !/alt/i.test(key));
+const isImageField = (key) => key === 'src' || (IMAGE_FIELD.test(key) && !/alt/i.test(key));
 
-/**
- * The AEM folder an image URL points into (…/content/dam/<folder>/<file>.jpg…), so the
- * selector can open there with the current image in view, as Universal Editor does.
- */
-export function damFolder(url) {
-  try {
-    const { pathname } = new URL(url);
-    return /^(\/content\/dam\/.*?)\/[^/]+\.(?:jpe?g|png|gif|webp|avif|svg|tiff?)(?:\/|$)/i.exec(pathname)?.[1] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** The image's name as Universal Editor shows it: the asset, not a rendition of it. */
-export const fileName = (url) => {
-  try {
-    const { pathname } = new URL(url);
-    // …/hero.jpg/jcr:content/renditions/cq5dam.web.1280.1280.jpeg names a rendition of hero.jpg
-    const asset = /^(.*?\/[^/]+\.[a-z0-9]+)\/(?:jcr:content|_jcr_content)\//i.exec(pathname)?.[1] ?? pathname;
-    return decodeURIComponent(asset.split('/').filter(Boolean).pop() ?? url);
-  } catch {
-    return url;
-  }
-};
+export default isImageField;

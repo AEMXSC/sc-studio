@@ -16,9 +16,9 @@
 /*
  * The tool panel on the right of Studio's frame (ui/tool-panel, <sc-tool-panel>), as Experience
  * Workspace's page editor and form have it. Page mode: Properties, Outline, Files, Page and
- * Versions; record mode: Outline, Info, Versions and References. It closes from its header;
- * while it is closed, the canvas header shows the button that opens it again, on the view it
- * last showed.
+ * Versions; record mode: Info, Versions and References (its Outline stays beside the form).
+ * It closes from its header; while it is closed, the canvas header shows the button that opens
+ * it again, on the view it last showed.
  */
 import './ui/tool-panel/tool-panel.js';
 
