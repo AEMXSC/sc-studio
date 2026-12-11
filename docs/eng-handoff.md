@@ -119,13 +119,16 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     Smoke-tested on WKND (record mode): both tabs, links, copy, Versions and References tabs.
     Found then: opening Metadata re-saved the record when it had a list field (compared by
     reference), so a published record read as changed. Fixed (`changedMetadata`, tested).
-  - [ ] Publish: `sc-send`, record mode's Send as EW's (nx2 `ew-actions`): Preview and
-    Preview & Publish cards with their last time, the chosen one's URL to open or copy,
-    Update or Publish, the unpublished-changes dot, and a dialog on failure. Studio keeps
-    saving a version before publishing (so the record doesn't read as changed since). Tests
-    69/69. Smoke-tested on WKND without sending: cards, times, URLs, keyboard selection.
-    Still to do: a real Preview and Publish run; page mode's Send (its per-record list goes
-    beyond EW) on the same cards.
+  - [x] Publish: `sc-send`, Send as EW's (nx2 `ew-actions`): Preview and Preview &
+    Publish cards with their last time, the chosen one's URL to open or copy, Update or
+    Publish, the unpublished-changes dot, and a dialog on failure. Studio keeps saving a
+    version before publishing (so the record doesn't read as changed since). Record mode and
+    the nested record editor use it as is. Page mode goes beyond EW, which sends one document:
+    the same cards say how many of the page's records need the chosen destination ("2 of 15
+    records not published"), and View lists them (Modified or All, each with its state and a
+    checkbox) to choose which to send. Tests 72/72. Smoke-tested on WKND: a real Preview &
+    Publish of one record (record mode); page mode's cards, list, filters and selection
+    without sending.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
