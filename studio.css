@@ -64,9 +64,6 @@ select {
 }
 
 /* hidden until studio.js knows which mode it's in (record or page), so neither flashes */
-.loading .studio {
-  visibility: hidden;
-}
 
 .studio {
   display: grid;
@@ -75,6 +72,10 @@ select {
   min-height: 0;
   gap: 12px;
   padding: 0 0 12px;
+}
+
+.loading .studio {
+  visibility: hidden;
 }
 
 /* the tool panel (tools.js, <sc-tool-panel>): a card on the right, as Experience Workspace's */
@@ -181,15 +182,6 @@ select {
   transition: background-color 0.13s ease-out;
 }
 
-.ghost:disabled,
-.primary:disabled {
-  opacity: 1;
-  cursor: default;
-  border-color: transparent;
-  background: var(--s2-gray-100, #e9e9e9);
-  color: var(--s2-gray-400, #c6c6c6);
-}
-
 /* ---- Live form (form source "live"); field styles adapted from Frescopa Studio ---- */
 .live {
   display: flex;
@@ -232,11 +224,21 @@ select {
     "app rail" 1fr / 1fr auto;
 }
 
+.preview-pane {
+  position: relative;
+}
+
 .page-mode .preview-pane {
   display: contents;
 }
 
 /* page mode sends from its own toolbar: the record's Send and its menu stay out of the side panel */
+
+/* the editor's toolbar: Editor | JSON preview, the status, ···, Send */
+
+#live-more { anchor-name: --live-more; }
+#live-more-menu { position-anchor: --live-more; }
+
 .page-mode #live-send,
 .page-mode #live-more,
 .page-mode #live-more-menu {
@@ -359,10 +361,6 @@ select {
     "app" 1fr / 1fr;
 }
 
-.page-mode.previewing .tools {
-  display: none;
-}
-
 .page-mode .preview-head {
   grid-area: top;
 }
@@ -389,6 +387,10 @@ select {
 
 .page-mode .tools {
   grid-area: rail;
+}
+
+.page-mode.previewing .tools {
+  display: none;
 }
 
 .icon {
@@ -428,9 +430,9 @@ select {
   cursor: default;
 }
 
-.icon:disabled:hover {
-  background: none;
-}
+.record-field .icon { anchor-name: --record;
+  margin-left: auto;
+  font-weight: 400; }
 
 /* image fields: a card like Universal Editor's (thumbnail, name, remove) or "+ Add" */
 
@@ -471,18 +473,8 @@ select {
   cursor: pointer;
 }
 
-.menu button:hover,
-.menu a:hover {
-  background: var(--bg);
-}
-
 .menu button.on {
   font-weight: 700;
-}
-
-.menu button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .menu-label {
@@ -490,10 +482,6 @@ select {
   color: var(--muted);
   font-size: 12px;
 }
-
-.record-field .icon { anchor-name: --record;
-  margin-left: auto;
-  font-weight: 400; }
 #record-menu { position-anchor: --record; }
 
 .page-mode .device[data-size="tablet"],
@@ -620,11 +608,6 @@ select {
   background: rgb(0 0 0 / 40%);
 }
 
-.picker > .ghost {
-  align-self: flex-end;
-  margin: 12px 16px 0;
-}
-
 .picker iframe {
   flex: 1;
   width: 100%;
@@ -632,28 +615,6 @@ select {
 }
 
 /* Schema annotations (annotations.js): tags, badges, uniqueness, governance */
-
-.rail-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.rail-tabs button {
-  padding: 6px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.rail-tabs button[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
-  font-weight: 600;
-}
 
 .governance-note,
 .governance > .status {
@@ -764,20 +725,10 @@ select {
   font-weight: 700;
 }
 
-.segmented .segment:hover:not(.is-selected) {
-  background: #e1e1e1;
-  color: #131313;
-}
-
 .segmented .segment.is-selected {
   background: #fff;
   color: #292929;
   box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-}
-
-.segmented .segment:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 /* the record as JSON, read-only, coloured as SC Model Editor's Schema view */
@@ -834,6 +785,46 @@ select {
   line-height: 1;
 }
 
+/* the narrow rail of a page built from sections: one line per control, the visual-editor
+   link as its icon (its title names it), the action row wraps rather than squeezing */
+.switch-back,
+.segmented .segment,
+.live-head a,
+.live-head button {
+  white-space: nowrap;
+}
+
+.menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ref-list a {
+  text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--s2-gray-900, #131313);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu button:hover,
+.menu a:hover {
+  background: var(--bg);
+}
+
+.segmented .segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.segmented .segment:hover:not(.is-selected) {
+  background: #e1e1e1;
+  color: #131313;
+}
+
 .switch-back:hover {
   color: var(--ink);
   text-decoration: underline;
@@ -888,6 +879,11 @@ select {
 }
 
 /* record mode: a readable form width, not half the screen */
+
+.info-view .governance > .live-form {
+  padding: 12px 0 0;
+}
+
 body:not(.page-mode) .studio .live-form {
   grid-template-columns: minmax(0, 720px);
 }
@@ -908,12 +904,6 @@ body:not(.page-mode) .studio .live-form {
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
-}
-
-.switch-page:hover {
-  border-color: var(--accent);
-  background: var(--s2-gray-100, #e9e9e9);
-  color: var(--ink);
 }
 
 .switch-page[hidden] {
@@ -970,10 +960,6 @@ body:not(.page-mode) .studio .live-form {
   order: -1;
 }
 
-.preview-pane {
-  position: relative;
-}
-
 .info-body {
   padding: 16px 16px 24px;
 }
@@ -989,22 +975,9 @@ body:not(.page-mode) .studio .live-form {
   line-height: 1.45;
 }
 
-.info-view .governance > .live-form {
-  padding: 12px 0 0;
-}
-
 .info-view .governance-note,
 .info-view .governance > .status {
   padding: 0;
-}
-
-/* the narrow rail of a page built from sections: one line per control, the visual-editor
-   link as its icon (its title names it), the action row wraps rather than squeezing */
-.switch-back,
-.segmented .segment,
-.live-head a,
-.live-head button {
-  white-space: nowrap;
 }
 
 /* the tool panel's Info, Versions and References views (info.js) */
@@ -1033,17 +1006,6 @@ body:not(.page-mode) .studio .live-form {
   margin-top: 12px;
 }
 
-.ref-list a {
-  text-decoration: none;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--s2-gray-900, #131313);
-  font-size: 14px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ref-model {
   flex: none;
   margin: 0;
@@ -1055,8 +1017,8 @@ body:not(.page-mode) .studio .live-form {
   font-weight: 700;
 }
 
-.ref-list + .info-note:last-child,
-.info-note:last-child {
+.info-note:last-child,
+.ref-list + .info-note:last-child {
   margin-top: 16px;
 }
 
@@ -1066,12 +1028,6 @@ body:not(.page-mode) .studio .live-form {
    are pills (accent for the main action, outline for the rest), statuses are tinted badges
    with an icon, fields have 2px borders, notices are in-line alerts. Tokens: --s2-* (nx2).
    ------------------------------------------------------------------------------------------ */
-
-/* buttons: accent (main action), secondary outline, rich-text tools as quiet action buttons */
-
-.primary:hover:not(:disabled) {
-  background: var(--s2-blue-1000, #2c4ff0);
-}
 
 .ghost,
 .switch-page {
@@ -1084,16 +1040,42 @@ body:not(.page-mode) .studio .live-form {
   transition: background-color 0.13s ease-out, border-color 0.13s ease-out;
 }
 
-.ghost:hover:not(:disabled),
 .switch-page:hover {
-  border-color: var(--s2-gray-400, #c6c6c6);
+  border-color: var(--accent);
   background: var(--s2-gray-100, #e9e9e9);
+  color: var(--ink);
 }
+
+.picker > .ghost {
+  align-self: flex-end;
+  margin: 12px 16px 0;
+}
+
+.ghost:disabled,
+.primary:disabled {
+  opacity: 1;
+  cursor: default;
+  border-color: transparent;
+  background: var(--s2-gray-100, #e9e9e9);
+  color: var(--s2-gray-400, #c6c6c6);
+}
+
+/* buttons: accent (main action), secondary outline, rich-text tools as quiet action buttons */
 
 .primary:focus-visible,
 .ghost:focus-visible {
   outline: 2px solid var(--s2-blue-800, #4b75ff);
   outline-offset: 2px;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--s2-blue-1000, #2c4ff0);
+}
+
+.ghost:hover:not(:disabled),
+.switch-page:hover {
+  border-color: var(--s2-gray-400, #c6c6c6);
+  background: var(--s2-gray-100, #e9e9e9);
 }
 
 /* panels: S2 headings, tabs and detail rows; versions and references as cards, models as tags */
@@ -1220,11 +1202,6 @@ button.is-done:disabled,
 .i-openin { --m: url("icons/openin.svg"); }
 .i-refresh { --m: url("icons/refresh.svg"); }
 
-/* the editor's toolbar: Editor | JSON preview, the status, ···, Send */
-
-#live-more { anchor-name: --live-more; }
-#live-more-menu { position-anchor: --live-more; }
-
 /* list items: move and remove as quiet icon buttons */
 
 
@@ -1271,6 +1248,10 @@ button.is-done:disabled,
   padding: 0;
   border-radius: 7px;
   color: var(--s2-gray-800, #292929);
+}
+
+.icon:disabled:hover {
+  background: none;
 }
 
 .panel-bar .icon .i {
