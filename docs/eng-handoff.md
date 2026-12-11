@@ -86,8 +86,11 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
 - [x] **1b. SDK 0.9 and one form; no page builder.** `@adobe/da-sc-sdk` 0.9.0 is
   bundled in `tools/deps/da-sc-sdk` with its engine and HTML codecs, as EW's own form bundles
   it; schema warnings (a model that isn't a document schema yet) don't block Preview, as in
-  EW's form. The page builder is removed (out of scope). Studio's tests: 45/45. Open: the SC Model Editor's tests (13) fail on 0.9's
-  document schemas; porting it is the model editor piece, with its metadata.
+  EW's form. The page builder is removed (out of scope). Studio's tests: 45/45. The SC Model
+  Editor on 0.9: it checks the data schema and wraps it when it saves, so 0.9's
+  missing-document-schema warning is dropped; the SDK's other warnings show without blocking
+  Save, as the SDK's own verdict (it had blocked every save). Tests 403/404: the one left is
+  the decision below on Fragment Reference and Tags.
 - [x] **2. Store and bus.** `core/session/bus.js` and `store.js`: one `RecordStore` per open
   record (record, schema, draft, history, save, busy and publish state), as schema-editor's
   `SchemaStore`. Its I/O is `adapters/record-repository.js` and the SDK's `createEngine`, both
@@ -127,8 +130,8 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     the same cards say how many of the page's records need the chosen destination ("2 of 15
     records not published"), and View lists them (Modified or All, each with its state and a
     checkbox) to choose which to send. Tests 72/72. Smoke-tested on WKND: a real Preview &
-    Publish of one record (record mode); page mode's cards, list, filters and selection
-    without sending.
+    Publish of one record (record mode); page mode's cards, list, filters and selection, and
+    the nested editor's Send (the referenced record's own status and URL), without sending.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
