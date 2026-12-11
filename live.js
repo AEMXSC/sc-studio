@@ -25,9 +25,9 @@
  */
 import { createEngine } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
-import { addPickers } from './picker.js';
+import { addPickers, chooseFragment } from './picker.js';
 import { fragmentFields } from './core/model/fragments.js';
-import { annotateForm } from './annotations.js';
+import { annotateForm, taxonomySheet } from './annotations.js';
 import { imageSource } from './assets.js';
 import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
@@ -82,8 +82,7 @@ export async function startLiveForm({
   }
   const { engine, schema, schemaName } = store;
   // ?form=ew: the form is Experience Workspace's own (ui/form, <ew-form-fields>), on this
-  // record's engine, with Studio's reference picker and image card (ui/form). Being tried:
-  // tags, unique checks and fragment pickers aren't in it yet.
+  // record's engine, with Studio's fields for the model's annotations (ui/form). Being tried.
   const ewForm = new URLSearchParams(window.location.search).get('form') === 'ew';
   let scForm = null;
   if (ewForm) await import('./ui/form/form.js');
@@ -164,6 +163,10 @@ export async function startLiveForm({
       images: imageSource({
         repoConfig, token, doc, daFetch,
       }),
+      schemaName,
+      loadTaxonomy: (path) => taxonomySheet(doc, daFetch, path),
+      fragments: fragmentFields(schema),
+      chooseFragment: (label) => chooseFragment(`Choose a fragment: ${label}`, doc, token),
     });
     els.form.replaceChildren(scForm);
     decorate?.(els.form, (pointer, value) => store.setField(pointer, value));

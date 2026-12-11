@@ -37,7 +37,7 @@ function fragmentPath(html, { org, site }) {
 }
 
 /** Opens the picker in a dialog. Resolves with the chosen fragment's path, or null. */
-function chooseFragment(title, doc, token) {
+export function chooseFragment(title, doc, token) {
   return new Promise((resolve) => {
     const frame = document.createElement('iframe');
     // no allow-top-navigation: the picker can't move the DA tab elsewhere

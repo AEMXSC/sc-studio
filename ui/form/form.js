@@ -25,7 +25,9 @@
  *
  * `engine`: the record's SDK engine; `doc`: { org, site, path }; `fields`: the model's
  * annotated fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record;
- * `images`: the image sources (assets.js imageSource).
+ * `images`: the image sources (assets.js imageSource); `schemaName`: the record's model;
+ * `loadTaxonomy`: (sheet path) => its rows; `fragments`: the fragment fields' pointer patterns;
+ * `chooseFragment`: (label) => the chosen fragment's path, or null.
  * Fires `select` ({ pointer, origin }) when a field is selected. `refresh()` after the engine
  * changed; `select(pointer)` to go to a field (the Outline's jump).
  */
@@ -33,7 +35,7 @@ import { LitElement, html, nothing } from 'da-lit';
 import { NAV_ORIGIN } from './ew.js';
 import assetSources from './sources.js';
 import './form-fields.js';
-import { referenceChoices } from '../../annotations.js';
+import { publishedRecords, referenceChoices } from '../../annotations.js';
 
 /**
  * The origin a media bus path (./media_…) previews from: the site's public aem.page. EW's form
@@ -49,8 +51,14 @@ class ScForm extends LitElement {
     fields: { attribute: false },
     onOpen: { attribute: false },
     images: { attribute: false },
+    schemaName: { attribute: false },
+    loadTaxonomy: { attribute: false },
+    fragments: { attribute: false },
+    chooseFragment: { attribute: false },
     _state: { state: true },
     _choices: { state: true },
+    _taxonomies: { state: true },
+    _records: { state: true },
     _nav: { state: true },
     _sources: { state: true },
   };
@@ -66,7 +74,21 @@ class ScForm extends LitElement {
     if ((changed.has('doc') || changed.has('images')) && this.doc && this.images) {
       this._sources = assetSources(this.doc, this.images);
     }
-    if ((changed.has('doc') || changed.has('fields')) && this.doc && this.fields) this.loadChoices();
+    if ((changed.has('doc') || changed.has('fields')) && this.doc && this.fields) {
+      this.loadChoices();
+      this.loadTags();
+      if (this.fields.some((f) => f.unique)) {
+        publishedRecords(this.doc).then((all) => { this._records = all; });
+      }
+    }
+  }
+
+  /** Each tag field's taxonomy sheet, once per form. */
+  async loadTags() {
+    const tags = this.fields.filter((f) => f.kind === 'tags');
+    if (!tags.length || !this.loadTaxonomy) return;
+    const sheets = await Promise.all(tags.map((f) => this.loadTaxonomy(f.taxonomy)));
+    this._taxonomies = new Map(tags.map((f, i) => [f, sheets[i]]));
   }
 
   /** Each reference field's records, once per form. */
@@ -101,6 +123,12 @@ class ScForm extends LitElement {
       .choices=${this._choices}
       .onOpen=${this.onOpen}
       .images=${this.images}
+      .taxonomies=${this._taxonomies}
+      .records=${this._records}
+      .schemaName=${this.schemaName}
+      .path=${this.doc?.path}
+      .fragments=${this.fragments}
+      .chooseFragment=${this.chooseFragment}
     ></sc-form-fields>`;
   }
 }

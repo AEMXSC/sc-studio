@@ -15,7 +15,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { annotatedFields } from '../../../core/model/annotations.js';
+import { annotatedFields, tagChoices, uniqueClash } from '../../../core/model/annotations.js';
 
 const kinds = (schema) => annotatedFields(schema).map((f) => [f.key, f.kind]);
 
@@ -40,4 +40,40 @@ test('annotatedFields: older schemas with x-semantic-type still read', () => {
     },
   };
   assert.deepEqual(kinds(schema), [['isi', 'reference'], ['areas', 'tags']]);
+});
+
+test('tagChoices: the sheet\'s tags in the field\'s category, named by their title', () => {
+  const rows = [
+    { tag: 'oncology', title: 'Oncology', category: 'area' },
+    { tag: 'tablet', title: 'Tablet', category: 'form' },
+    { tag: 'cardio', category: 'area' },
+  ];
+  assert.deepEqual(tagChoices(rows, { category: 'area' }), [
+    { value: 'oncology', label: 'Oncology' },
+    { value: 'cardio', label: 'cardio' },
+  ]);
+  assert.equal(tagChoices(rows, { category: null }).length, 3);
+});
+
+test('tagChoices: a tag the record holds that the sheet doesn\'t list stays, so it can be removed', () => {
+  const rows = [{ tag: 'oncology', category: 'area' }];
+  assert.deepEqual(tagChoices(rows, { category: 'area' }, ['oncology', 'retired']).map((c) => c.value), ['oncology', 'retired']);
+  assert.match(tagChoices(rows, { category: 'area' }, ['retired'])[1].label, /not in the taxonomy/);
+});
+
+test('uniqueClash: another published record of the same model with the value', () => {
+  const records = [
+    { path: '/drugs/a', schemaName: 'drug', data: { ndc: '0001' } },
+    { path: '/drugs/b', schemaName: 'drug', data: { ndc: '0002' } },
+    { path: '/providers/c', schemaName: 'provider', data: { ndc: '0003' } },
+  ];
+  const at = (value, path = '/drugs/new') => uniqueClash(records, {
+    schemaName: 'drug', path, key: 'ndc', value,
+  });
+  assert.equal(at('0002'), '/drugs/b');
+  assert.equal(at(' 0002 '), '/drugs/b', 'trimmed, as saved');
+  assert.equal(at('0002', '/drugs/b'), null, 'not the record itself');
+  assert.equal(at('0003'), null, 'another model may hold it');
+  assert.equal(at(''), null);
+  assert.equal(at(undefined), null);
 });

@@ -1,10 +1,11 @@
 /* Studio's fields inside Experience Workspace's form (ew-form-fields), in its S2 look. */
-.sc-reference-row {
+.sc-row {
   display: flex;
   align-items: flex-end;
   gap: var(--s2-spacing-100, 8px);
 
   ew-form-picker,
+  ew-form-input,
   .sc-loading {
     flex: 1;
     min-width: 0;
@@ -38,4 +39,39 @@
   margin: var(--s2-spacing-75, 4px) 0 0;
   color: var(--s2-gray-700);
   font-size: var(--s2-body-size-xs, 12px);
+}
+
+/* x-translatable: a badge on the label's line; x-unique: a warning under the field */
+.sc-field {
+  position: relative;
+}
+
+.sc-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 var(--s2-spacing-75, 6px);
+  border-radius: var(--s2-corner-radius-75, 4px);
+  background: var(--s2-gray-100);
+  color: var(--s2-gray-700);
+  font-size: var(--s2-body-size-xs, 12px);
+  line-height: 18px;
+}
+
+.sc-warning {
+  margin: var(--s2-spacing-75, 4px) 0 0;
+  color: var(--s2-orange-900, #b45309);
+  font-size: var(--s2-body-size-xs, 12px);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* tags: the taxonomy's tags as EW's switches */
+.sc-tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--s2-spacing-75, 6px) var(--s2-spacing-200, 16px);
+  margin-top: var(--s2-spacing-100, 8px);
 }

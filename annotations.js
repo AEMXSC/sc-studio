@@ -53,19 +53,19 @@ function recordIndex({ org, site }) {
   };
 }
 
-/** The site's taxonomy sheet in DA, /taxonomy (or the path the field names). */
-function taxonomyLoader({ org, site }, daFetch) {
-  const sheets = new Map();
-  return (path) => {
-    if (!sheets.has(path)) {
-      sheets.set(path, daFetch(`https://admin.da.live/source/${org}/${site}${path}.json`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : { data: [] }))
-        .then((j) => j.data ?? [])
-        .catch(() => []));
-    }
-    return sheets.get(path);
-  };
+/** The site's taxonomy sheets in DA, /taxonomy (or the path the field names), once per page. */
+const sheets = new Map();
+export function taxonomySheet({ org, site }, daFetch, path) {
+  const key = `${org}/${site}${path}`;
+  if (!sheets.has(key)) {
+    sheets.set(key, daFetch(`https://admin.da.live/source/${org}/${site}${path}.json`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((j) => j.data ?? [])
+      .catch(() => []));
+  }
+  return sheets.get(key);
 }
+const taxonomyLoader = (doc, daFetch) => (path) => taxonomySheet(doc, daFetch, path);
 
 /** A record's name for a picker: its first short text field. */
 const nameOf = (rec) => Object.values(rec.data).find((v) => typeof v === 'string' && v && v.length < 120 && !v.startsWith('/') && !v.startsWith('http')) ?? rec.path;
@@ -74,6 +74,9 @@ const TITLE_KEYS = ['title', 'headline', 'heading', 'name'];
 /** A record's title: a title-like field, else its picker name. */
 const titleOf = (rec) => TITLE_KEYS.map((k) => rec.data[k]).find((v) => typeof v === 'string' && v.trim())?.trim()
   ?? nameOf(rec);
+
+/** The site's published records ([{ path, schemaName, data }]), from its live index. */
+export const publishedRecords = (doc) => recordIndex(doc)();
 
 /** The site's published records by path, each with its title. */
 export const recordNames = (doc) => recordIndex(doc)()

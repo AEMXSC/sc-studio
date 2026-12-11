@@ -16,7 +16,6 @@
 const escapeKey = (key) => key.replaceAll('~', '~0').replaceAll('/', '~1').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The annotated fields of a schema, each with a pattern for its form pointers. */
-// eslint-disable-next-line import/prefer-default-export
 export function annotatedFields(schema) {
   const lookup = (ref) => ref.replace(/^#\//, '').split('/')
     .map((k) => k.replaceAll('~1', '/').replaceAll('~0', '~'))
@@ -54,4 +53,33 @@ export function annotatedFields(schema) {
   };
   walk(schema, '/data', new Set());
   return out;
+}
+
+/**
+ * A tag field's choices: the taxonomy sheet's tags in the field's category ({ value, label }),
+ * then any tag the record holds that the sheet doesn't list, so it can still be removed.
+ */
+export function tagChoices(rows, field, selected = []) {
+  const listed = rows
+    .filter((row) => typeof row?.tag === 'string' && row.tag
+      && (!field.category || row.category === field.category))
+    .map((row) => ({ value: row.tag, label: row.title || row.tag }));
+  const extra = selected
+    .filter((tag) => typeof tag === 'string' && tag && !listed.some((c) => c.value === tag))
+    .map((tag) => ({ value: tag, label: `${tag} (not in the taxonomy)` }));
+  return [...listed, ...extra];
+}
+
+/**
+ * The published record of the same model that already holds this value in this field
+ * (x-unique), by path; null when the value is free or empty.
+ * `records`: [{ path, schemaName, data }], the site's live index.
+ */
+export function uniqueClash(records, {
+  schemaName, path, key, value,
+}) {
+  const wanted = typeof value === 'string' ? value.trim() : '';
+  if (!wanted) return null;
+  return records.find((r) => r.schemaName === schemaName && r.path !== path
+    && r.data?.[key] === wanted)?.path ?? null;
 }
