@@ -30,13 +30,13 @@ import { fragmentFields } from '../../core/model/fragments.js';
 import { taxonomySheet } from '../../adapters/site-data.js';
 import imageSource from './image-source.js';
 import { annotatedFields } from '../../core/model/annotations.js';
-import { jsonTokens } from '../../tools/apps/model-editor/ui/shared/json-tokens.js';
 import { RecordStore } from '../../core/session/store.js';
 import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import '../send/send.js';
 import './form.js';
 import './form-toolbar.js';
+import './json-view.js';
 
 await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
 
@@ -98,11 +98,7 @@ export async function startLiveForm({
   // coloured as SC Model Editor colours its Schema view (same tokenizer)
   function showJson() {
     if (!els.json || els.json.hidden) return;
-    els.json.replaceChildren(...jsonTokens(JSON.stringify(store.document, null, 2))
-      .map(({ text, type }) => {
-        if (!type) return document.createTextNode(text);
-        return Object.assign(document.createElement('span'), { className: `tok-${type}`, textContent: text });
-      }));
+    els.json.text = JSON.stringify(store.document, null, 2);
   }
   if (els.json && els.jsonToggle) {
     els.jsonToggle.items = VIEWS;

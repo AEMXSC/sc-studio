@@ -73,7 +73,7 @@
         <sc-record-head id="record-head"></sc-record-head>
         <!-- shown when the record's schema names a governance schema ("x-governance") -->
         <form class="live-form" id="live-form" novalidate></form>
-        <pre class="live-json" id="live-json" aria-label="The record as JSON (read-only)" hidden></pre>
+        <sc-json-view id="live-json" hidden></sc-json-view>
         <div class="governance" id="governance" hidden>
           <p class="governance-note">Kept beside the record, never delivered: not in its JSON, pages or index.</p>
           <span id="governance-status" class="status" role="status"></span>
