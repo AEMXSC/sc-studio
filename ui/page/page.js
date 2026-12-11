@@ -159,6 +159,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         token: sdk.token,
         repoConfig: state.repo,
         els,
+        compact: true,
         onDraft: sendDraft,
         onPublished: () => {},
         onHistory: showHistory,

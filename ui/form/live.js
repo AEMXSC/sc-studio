@@ -46,6 +46,8 @@ const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, onHistory = () => {},
+  // the narrow rail of page mode: the form leaves out its own title for the record
+  compact = false,
   // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
   // (Studio runs in EW's frame on another origin: it can't change the EW page's own URL.)
   openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
@@ -153,6 +155,7 @@ export async function startLiveForm({
       loadTaxonomy: (path) => taxonomySheet(doc, daFetch, path),
       fragments: fragmentFields(schema),
       chooseFragment: (label) => chooseFragment(`Choose a fragment: ${label}`, doc, token),
+      compact,
     });
     els.form.replaceChildren(scForm);
   };

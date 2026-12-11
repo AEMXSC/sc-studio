@@ -60,6 +60,7 @@ class ScFormFields extends EwFormFields {
     path: { attribute: false },
     fragments: { attribute: false },
     chooseFragment: { attribute: false },
+    compact: { type: Boolean, reflect: true },
   };
 
   connectedCallback() {

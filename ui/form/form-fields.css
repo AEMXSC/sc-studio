@@ -1,4 +1,20 @@
 /* Studio's fields inside Experience Workspace's form (ew-form-fields), in its S2 look. */
+
+/*
+ * compact (page mode's rail): the record's name already heads the rail (sc-record-head), so the
+ * form's own title for the record stays for screen readers only. Its description stays.
+ */
+:host([compact]) .editor-root > .form-node > .form-node-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .sc-row {
   display: flex;
   align-items: flex-end;

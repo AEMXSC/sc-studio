@@ -55,6 +55,7 @@ class ScForm extends LitElement {
     loadTaxonomy: { attribute: false },
     fragments: { attribute: false },
     chooseFragment: { attribute: false },
+    compact: { type: Boolean },
     _state: { state: true },
     _choices: { state: true },
     _taxonomies: { state: true },
@@ -142,6 +143,7 @@ class ScForm extends LitElement {
       .path=${this.doc?.path}
       .fragments=${this.fragments}
       .chooseFragment=${this.chooseFragment}
+      ?compact=${this.compact}
     ></sc-form-fields>`;
   }
 }
