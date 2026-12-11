@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 /*
- * Record mode's Info, Versions and References: views of the tool panel (tools.js), as the
- * Content Fragment editor's right panel has them. The Info view is the `sc-info` element
- * (ui/info): Basic, the record's details as Experience Workspace shows a file's, and Metadata,
- * the record's own metadata and the model's metadata and governance forms.
+ * Record mode's Info, Versions and References: views of the tool panel
+ * (ui/tool-panel/controller.js), as the Content Fragment editor's right panel has them. The Info
+ * view is the `sc-info` element (ui/info): Basic, the record's details as Experience Workspace
+ * shows a file's, and Metadata, the record's own metadata and the model's metadata and governance
+ * forms.
  */
-import versionApi from './adapters/version-api.js';
+import versionApi from '../../adapters/version-api.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
-} from './core/model/versions.js';
-import './ui/info/info.js';
+} from '../../core/model/versions.js';
+import './info.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';

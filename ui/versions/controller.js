@@ -20,10 +20,10 @@
  * the record as it is now as a version, so a restore can itself be undone. A copy is kept only
  * when a version is created: the (+) does that, and so does Publish.
  */
-import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
-import { changedFields, versionRows } from './core/model/record-helpers.js';
-import versionApi from './adapters/version-api.js';
-import './ui/versions/versions.js';
+import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
+import { changedFields, versionRows } from '../../core/model/record-helpers.js';
+import versionApi from '../../adapters/version-api.js';
+import './versions.js';
 
 /**
  * @param {object} o
@@ -57,7 +57,7 @@ export default function startVersions({
   const fieldChanges = (then, now) => changedFields(then, now)
     .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
 
-  /** @type {import('./ui/versions/versions.js').VersionSource} */
+  /** @type {import('./versions.js').VersionSource} */
   const source = {
     list: async () => {
       const list = await api.list();

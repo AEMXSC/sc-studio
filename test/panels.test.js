@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Page mode's rail panels (panels.js): the pure parts, with no browser.
+// Page mode's rail panels (ui/page/panels.js): the pure parts, with no browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pageUrl, channelUrl, servedUrl } from '../core/routes.js';

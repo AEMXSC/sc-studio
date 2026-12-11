@@ -24,7 +24,7 @@
  *   level (after its last save) and reopens the one before from DA.
  */
 import { startLiveForm } from './live.js';
-import { studioRecordUrl } from './adapters/shell.js';
+import { studioRecordUrl } from '../../adapters/shell.js';
 
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
 

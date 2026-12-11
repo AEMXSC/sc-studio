@@ -5,15 +5,15 @@ logic in `core/` and test it with `node --test`. Keep the views in `ui/` thin.
 
 ## Add a tool panel view
 
-The panel on the right is `<sc-tool-panel>` (`ui/tool-panel/`), run by `tools.js`. Its views
+The panel on the right is `<sc-tool-panel>` (`ui/tool-panel/`), run by `ui/tool-panel/controller.js`. Its views
 are elements of the page, slotted in when shown, so Studio's code and styles reach them.
 
 1. **Build the view** as a Lit element in `ui/<view>/<view>.js` with its CSS beside it
    (`loadStyle(import.meta.url)`), drawn as EW's view of the same kind if EW has one. Name it
    `sc-<view>` and guard its `customElements.define`.
 2. **Add it to the mode's views**, in tab order:
-   - page mode: `views` in `panels.js`;
-   - record mode: the views `info.js` returns, or `startTools` in `studio.js`.
+   - page mode: `views` in `ui/page/panels.js`;
+   - record mode: the views `ui/info/controller.js` returns, or `startTools` in `studio.js`.
 
    Each is `{ id, label, el, onShow }`; `onShow` draws the view each time it is shown.
 3. **Put its rules in `core/model/<view>.js`** with a test in `test/core/model/`.
@@ -29,7 +29,7 @@ A model annotation changes how a field is edited in EW's form, never what is sto
    EW's own field elements (`ew-form-input`, `ew-form-picker`, `ew-form-checkbox`…). Change the
    record only through `this._mutate((editor) => …)`.
 3. **Load its data once per form** in `<sc-form>` (`ui/form/form.js`) and pass it down as a
-   property; network loaders go in `annotations.js`.
+   property; network loaders go in `adapters/site-data.js`.
 4. **Document it** in [spec.md](spec.md#model-annotations).
 
 Check the SDK and EW's form first: if they already handle a field, use theirs (as the shared
@@ -41,7 +41,7 @@ Image and File schemas use EW's asset field).
    `fooState` broadcasts and replays (`createChannel({ replay: true })`); `fooEvent` doesn't.
 2. **Emit it** from `RecordStore` (`core/session/store.js`); test it in
    `test/core/session/store.test.js`.
-3. **Subscribe** where the view is wired (`live.js`), keeping the unsubscribe so `close()`
+3. **Subscribe** where the view is wired (`ui/form/live.js`), keeping the unsubscribe so `close()`
    removes it.
 
 ## Add a bridge message
@@ -50,7 +50,7 @@ Image and File schemas use EW's asset field).
 a message or a field.
 
 1. **Send or handle it** in `bridge.js` (a classic script: no imports, no modules).
-2. **Handle it in Studio** in `page.js`'s message listener.
+2. **Handle it in Studio** in `ui/page/page.js`'s message listener.
 3. **Document it** in the comment at the top of `bridge.js` and in
    [spec.md](spec.md#the-bridge-page-mode).
 

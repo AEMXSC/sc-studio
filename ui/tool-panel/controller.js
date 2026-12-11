@@ -20,7 +20,7 @@
  * It closes from its header; while it is closed, the canvas header shows the button that opens
  * it again, on the view it last showed.
  */
-import './ui/tool-panel/tool-panel.js';
+import './tool-panel.js';
 
 /**
  * @param {object} o

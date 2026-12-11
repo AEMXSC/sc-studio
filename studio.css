@@ -78,7 +78,7 @@ select {
   visibility: hidden;
 }
 
-/* the tool panel (tools.js, <sc-tool-panel>): a card on the right, as Experience Workspace's */
+/* the tool panel (ui/tool-panel/controller.js, <sc-tool-panel>): a card on the right, as Experience Workspace's */
 .tools {
   width: 400px;
   overflow: hidden;
@@ -614,7 +614,7 @@ select {
   border: 0;
 }
 
-/* Schema annotations (annotations.js): tags, badges, uniqueness, governance */
+/* Schema annotations (adapters/site-data.js): tags, badges, uniqueness, governance */
 
 .governance-note,
 .governance > .status {
@@ -756,7 +756,7 @@ select {
 .tok-number,
 .tok-literal { color: rgb(144 51 0); }
 
-/* Record mode's header (switcher.js): ‹ folder › the record's title ▾ */
+/* Record mode's header (ui/switcher/switcher.js): ‹ folder › the record's title ▾ */
 .record-switch {
   display: flex;
   gap: 8px;
@@ -920,7 +920,7 @@ body:not(.page-mode) .studio .live-form {
   stroke-linejoin: round;
 }
 
-/* ---- Record mode as the Content Fragment editor (outline.js, info.js) ---- */
+/* ---- Record mode as the Content Fragment editor (ui/outline/controller.js, ui/info/controller.js) ---- */
 .record-view #live:not([hidden]) {
   display: grid;
   grid-template:
@@ -980,7 +980,7 @@ body:not(.page-mode) .studio .live-form {
   padding: 0;
 }
 
-/* the tool panel's Info, Versions and References views (info.js) */
+/* the tool panel's Info, Versions and References views (ui/info/controller.js) */
 .info-view[hidden] {
   display: none;
 }
@@ -1096,7 +1096,7 @@ body:not(.page-mode) .studio .live-form {
   color: var(--accent);
 }
 
-/* Preview and Publish feedback (notify.js): a pulsing light while working, a green flash when done */
+/* Preview and Publish feedback (ui/shared/toast.js): a pulsing light while working, a green flash when done */
 button.is-busy {
   position: relative;
   cursor: progress;
@@ -1169,7 +1169,7 @@ button.is-done:disabled,
    Experience Workspace's page editor (author.aem.live/canvas) as the reference: white cards on
    the workspace grey, 48px toolbars, Spectrum 2 workflow icons (local copies in icons/), the
    view switch as a segmented control, secondary actions under "···", and one Send button
-   (Preview, or Preview & Publish). The tool panel (tools.js) is a card on the right with its
+   (Preview, or Preview & Publish). The tool panel (ui/tool-panel/controller.js) is a card on the right with its
    views as tabs in its header, closed from that header and opened again from the preview's
    toolbar. The workspace header belongs to the shell, so Send stays here.
    ------------------------------------------------------------------------------------------ */
@@ -1206,7 +1206,7 @@ button.is-done:disabled,
 
 
 /* ------------------------------------------------------------------------------------------
-   Page mode's tool panel views (panels.js): Properties, Outline, Files, Page, Versions. Sizes from
+   Page mode's tool panel views (ui/page/panels.js): Properties, Outline, Files, Page, Versions. Sizes from
    Experience Workspace's page editor (adobe/da-live: shared/tool-panel, canvas/ew-file-explorer)
    and its Spectrum 2 tokens, so the two panels match.
    ------------------------------------------------------------------------------------------ */

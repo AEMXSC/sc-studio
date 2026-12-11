@@ -19,7 +19,7 @@
  * Click a row to go to it (a section: the whole section); the row being edited is marked, and
  * so is every row with an error.
  */
-import './ui/outline/outline.js';
+import './outline.js';
 
 /**
  * @param {object} o

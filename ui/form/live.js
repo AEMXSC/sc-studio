@@ -23,18 +23,18 @@
  * Publish. This view draws the form (ui/form), the state line and Send (ui/send) from the
  * store's bus, and sends the author's clicks to the store.
  */
-import { createEngine } from './tools/deps/da-sc-sdk/dist/index.js';
-import chooseFragment from './picker.js';
-import { fragmentFields } from './core/model/fragments.js';
-import { taxonomySheet } from './annotations.js';
-import imageSource from './assets.js';
-import { annotatedFields } from './core/model/annotations.js';
-import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
-import { RecordStore } from './core/session/store.js';
-import { createRecordRepository } from './adapters/record-repository.js';
-import { studioRecordUrl } from './adapters/shell.js';
-import './ui/send/send.js';
-import './ui/form/form.js';
+import { createEngine } from '../../tools/deps/da-sc-sdk/dist/index.js';
+import chooseFragment from './fragment-picker.js';
+import { fragmentFields } from '../../core/model/fragments.js';
+import { taxonomySheet } from '../../adapters/site-data.js';
+import imageSource from './image-source.js';
+import { annotatedFields } from '../../core/model/annotations.js';
+import { jsonTokens } from '../../tools/apps/model-editor/ui/shared/json-tokens.js';
+import { RecordStore } from '../../core/session/store.js';
+import { createRecordRepository } from '../../adapters/record-repository.js';
+import { studioRecordUrl } from '../../adapters/shell.js';
+import '../send/send.js';
+import './form.js';
 
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
@@ -129,7 +129,7 @@ export async function startLiveForm({
   }, { signal });
 
   els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
-  /** @type {import('./ui/send/send.js').SendSource} */
+  /** @type {import('../send/send.js').SendSource} */
   els.send.source = {
     status: async () => {
       const status = await store.repository.status();

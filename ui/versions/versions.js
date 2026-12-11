@@ -22,8 +22,8 @@
  * changed: the fields that differ between the saved versions on either side of them, which
  * Experience Workspace's panel doesn't show (its history says who and when, not what).
  *
- * The host gives it `source`, the record's history (versions.js), and `email`, the signed-in
- * user's, for "Only me". Both modes draw this one element: SC Editor's Info panel and the
+ * The host gives it `source`, the record's history (ui/versions/controller.js), and `email`, the
+ * signed-in user's, for "Only me". Both modes draw this one element: SC Editor's Info panel and the
  * visual editor's Versions panel.
  */
 import { LitElement, html, nothing } from 'da-lit';

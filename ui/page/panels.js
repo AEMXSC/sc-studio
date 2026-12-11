@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 /*
- * Page mode's tool panel (tools.js), as Experience Workspace's page editor has it: Files (the
- * site's files), Outline (what on this page can be edited) and Page (the page's metadata), beside
- * Properties (the selected record's form) and Versions (that record's history, as record mode's
- * Versions view: save, compare, restore). They read what the bridge reports (sc:page: outline,
- * head) and the site's file listing; nothing here writes content.
+ * Page mode's tool panel (ui/tool-panel/controller.js), as Experience Workspace's page editor has
+ * it: Files (the site's files), Outline (what on this page can be edited) and Page (the page's
+ * metadata), beside Properties (the selected record's form) and Versions (that record's history, as
+ * record mode's Versions view: save, compare, restore). They read what the bridge reports (sc:page:
+ * outline, head) and the site's file listing; nothing here writes content.
  *
  * - Files: a page opens in the app at the same path (index is /); a record opens in Properties,
  *   and on the page its channel names for this app, if there is one.
@@ -27,12 +27,12 @@
  * - Page: the head the app rendered, and for each value the fields on the page that show it.
  *   Headless apps set these in code; when the site has a document at this path, a link opens it.
  */
-import { listingItems } from './core/model/listing.js';
-import { pageUrl, channelUrl } from './core/routes.js';
-import './ui/browse/browse.js'; // defined before its source is set
-import './ui/page-outline/page-outline.js';
-import './ui/page-metadata/page-metadata.js';
-import startTools from './tools.js';
+import { listingItems } from '../../core/model/listing.js';
+import { pageUrl, channelUrl } from '../../core/routes.js';
+import '../browse/browse.js'; // defined before its source is set
+import '../page-outline/page-outline.js';
+import '../page-metadata/page-metadata.js';
+import startTools from '../tool-panel/controller.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -62,7 +62,8 @@ export default function startPanels({
   const $ = (id) => document.getElementById(id);
   let outline = [];
   let head = null;
-  let tools = null; // the tool panel (tools.js): started below, once its views can draw
+  // the tool panel (ui/tool-panel/controller.js): started below, once its views can draw
+  let tools = null;
   const show = (name) => tools.show(name);
   const current = () => tools?.active();
 

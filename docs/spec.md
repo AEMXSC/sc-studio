@@ -29,7 +29,7 @@ page runs on, so a link keeps the branch.
 | Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor) | n/a |
 | Internal metadata (`x-internal` fields) | `/.metadata/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
 | Governance (the model's `x-governance` form) | `/.governance/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
-| Uploaded images | Helix 6 sites: the media bus, kept as `./media_…`; others: where EW's uploader puts them, beside the record | `assets.js` (`postMedia`) |
+| Uploaded images | Helix 6 sites: the media bus, kept as `./media_…`; others: where EW's uploader puts them, beside the record | `ui/form/image-source.js` (`postMedia`) |
 
 `metadata` holds `schemaName`, `title` and the model's delivered metadata fields
 (`x-metadata`, see `core/model/metadata-schema.js`).

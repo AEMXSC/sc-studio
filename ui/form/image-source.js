@@ -20,8 +20,8 @@
  *   Advisor included), on the site's repository (aem.repositoryId in its DA config).
  *   A pick stores the delivery URL resolved by da.live's own helpers, as EW does.
  */
-import { isSourceBus } from './adapters/version-api.js';
-import getNx2 from './ui/shared/nx.js';
+import { isSourceBus } from '../../adapters/version-api.js';
+import getNx2 from '../shared/nx.js';
 
 const [
   { resolveAssetSelection },

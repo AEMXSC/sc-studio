@@ -20,18 +20,18 @@
  * learns the app's DA site from the bridge and opens each clicked record in the live
  * form. Only apps listed in that site's "channels" sheet (or on localhost) can edit.
  */
-import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
-import { startLiveForm } from './live.js';
-import { ewOrigin, studioRecordUrl, schemaEditorUrl } from './adapters/shell.js';
-import { repositoryConfig } from './adapters/assets.js';
+import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
+import { startLiveForm } from '../form/live.js';
+import { ewOrigin, studioRecordUrl, schemaEditorUrl } from '../../adapters/shell.js';
+import { repositoryConfig } from '../../adapters/assets.js';
 import wirePublish from './publish.js';
-import { recordTitle } from './core/model/record-helpers.js';
-import { isSourceBus } from './adapters/version-api.js';
+import { recordTitle } from '../../core/model/record-helpers.js';
+import { isSourceBus } from '../../adapters/version-api.js';
 import startPanels from './panels.js';
-import startVersions from './versions.js';
-import imsEmail from './adapters/ims.js';
-import { LOCAL_HOST, appUrl } from './core/model/address.js';
-import './ui/canvas-header/canvas-header.js';
+import startVersions from '../versions/controller.js';
+import imsEmail from '../../adapters/ims.js';
+import { LOCAL_HOST, appUrl } from '../../core/model/address.js';
+import '../canvas-header/canvas-header.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -77,7 +77,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   };
   let draftTimer;
   let opens = 0;
-  let panels = null; // the tool panel's views (panels.js), once the chrome is wired
+  let panels = null; // the tool panel's views (ui/page/panels.js), once the chrome is wired
   // ?record=: the record to open in the rail once the app passes the channels check
   const asked = new URLSearchParams(window.location.search).get('record') ?? '';
   let pendingRecord = asked.startsWith('/') ? asked : '';
@@ -327,7 +327,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       } : null),
     });
     header.mode = 'page';
-    // Publish works on every record on the page, as in Universal Editor (publish.js)
+    // Publish works on every record on the page, as in Universal Editor (ui/page/publish.js)
     connected.then(({ sdk, daFetch }) => wirePublish({
       el: $('publish-btn'),
       page: () => ({

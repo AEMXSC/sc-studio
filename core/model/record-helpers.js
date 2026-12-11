@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 /*
- * Pure helpers for record mode's Versions and References views (no DOM, no network), so they
- * can be unit tested: versions.js and references.js import the SDK from da.live, and
- * version-api.js reads from the network.
+ * Pure helpers for record mode's Versions and References views (no DOM, no network), so they can be
+ * unit tested: ui/versions/controller.js and ui/references/references.js import the SDK from
+ * da.live, and version-api.js reads from the network.
  */
 
 /** DA's version list as rows, newest first: saved versions (with a copy) and plain edits. */

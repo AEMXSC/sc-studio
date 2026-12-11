@@ -40,21 +40,21 @@ import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from 
 import {
   changedMetadata, metadataFieldsOf, metadataValues, splitMetadata,
 } from './core/model/metadata-schema.js';
-import { startLiveForm } from './live.js';
+import { startLiveForm } from './ui/form/live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
-import startPageMode from './page.js';
+import startPageMode from './ui/page/page.js';
 import { servedUrl } from './core/routes.js';
-import startNested from './nested.js';
-import startSwitcher, { recordTitle } from './switcher.js';
-import startOutline from './outline.js';
-import { recordNames } from './annotations.js';
+import startNested from './ui/form/nested.js';
+import startSwitcher, { recordTitle } from './ui/switcher/switcher.js';
+import startOutline from './ui/outline/controller.js';
+import { recordNames } from './adapters/site-data.js';
 import { annotatedFields } from './core/model/annotations.js';
-import startInfo from './info.js';
-import startTools from './tools.js';
-import startVersions from './versions.js';
+import startInfo from './ui/info/controller.js';
+import startTools from './ui/tool-panel/controller.js';
+import startVersions from './ui/versions/controller.js';
 import imsEmail from './adapters/ims.js';
-import startReferences from './references.js';
+import startReferences from './ui/references/references.js';
 import './ui/canvas-header/canvas-header.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -77,10 +77,12 @@ let channels = [];
 let tier = 'preview';
 let draft = null; // () => the live form's current data, once it has started
 let draftTimer;
-let switcher = null; // record mode's header (switcher.js), with the live form
-let outline = null; // record mode's Outline (outline.js)
-let tools = null; // record mode's tool panel (tools.js): Info, Versions, References
-let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
+let switcher = null; // record mode's header (ui/switcher/switcher.js), with the live form
+let outline = null; // record mode's Outline (ui/outline/controller.js)
+// record mode's tool panel (ui/tool-panel/controller.js): Info, Versions, References
+let tools = null;
+// its Versions view (ui/versions/controller.js): Preview & Publish saves a version
+let versions = null;
 
 /**
  * The record: Studio's own hash when it names one (the record switcher reloads Studio on a new

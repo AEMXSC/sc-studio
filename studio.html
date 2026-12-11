@@ -30,7 +30,7 @@
 <body class="loading">
   <main class="studio">
     <section class="pane form-pane" aria-label="Content form">
-      <!-- page mode: the tool panel's views (panels.js), moved into it when page mode starts -->
+      <!-- page mode: the tool panel's views (ui/page/panels.js), moved into it when page mode starts -->
       <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
         <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
         <div class="panel-bar">
@@ -58,9 +58,9 @@
           <p class="rail-empty-title">Nothing selected</p>
           <p>Select content in the app to edit it in this panel.</p>
         </div>
-        <!-- record mode: back to the folder, the record's title, the folder's other records (switcher.js) -->
+        <!-- record mode: back to the folder, the record's title, the folder's other records (ui/switcher/switcher.js) -->
         <nav class="record-switch" id="record-switch" aria-label="Record" hidden></nav>
-        <!-- record mode: the record as Experience Workspace's form outline (outline.js) -->
+        <!-- record mode: the record as Experience Workspace's form outline (ui/outline/controller.js) -->
         <sc-outline class="fields-outline" id="fields-outline" hidden></sc-outline>
         <!-- the editor's toolbar, as Experience Workspace's page editor: the view switch, where the
              record stands, then "···" (secondary actions) and Send (Preview, or Preview & Publish) -->
@@ -121,7 +121,7 @@
         </div>
       </div>
     </section>
-    <!-- the tool panel, as Experience Workspace's (tools.js): page mode's Properties, Outline, Files,
+    <!-- the tool panel, as Experience Workspace's (ui/tool-panel/controller.js): page mode's Properties, Outline, Files,
          Page and Versions; record mode's Outline, Info, Versions and References -->
     <sc-tool-panel class="tools" id="tools" hidden></sc-tool-panel>
   </main>

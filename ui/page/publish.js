@@ -20,10 +20,10 @@
  * chosen records: each is previewed (and, for Live, published) through the AEM admin API,
  * keeping a version first when publishing, as SC Editor does.
  */
-import { toast } from './notify.js';
-import versionApi, { isSourceBus } from './adapters/version-api.js';
-import { aemAdminUrl } from './core/model/record-helpers.js';
-import './ui/send/send.js';
+import { toast } from '../shared/toast.js';
+import versionApi, { isSourceBus } from '../../adapters/version-api.js';
+import { aemAdminUrl } from '../../core/model/record-helpers.js';
+import '../send/send.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 

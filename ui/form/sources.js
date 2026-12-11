@@ -39,7 +39,8 @@ const UPLOADABLE = ASSET_TYPES.filter((t) => t.uploadable).map((t) => t.name);
 
 /**
  * @param {{ org: string, site: string, path: string }} doc the record
- * @param {{ aem?: Function, postMedia: Function }} images Studio's image sources (assets.js)
+ * @param {{ aem?: Function, postMedia: Function }} images Studio's image sources
+ *   (ui/form/image-source.js)
  * @returns {object[]} EW's asset sources
  */
 export default function assetSources(doc, images) {

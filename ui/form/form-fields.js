@@ -32,10 +32,10 @@
  * - x-unique: a warning under the field when another published record of the model has the value;
  * - x-translatable: a Translatable badge by the label;
  * - "format": "fragment" (core/model/fragments.js): Choose beside the field, the AEM Apps
- *   fragment picker (picker.js).
+ *   fragment picker (ui/form/fragment-picker.js).
  *
  * Adds `fields` (annotatedFields(schema)), `choices` (Map field → [{ value, label }]),
- * `onOpen` (path → open that record), `images` (assets.js imageSource), `taxonomies`
+ * `onOpen` (path → open that record), `images` (ui/form/image-source.js imageSource), `taxonomies`
  * (Map tag field → the sheet's rows), `records` (the site's published records, for x-unique),
  * `schemaName` and `path` (this record's), `fragments` (pointer patterns) and
  * `chooseFragment` (label → Promise of the chosen path, or null).

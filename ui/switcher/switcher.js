@@ -20,9 +20,9 @@
  * (target _top), so the address bar names it and can be shared. That link only changes da.live's
  * hash, which DA's shell ignores, so a plain click also reloads Studio on the new record.
  */
-import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
-import { ewOrigin, studioRecordUrl } from './adapters/shell.js';
-import { recordTitle, siblings } from './core/model/record-helpers.js';
+import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
+import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
+import { recordTitle, siblings } from '../../core/model/record-helpers.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens

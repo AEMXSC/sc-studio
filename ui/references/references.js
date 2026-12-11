@@ -19,8 +19,8 @@
  * show an ISI) and the records it uses. Read from the site's index on both tiers, so a record
  * shows up once it has been previewed or published.
  */
-import { studioRecordUrl } from './adapters/shell.js';
-import { references } from './core/model/record-helpers.js';
+import { studioRecordUrl } from '../../adapters/shell.js';
+import { references } from '../../core/model/record-helpers.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);

@@ -23,20 +23,19 @@
  * engine). Studio's own fields (a reference's picker with Open) come in through
  * <sc-form-fields>, EW's element extended (form-fields.js).
  *
- * `engine`: the record's SDK engine; `doc`: { org, site, path }; `fields`: the model's
- * annotated fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record;
- * `images`: the image sources (assets.js imageSource); `schemaName`: the record's model;
+ * `engine`: the record's SDK engine; `doc`: { org, site, path }; `fields`: the model's annotated
+ * fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record; `images`: the
+ * image sources (ui/form/image-source.js imageSource); `schemaName`: the record's model;
  * `loadTaxonomy`: (sheet path) => its rows; `fragments`: the fragment fields' pointer patterns;
- * `chooseFragment`: (label) => the chosen fragment's path, or null.
- * Fires `select` ({ pointer, origin }) when a field is selected. `refresh()` after the engine
- * changed; `select(pointer)` to go to a field; `reveal(pointer)` to go to it and focus it
- * (the Outline's jump).
+ * `chooseFragment`: (label) => the chosen fragment's path, or null. Fires `select` ({ pointer,
+ * origin }) when a field is selected. `refresh()` after the engine changed; `select(pointer)` to go
+ * to a field; `reveal(pointer)` to go to it and focus it (the Outline's jump).
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { NAV_ORIGIN } from './ew.js';
 import assetSources from './sources.js';
 import './form-fields.js';
-import { publishedRecords, referenceChoices } from '../../annotations.js';
+import { publishedRecords, referenceChoices } from '../../adapters/site-data.js';
 
 /**
  * The origin a media bus path (./media_…) previews from: the site's public aem.page. EW's form

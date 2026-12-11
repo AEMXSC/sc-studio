@@ -215,7 +215,9 @@ class ScCanvasHeader extends LitElement {
       </div>`;
   }
 
-  /** While the tool panel is closed, the button that opens it again (tools.js). */
+  /**
+   * While the tool panel is closed, the button that opens it again (ui/tool-panel/controller.js).
+   */
   renderToolsToggle() {
     return this.infoAvailable && !this.infoOpen ? html`
       <button type="button" class="nx-action-btn-icon" data-action="show-info" title="Open the tool panel"
