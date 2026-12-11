@@ -148,6 +148,13 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     its type picker (pages, sheets, fragments: page mode lists pages and records only) and New
     page (Studio doesn't create content). Rules in `core/model/browse.js`. Tests 412/412.
     Smoke-tested on WKND: tree, current page, folders, search, opening a record.
+  - [x] Outline (record mode): `sc-outline`, as EW's form outline (da-live
+    `form/tool-panel/outline`, `ew-form-outline`): the record as a tree drawn from the SDK
+    engine's model, with EW's dots and tree lines and the field being edited marked. A click
+    goes to the field. Beyond EW: every field is listed, not only the groups (a list's groups
+    read `#1 Section`…), and a row with an error has a red dot. It replaces the icon rail and
+    `core/model/fields.js`. Rules in `core/model/outline.js`. Tests 413/413. Smoke-tested on
+    WKND (a landing page with sections): tree, jump to a nested field, current row, error dots.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
