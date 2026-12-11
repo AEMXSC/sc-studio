@@ -94,6 +94,11 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   a reference is a string with `x-reference`, tags a list of strings with `x-taxonomy`,
   annotations the SDK ignores, so models raise no SDK warnings. Older models still read and
   save in this form; records don't change. Tests 407/407.
+  **After merging to main:** re-save `wknd-hero` and `wknd-landing-page` (wknd-adventures)
+  and `kiosk-screen` (frescopa26) in the new form. Not before: Studio on `main` finds
+  references only by `x-semantic-type`, so the live demos would lose their record pickers.
+  Model Editor's Save stays off for an unchanged model, so re-save them through its own
+  repository code (read, parse, serialize, save), dry run first.
 - [x] **2. Store and bus.** `core/session/bus.js` and `store.js`: one `RecordStore` per open
   record (record, schema, draft, history, save, busy and publish state), as schema-editor's
   `SchemaStore`. Its I/O is `adapters/record-repository.js` and the SDK's `createEngine`, both
