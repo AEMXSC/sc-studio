@@ -22,11 +22,16 @@
  * Extends EW's element by its field renderer (_renderPrimitive), da-live's internals: a
  * public extension point for this is on the list for Engineering (docs/eng-handoff.md).
  *
- * Adds `fields` (annotatedFields(schema)), `choices` (Map field → [{ value, label }]) and
- * `onOpen` (path → open that record).
+ * An image (an asset by the model, or named as one: image, photo…) is Studio's image card,
+ * with Upload and AEM Assets (image-field.js).
+ *
+ * Adds `fields` (annotatedFields(schema)), `choices` (Map field → [{ value, label }]),
+ * `onOpen` (path → open that record) and `images` (assets.js imageSource).
  */
 import { html, nothing } from 'da-lit';
 import { EwFormFields } from './ew.js';
+import './image-field.js';
+import { isImageField } from '../../core/model/assets.js';
 import { loadStyle } from '../shared/styles.js';
 
 const style = await loadStyle(import.meta.url);
@@ -36,11 +41,48 @@ class ScFormFields extends EwFormFields {
     fields: { attribute: false },
     choices: { attribute: false },
     onOpen: { attribute: false },
+    images: { attribute: false },
   };
 
   connectedCallback() {
     super.connectedCallback();
     this.shadowRoot.adoptedStyleSheets = [...this.shadowRoot.adoptedStyleSheets, style];
+  }
+
+  isImage(node) {
+    const key = node.pointer.split('/').pop();
+    return isImageField(key) || this.fields?.some((f) => f.kind === 'asset' && f.pattern.test(node.pointer));
+  }
+
+  /** A field's value in the record now, by pointer (/data/…). */
+  valueAt(pointer) {
+    return pointer.split('/').slice(1)
+      .reduce((v, k) => (v == null ? v : v[k]), this.state?.document);
+  }
+
+  /** Saves a picked image, and its alt text beside it when that is still empty. */
+  onImage(node, { href, alt }) {
+    const p = node.pointer;
+    const altPointer = [`${p}Alt`, p.endsWith('/src') ? `${p.slice(0, -4)}/alt` : null]
+      .find((a) => a && this.valueAt(a) !== undefined && !this.valueAt(a));
+    this._mutate((editor) => {
+      editor.setField(p, href || undefined);
+      if (alt && altPointer) editor.setField(altPointer, alt);
+    });
+  }
+
+  renderImage(node, hideLabel) {
+    return html`<sc-image-field
+      data-pointer=${node.pointer}
+      .value=${this._primitiveValue(node) || ''}
+      .label=${hideLabel ? '' : node.label ?? ''}
+      .required=${!hideLabel && !!node.required}
+      .description=${hideLabel ? '' : node.description ?? ''}
+      .error=${this._error(node.pointer)}
+      ?disabled=${!!node.readonly}
+      .images=${this.images}
+      @change=${(e) => this.onImage(node, e.detail)}
+    ></sc-image-field>`;
   }
 
   reference(node) {
@@ -50,10 +92,12 @@ class ScFormFields extends EwFormFields {
   // EW's own renderer, overridden: its name is da-live's
   // eslint-disable-next-line no-underscore-dangle
   _renderPrimitive(node, options = {}) {
-    const field = node?.kind === 'string' && !node.enumValues ? this.reference(node) : null;
+    const text = node?.kind === 'string' && !node.enumValues;
+    const hideLabel = options.hideLabel ?? false;
+    if (text && this.images && this.isImage(node)) return this.renderImage(node, hideLabel);
+    const field = text ? this.reference(node) : null;
     // eslint-disable-next-line no-underscore-dangle
     if (!field) return super._renderPrimitive(node, options);
-    const hideLabel = options.hideLabel ?? false;
     const value = this._primitiveValue(node) || '';
     const choices = this.choices?.get(field);
     const prompt = field.schemas.length ? `Choose a ${field.schemas.join(' or ')}…` : 'Choose a record…';

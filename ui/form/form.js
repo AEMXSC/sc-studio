@@ -23,7 +23,8 @@
  * <sc-form-fields>, EW's element extended (form-fields.js).
  *
  * `engine`: the record's SDK engine; `doc`: { org, site, path }; `fields`: the model's
- * annotated fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record.
+ * annotated fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record;
+ * `images`: the image sources (assets.js imageSource).
  * Fires `select` ({ pointer, origin }) when a field is selected. `refresh()` after the engine
  * changed; `select(pointer)` to go to a field (the Outline's jump).
  */
@@ -56,6 +57,7 @@ class ScForm extends LitElement {
     doc: { attribute: false },
     fields: { attribute: false },
     onOpen: { attribute: false },
+    images: { attribute: false },
     _state: { state: true },
     _choices: { state: true },
     _nav: { state: true },
@@ -104,6 +106,7 @@ class ScForm extends LitElement {
       .fields=${this.fields}
       .choices=${this._choices}
       .onOpen=${this.onOpen}
+      .images=${this.images}
     ></sc-form-fields>`;
   }
 }

@@ -208,6 +208,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         doc: { org: state.org, site: state.site, path },
         daFetch,
         token: sdk.token,
+        repoConfig: state.repo,
         els,
         onDraft: sendDraft,
         onPublished: () => {},

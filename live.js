@@ -28,6 +28,7 @@ import { renderForm, showErrors } from './form.js';
 import { addPickers } from './picker.js';
 import { fragmentFields } from './core/model/fragments.js';
 import { annotateForm } from './annotations.js';
+import { imageSource } from './assets.js';
 import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { RecordStore } from './core/session/store.js';
@@ -45,6 +46,8 @@ export async function startLiveForm({
   openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
   // governance records: saved to source only, never previewed or published
   sourceOnly = false,
+  // the site's AEM Assets repository, for image fields in Experience Workspace's form
+  repoConfig = null,
 }) {
   const store = new RecordStore({
     repository: createRecordRepository({ ...doc, daFetch, token }),
@@ -79,8 +82,8 @@ export async function startLiveForm({
   }
   const { engine, schema, schemaName } = store;
   // ?form=ew: the form is Experience Workspace's own (ui/form, <ew-form-fields>), on this
-  // record's engine, with Studio's reference picker (ui/form/form-fields.js). Being tried:
-  // tags, unique checks, fragment pickers and image cards aren't in it yet.
+  // record's engine, with Studio's reference picker and image card (ui/form). Being tried:
+  // tags, unique checks and fragment pickers aren't in it yet.
   const ewForm = new URLSearchParams(window.location.search).get('form') === 'ew';
   let scForm = null;
   if (ewForm) await import('./ui/form/form.js');
@@ -154,7 +157,13 @@ export async function startLiveForm({
       return;
     }
     scForm = Object.assign(document.createElement('sc-form'), {
-      engine, doc, fields: annotatedFields(schema), onOpen: openRecord,
+      engine,
+      doc,
+      fields: annotatedFields(schema),
+      onOpen: openRecord,
+      images: imageSource({
+        repoConfig, token, doc, daFetch,
+      }),
     });
     els.form.replaceChildren(scForm);
     decorate?.(els.form, (pointer, value) => store.setField(pointer, value));

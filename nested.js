@@ -48,7 +48,7 @@ function nameOf(handle, path) {
  * @param {() => void} o.onHistory undo/redo availability changed
  */
 export default function startNested({
-  els, doc, daFetch, token, decorate, onDraft, onPublished, onToggle, onHistory,
+  els, doc, daFetch, token, decorate, repoConfig, onDraft, onPublished, onToggle, onHistory,
 }) {
   const stack = []; // [{ path, name }]: the open records, the last one live
   let current = null; // its live form
@@ -91,6 +91,7 @@ export default function startNested({
         daFetch,
         token,
         decorate,
+        repoConfig,
         els: {
           form: els.form, status: els.status, send: els.send,
         },

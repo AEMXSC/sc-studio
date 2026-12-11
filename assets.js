@@ -112,6 +112,20 @@ const button = (className, text, label) => {
   return b;
 };
 
+/**
+ * The image sources for a record (upload into its media; AEM Assets when the site has a
+ * repository), for Experience Workspace's form (ui/form/image-field.js). Each resolves with
+ * { href, alt }, { error } or null.
+ */
+export function imageSource({
+  repoConfig, token, doc, daFetch,
+}) {
+  return {
+    upload: (file) => uploadImage({ file, doc, daFetch }),
+    aem: repoConfig ? (folder) => chooseImage(repoConfig, token, folder) : null,
+  };
+}
+
 let cardCount = 0;
 
 /**

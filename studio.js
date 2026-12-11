@@ -432,6 +432,7 @@ async function liveForm(sdk, doc, config) {
     daFetch,
     token: sdk.token,
     decorate,
+    repoConfig,
     onDraft: (path, data) => {
       sharedDrafts.set(path, data);
       sendShared(path, data);
@@ -450,6 +451,7 @@ async function liveForm(sdk, doc, config) {
       doc,
       daFetch,
       openRecord: (path) => nested.open(path),
+      repoConfig,
       decorate: (form, setField) => {
         decorate(form, setField);
         if (form === $('live-form')) outline?.refresh();
