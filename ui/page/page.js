@@ -32,6 +32,7 @@ import startVersions from '../versions/controller.js';
 import imsEmail from '../../adapters/ims.js';
 import { LOCAL_HOST, appUrl } from '../../core/model/address.js';
 import '../canvas-header/canvas-header.js';
+import './record-head.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -146,11 +147,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     // the previous record's form is no longer connected: never leave it on screen
     els.form.replaceChildren();
     showHistory(); // history is per record
-    $('edit-schema').hidden = true;
-    $('open-record').hidden = true;
     $('live').classList.remove('empty');
-    Object.assign($('record-label'), { textContent: path.split('/').pop(), title: path });
-    $('record-bar').hidden = false;
+    Object.assign($('record-head'), {
+      label: path.split('/').pop(), labelTitle: path, openHref: '', editHref: '',
+    });
     try {
       state.live = await startLiveForm({
         doc: { org: state.org, site: state.site, path },
@@ -180,11 +180,13 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         },
       });
       panels?.recordOpened();
-      $('record-label').textContent = recordTitle({ metadata: { title: state.live.title }, data: state.live.draft() }, path.split('/').pop());
-      // the record's model in Experience Workspace's schema editor
-      Object.assign($('edit-schema'), { href: schemaEditorUrl(state.org, state.site, state.live.schemaName), hidden: false });
-      // the whole record in Studio's record mode (every field, its channels), on the same code
-      Object.assign($('open-record'), { href: studioRecordUrl(state.org, state.site, path, { from: state.href }), hidden: false });
+      Object.assign($('record-head'), {
+        label: recordTitle({ metadata: { title: state.live.title }, data: state.live.draft() }, path.split('/').pop()),
+        // the record's model in Experience Workspace's schema editor
+        editHref: schemaEditorUrl(state.org, state.site, state.live.schemaName),
+        // the whole record in Studio's record mode (every field, its channels), on the same code
+        openHref: studioRecordUrl(state.org, state.site, path, { from: state.href }),
+      });
     } catch (error) {
       els.status.textContent = error.message;
       state.path = '';
@@ -241,9 +243,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   /** The rail's second line, as in Universal Editor: the selected field with its type. */
   function showSelection(label, kind) {
     const icons = { text: 'T', richtext: '¶', media: '▣' };
-    $('field-icon').textContent = icons[kind] ?? '▤';
-    $('field-name').textContent = typeof label === 'string' && label ? label : 'Whole record';
-    $('record-field').hidden = false;
+    $('record-head').field = {
+      icon: icons[kind] ?? '▤',
+      name: typeof label === 'string' && label ? label : 'Whole record',
+    };
   }
 
   function onSelect({
@@ -322,7 +325,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       openRecord: (path) => { state.opening = state.opening.then(() => openRecord(path)); },
       editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
       versions: () => (state.versions && state.live ? {
-        label: $('record-label').textContent || state.path.split('/').pop(),
+        label: $('record-head').label || state.path.split('/').pop(),
         render: (el) => state.versions.render(el, { email: state.email }),
       } : null),
     });
@@ -341,11 +344,6 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         return state.live.errors() ? [state.path] : [];
       },
       afterPublish: () => state.live?.refresh(),
-    }));
-    $('record-menu').append($('edit-schema'));
-    $('edit-schema').className = '';
-    document.querySelectorAll('.menu').forEach((menu) => menu.addEventListener('click', (e) => {
-      if (e.target.closest('button, a')) menu.hidePopover();
     }));
 
     header.addEventListener('undo', () => state.live?.undo());
