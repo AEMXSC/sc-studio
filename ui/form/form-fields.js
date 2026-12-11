@@ -72,7 +72,7 @@ class ScFormFields extends EwFormFields {
         @change=${(event) => this._onSelectInput(node, event)}
       >
         <option value="" ?selected=${!value}>${prompt}</option>
-        <option value=${value} ?hidden=${!unknown} ?selected=${unknown}>${value} (not published, or another schema)</option>
+        <option value=${unknown ? value : ''} ?hidden=${!unknown} ?selected=${unknown}>${value} (not published, or another schema)</option>
         ${list.map((c) => html`<option value=${c.value} ?selected=${c.value === value}>${c.label}</option>`)}
       </ew-form-picker>`;
     return html`
