@@ -759,17 +759,6 @@ select {
   cursor: default;
 }
 
-.ref-list a {
-  text-decoration: none;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--s2-gray-900, #131313);
-  font-size: 14px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .menu button:hover,
 .menu a:hover {
   background: var(--bg);
@@ -945,40 +934,7 @@ body:not(.page-mode) .studio .live-form {
   display: none;
 }
 
-.ref-head {
-  margin: 24px 0 2px;
-  color: var(--s2-gray-900, #131313);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.ref-head:first-child {
-  margin-top: 0;
-}
-
-.ref-list {
-  display: grid;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.ref-model {
-  flex: none;
-  margin: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--s2-corner-radius-400, 7px);
-  color: var(--s2-gray-800, #292929);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.info-note:last-child,
-.ref-list + .info-note:last-child {
+.info-note:last-child {
   margin-top: 16px;
 }
 
@@ -1039,22 +995,6 @@ body:not(.page-mode) .studio .live-form {
 }
 
 /* panels: S2 headings, tabs and detail rows; versions and references as cards, models as tags */
-.ref-list li {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--s2-corner-radius-700, 10px);
-  background: var(--panel);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-}
-
-.ref-list a:hover {
-  color: var(--accent);
-}
 
 /* the working button stays in its own colours while the form is locked */
 
