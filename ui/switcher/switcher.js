@@ -19,21 +19,71 @@
  * Builder switches pages: DA's browse is the tree. Each item is a link to the record on da.live
  * (target _top), so the address bar names it and can be shared. That link only changes da.live's
  * hash, which DA's shell ignores, so a plain click also reloads Studio on the new record.
+ *
+ * <sc-record-switch>: `back` ({ href, label, title }), `heading` and `headingTitle`, `pageHref`
+ * (Open in visual editor; empty hides it), `items` ([{ path, href, name, current }], or null
+ * until the menu first opens), `note` (the menu's message). Fires `menu-open` the first time the
+ * menu opens, and calls `onPick(item, event)` on a click.
  */
+import { LitElement, html, nothing } from 'da-lit';
+import { loadStyle } from '../shared/styles.js';
+import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
 import { recordTitle, siblings } from '../../core/model/record-helpers.js';
 
+const style = await loadStyle(import.meta.url);
 const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
 
-const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-
 export { recordTitle };
+
+class ScRecordSwitch extends LitElement {
+  static properties = {
+    back: { attribute: false },
+    heading: { type: String },
+    headingTitle: { type: String },
+    pageHref: { type: String },
+    items: { attribute: false },
+    note: { type: String },
+    onPick: { attribute: false },
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.shadowRoot.adoptedStyleSheets = [style];
+  }
+
+  onToggle(e) {
+    if (e.newState === 'open') this.dispatchEvent(new CustomEvent('menu-open'));
+  }
+
+  renderMenu() {
+    if (!this.items?.length) return html`<p class="switch-note">${this.note ?? ''}</p>`;
+    return this.items.map((item) => html`<a href=${item.href} target="_top" title=${item.path}
+      class=${item.current ? 'on' : ''} aria-current=${item.current ? 'page' : nothing}
+      @click=${(e) => this.onPick?.(item, e)}>${item.name}</a>`);
+  }
+
+  render() {
+    const back = this.back ?? {};
+    return html`
+      <a class="switch-back" href=${back.href ?? nothing} target="_top" title=${back.title ?? nothing}>${back.label}</a>
+      <span class="switch-sep" aria-hidden="true">›</span>
+      <h1 class="switch-title" title=${this.headingTitle ?? nothing}>${this.heading}</h1>
+      <button type="button" class="switch-toggle" popovertarget="menu"
+        title="Other records in this folder" aria-label="Other records in this folder">${icon('chevrondown')}</button>
+      <div class="switch-menu" id="menu" popover="auto" @toggle=${this.onToggle}>${this.renderMenu()}</div>
+      <a class="switch-page" href=${this.pageHref || nothing} target="_top" ?hidden=${!this.pageHref}
+        title="This record on the app page, editable in context (the visual editor)">${icon('devicedesktop')}Open in visual editor</a>`;
+  }
+}
+
+if (!customElements.get('sc-record-switch')) customElements.define('sc-record-switch', ScRecordSwitch);
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.el the header's container
+ * @param {HTMLElement} o.el the header (<sc-record-switch>)
  * @param {{ org: string, site: string, path: string }} o.doc the record open now
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @returns {{ setTitle: (title: string) => void, setPageLink: (href: string) => void }}
@@ -42,91 +92,69 @@ export default function startSwitcher({ el, doc, daFetch }) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
   const slug = path.slice(folder.length + 1);
-  const back = make('a', {
-    className: 'switch-back',
-    href: `${ewOrigin()}/#/${org}/${site}${folder}`,
-    target: '_top',
-    title: `Back to ${folder || '/'} in Experience Workspace`,
-    textContent: folder.split('/').pop() || site,
+  Object.assign(el, {
+    back: {
+      href: `${ewOrigin()}/#/${org}/${site}${folder}`,
+      label: folder.split('/').pop() || site,
+      title: `Back to ${folder || '/'} in Experience Workspace`,
+    },
+    heading: slug,
+    headingTitle: path,
+    pageHref: '',
+    items: null,
+    note: '',
+    // the link updates da.live's address; Studio reloads itself on the record (a modified click
+    // opens a new tab as usual)
+    onPick: (item, e) => {
+      const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+      if (e.button !== 0 || modified || item.path === path) return;
+      const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
+      // a hash-only change doesn't reload this frame either: set it, then reload
+      setTimeout(() => {
+        window.history.replaceState(null, '', next);
+        window.location.reload();
+      }, 0);
+    },
   });
-  const title = make('h1', { className: 'switch-title', textContent: slug, title: path });
-  const toggle = make('button', {
-    type: 'button',
-    className: 'icon switch-toggle',
-    title: 'Other records in this folder',
-    ariaLabel: 'Other records in this folder',
-    innerHTML: '<i class="i i-chevrondown" aria-hidden="true"></i>',
-  });
-  const menu = make('div', { className: 'menu switch-menu', id: 'record-switch-menu', popover: 'auto' });
-  toggle.setAttribute('popovertarget', menu.id);
-  // back to the record in context: the app page with this record open in the rail
-  const page = make('a', {
-    className: 'switch-page',
-    target: '_top',
-    title: 'This record on the app page, editable in context (the visual editor)',
-    hidden: true,
-    innerHTML: '<i class="i i-devicedesktop" aria-hidden="true"></i>Open in visual editor',
-  });
-  el.replaceChildren(back, make('span', { className: 'switch-sep', textContent: '›', ariaHidden: 'true' }), title, toggle, menu, page);
   el.hidden = false;
 
   let loaded = false;
   async function fill() {
     if (loaded) return;
     loaded = true;
-    menu.replaceChildren(make('p', { className: 'switch-note', textContent: 'Loading…' }));
+    el.note = 'Loading…';
     const resp = await daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).catch(() => null);
     if (!resp?.ok) {
       loaded = false;
-      menu.replaceChildren(make('p', { className: 'switch-note', textContent: `Couldn't list this folder (${resp?.status ?? 'network'}).` }));
+      el.note = `Couldn't list this folder (${resp?.status ?? 'network'}).`;
       return;
     }
-    const items = siblings(await resp.json(), folder);
-    const links = items.map((item) => {
-      const a = make('a', {
-        href: studioRecordUrl(org, site, item.path),
-        target: '_top',
-        textContent: item.name,
-        title: item.path,
-      });
-      if (item.path === path) {
-        a.classList.add('on');
-        a.setAttribute('aria-current', 'page');
-      }
-      // the link updates da.live's address; Studio reloads itself on the record (a modified click
-      // opens a new tab as usual)
-      a.addEventListener('click', (e) => {
-        const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-        if (e.button !== 0 || modified || item.path === path) return;
-        const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
-        // a hash-only change doesn't reload this frame either: set it, then reload
-        setTimeout(() => {
-          window.history.replaceState(null, '', next);
-          window.location.reload();
-        }, 0);
-      });
-      return a;
-    });
-    menu.replaceChildren(...(links.length ? links : [make('p', { className: 'switch-note', textContent: 'No other records here.' })]));
+    const found = siblings(await resp.json(), folder);
+    const items = found.map((item) => ({
+      path: item.path,
+      href: studioRecordUrl(org, site, item.path),
+      name: item.name,
+      current: item.path === path,
+    }));
+    el.note = 'No other records here.';
+    el.items = items;
     // titles, read in parallel; a record that can't be read keeps its file name
-    items.slice(0, MAX_TITLES).forEach(async (item, i) => {
+    found.slice(0, MAX_TITLES).forEach(async (item, i) => {
       try {
         const r = await daFetch(`${DA_ADMIN}/source/${org}/${site}${item.path}.html`, { cache: 'no-store' });
         if (!r.ok) return;
         const { json } = convertHtmlToJson({ html: await r.text() });
-        links[i].textContent = recordTitle(json, item.name);
+        items[i] = { ...items[i], name: recordTitle(json, item.name) };
+        el.items = [...items];
       } catch {
         // keeps the file name
       }
     });
   }
-  menu.addEventListener('toggle', (e) => { if (e.newState === 'open') fill(); });
+  el.addEventListener('menu-open', fill);
 
   return {
-    setTitle: (text) => { if (text) title.textContent = text; },
-    setPageLink: (href) => {
-      page.hidden = !href;
-      if (href) page.href = href;
-    },
+    setTitle: (text) => { if (text) el.heading = text; },
+    setPageLink: (href) => { el.pageHref = href || ''; },
   };
 }
