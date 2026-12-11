@@ -51,6 +51,7 @@ import startOutline from './outline.js';
 import { recordNames } from './annotations.js';
 import { annotatedFields } from './core/model/annotations.js';
 import startInfo from './info.js';
+import startTools from './tools.js';
 import startVersions from './versions.js';
 import imsEmail from './adapters/ims.js';
 import startReferences from './references.js';
@@ -184,7 +185,7 @@ let draft = null; // () => the live form's current data, once it has started
 let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
 let outline = null; // record mode's Outline (outline.js)
-let info = null; // record mode's Info panel (info.js)
+let tools = null; // record mode's tool panel (tools.js): Outline, Info, Versions, References
 let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
 function sendDraft() {
@@ -467,7 +468,7 @@ async function liveForm(sdk, doc, config) {
           console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
         }));
         watch(); // picks up the new version now, not on the next tick
-        info?.refresh(); // the live form saved a version first, for Live
+        tools?.refresh(); // the live form saved a version first, for Live
       },
       onHistory: () => showHistory(),
     });
@@ -478,8 +479,8 @@ async function liveForm(sdk, doc, config) {
     pageLink();
     undoRedo(() => nested.current() ?? live);
     Object.assign($('edit-schema'), { href: schemaEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
-    // as the Content Fragment editor: the fields on the left, the Info panel over the
-    // preview's right edge
+    // as Experience Workspace's form: the form and the channel in the middle, the tool panel
+    // on the right
     document.querySelector('.studio').classList.add('record-view');
     outline = startOutline({
       el: $('fields-outline'),
@@ -501,9 +502,7 @@ async function liveForm(sdk, doc, config) {
     let email = '';
     imsEmail(sdk.token).then((e) => { email = e; });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
-    info = startInfo({
-      header: $('header'),
-      panel: $('info-panel'),
+    const info = startInfo({
       doc,
       daFetch,
       token: sdk.token,
@@ -518,6 +517,11 @@ async function liveForm(sdk, doc, config) {
         versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
         references: { title: 'References', render: (el) => references.render(el) },
       },
+    });
+    tools = startTools({
+      panel: $('tools'),
+      header: $('header'),
+      views: [{ id: 'outline', label: 'Outline', el: $('fields-outline') }, ...info],
     });
     return live.schemaName;
   } catch (error) {

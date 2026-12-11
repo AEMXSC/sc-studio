@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 /*
- * Page mode's rail panels, as Experience Workspace's page editor has them: Browse (the site's
- * files), Outline (what on this page can be edited) and Page (the page's metadata), beside
+ * Page mode's tool panel (tools.js), as Experience Workspace's page editor has it: Files (the
+ * site's files), Outline (what on this page can be edited) and Page (the page's metadata), beside
  * Properties (the selected record's form) and Versions (that record's history, as record mode's
  * Versions view: save, compare, restore). They read what the bridge reports (sc:page: outline,
  * head) and the site's file listing; nothing here writes content.
  *
- * - Browse: a page opens in the app at the same path (index is /); a record opens in Properties,
+ * - Files: a page opens in the app at the same path (index is /); a record opens in Properties,
  *   and on the page its channel names for this app, if there is one.
  * - Outline: the records on the page in document order, each with its fields. A click scrolls
  *   the app to it and selects it (sc:reveal), so it opens in Properties as a click in the app does.
@@ -32,6 +32,7 @@ import { pageUrl, channelUrl } from './core/routes.js';
 import './ui/browse/browse.js'; // defined before its source is set
 import './ui/page-outline/page-outline.js';
 import './ui/page-metadata/page-metadata.js';
+import startTools from './tools.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -55,26 +56,27 @@ export default function startPanels({
   post, where, connected, navigate, inspect, channels, openRecord, editPage, versions,
 }) {
   const $ = (id) => document.getElementById(id);
-  const tabs = $('rail-tabs');
-  const panels = {
-    browse: $('panel-browse'), outline: $('panel-outline'), page: $('panel-page'), versions: $('panel-versions'), properties: $('live'),
-  };
-  let current = 'properties';
   let outline = [];
   let head = null;
-  tabs.hidden = false;
-
-  function show(name) {
-    current = name;
-    Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== name; });
-    tabs.querySelectorAll('[data-tab]').forEach((b) => {
-      const on = b.dataset.tab === name;
-      b.classList.toggle('is-selected', on);
-      b.setAttribute('aria-selected', String(on));
-    });
-    if (name === 'browse') browseRoot();
-    if (name === 'versions') renderVersions();
-  }
+  const tools = startTools({
+    panel: $('tools'),
+    header: $('header'),
+    views: [
+      { id: 'properties', label: 'Properties', el: $('live') },
+      { id: 'outline', label: 'Outline', el: $('panel-outline') },
+      {
+        // eslint-disable-next-line no-use-before-define
+        id: 'browse', label: 'Files', el: $('panel-browse'), onShow: () => browseRoot(),
+      },
+      { id: 'page', label: 'Page', el: $('panel-page') },
+      {
+        // eslint-disable-next-line no-use-before-define
+        id: 'versions', label: 'Versions', el: $('panel-versions'), onShow: () => renderVersions(),
+      },
+    ],
+  });
+  const show = (name) => tools.show(name);
+  const current = () => tools.active();
 
   // ---- Versions ----
   function renderVersions() {
@@ -88,10 +90,6 @@ export default function startPanels({
     open.render($('versions-body')); // the view reports its own errors
   }
   $('versions-refresh').addEventListener('click', renderVersions);
-  tabs.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tab]');
-    if (b) show(b.dataset.tab);
-  });
 
   // ---- Outline (ui/page-outline, <sc-page-outline>) ----
   const pageOutline = $('page-outline');
@@ -184,24 +182,24 @@ export default function startPanels({
   return {
     show,
     /** Whether a panel is the one on screen. */
-    showing: (name) => current === name,
+    showing: (name) => current() === name,
     /** What the bridge reported about the page now in the app. */
     page(msg) {
       outline = Array.isArray(msg.outline) ? msg.outline : [];
       head = msg.head && typeof msg.head === 'object' ? msg.head : null;
       pageOutline.records = outline;
       renderPage();
-      if (current === 'browse') browseRoot();
+      if (current() === 'browse') browseRoot();
     },
     /** Something was selected in the app (or in Outline), a record or one of its fields: show its form, or its versions if they're open. */
     selected(path, field = '') {
       pageOutline.selectedPath = path;
       pageOutline.selectedField = field || '';
-      show(current === 'versions' ? 'versions' : 'properties');
+      show(current() === 'versions' ? 'versions' : 'properties');
     },
     /** The record in Properties changed (its form is ready): Versions follows it. */
     recordOpened() {
-      if (current === 'versions') renderVersions();
+      if (current() === 'versions') renderVersions();
     },
   };
 }

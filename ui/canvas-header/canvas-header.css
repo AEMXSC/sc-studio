@@ -219,7 +219,7 @@ a.nx-action-btn-icon {
   }
 }
 
-/* record mode, the details panel open: the bar keeps one line, the status gives way */
+/* the tool panel open: the bar keeps one line, the status gives way */
 :host([info-open]) .status {
   display: none;
 }

@@ -223,12 +223,23 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     the app's address (as Universal Editor's location: host and path at rest, the scheme as its
     own segment while typing) and Edit | Preview; device, the app in a new tab, Send (slotted)
     and More. Record mode: undo and redo; channel and Draft | Live; the channel in a new tab,
-    reload, and the details toggle (`info.js` sets `infoOpen`; the bar keeps one line). It
+    reload, and the tool panel's toggle (`tools.js` sets `infoOpen`; the bar keeps one line). It
     fires events (`undo`, `navigate`, `mode`, `device`, `tier`…) that `page.js`, `studio.js` and
     `info.js` listen to, instead of reaching for its IDs. Not taken: EW's Layout | Content |
     Split and comments (an app has no document view). Address rules in `core/model/address.js`.
     Tests 425/425. Smoke-tested on WKND in both modes: address focus and rest, Edit | Preview,
     device sizes, More, Draft | Live, reload, the details panel opening and closing.
+  - [ ] App frame: `sc-tool-panel` (`ui/tool-panel/`), the panel on the right as EW's tool
+    panel (da-live `shared/tool-panel`, `da-tool-panel`): its views as tabs in its header, and
+    Close; the canvas header's toggle opens it again on the view it last showed (`tools.js`).
+    EW's own element moves each view into its shadow root, out of reach of Studio's code and
+    styles, so Studio's keeps its views in the page and slots in the active one; EW's pinning,
+    tab reordering and Panels picker are left out (Studio's views are few and always shown).
+    Page mode, as EW's page editor: the header and the app in the middle, the tool panel the
+    whole height on the right with Properties (the form), Outline, Files, Page and Versions.
+    Record mode, as EW's form: the form and the channel preview in the middle, Outline, Info,
+    Versions and References in the tool panel (they were a column left of the form and an
+    overlay on the preview). Layouts compared in a mock first; option 1 (mirror EW) chosen.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
