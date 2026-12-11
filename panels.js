@@ -31,16 +31,13 @@ import { listingItems } from './core/model/listing.js';
 import { pageUrl, channelUrl } from './core/routes.js';
 import './ui/browse/browse.js'; // defined before its source is set
 import './ui/page-outline/page-outline.js';
+import './ui/page-metadata/page-metadata.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
   el.append(...children.filter((c) => c != null && c !== false));
   return el;
 };
-
-const HEAD_ROWS = [
-  ['title', 'Title'], ['description', 'Description'], ['canonical', 'Canonical'], ['robots', 'Robots'], ['image', 'Image'],
-];
 
 /**
  * @param {object} o
@@ -100,38 +97,18 @@ export default function startPanels({
   const pageOutline = $('page-outline');
   pageOutline.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
 
-  // ---- Page ----
+  // ---- Page (ui/page-metadata, <sc-page-metadata>) ----
+  const pageMeta = $('page-meta');
+  pageMeta.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
+
+  /** The head the app rendered; and a link to the page editor if the site has a document here. */
   async function renderPage() {
-    const box = $('page-meta');
-    if (!head) {
-      box.replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Waiting for the app…' }));
-      return;
-    }
-    const rows = HEAD_ROWS.filter(([key]) => head[key]).map(([key, label]) => {
-      const from = (head.sources?.[key] ?? []).map((s) => {
-        const owner = outline.find((r) => r.path === s.path);
-        const link = make('button', { type: 'button', className: 'link', textContent: `${owner?.label || s.path.split('/').pop()} › ${s.label}` });
-        link.addEventListener('click', () => post('sc:reveal', { path: s.path, field: s.field }));
-        return link;
-      });
-      return make(
-        'div',
-        { className: 'meta-row' },
-        make('p', { className: 'meta-label', textContent: label }),
-        // read-only: a headless page's head is built by the app, from the fields named under it
-        make('input', {
-          className: 'meta-value', type: 'text', readOnly: true, value: head[key], title: head[key], ariaLabel: label,
-        }),
-        from.length
-          ? make('p', { className: 'meta-from' }, 'From ', ...from.flatMap((l, i) => (i ? [', ', l] : [l])))
-          : make('p', { className: 'meta-from soft', textContent: 'Set by the app' }),
-      );
-    });
-    const doc = make('p', { className: 'panel-note' });
-    box.replaceChildren(...rows, doc);
+    pageMeta.head = head;
+    pageMeta.records = outline;
+    pageMeta.editUrl = '';
     // a document at this path in the site (a page of an Edge Delivery site, or one kept for this route)
     const { org, site, url } = where();
-    if (!org || !url) return;
+    if (!head || !org || !url) return;
     let path;
     try { path = new URL(url).pathname.replace(/\/$/, '/index') || '/index'; } catch { return; }
     const { daFetch, sourceBus } = await connected;
@@ -139,7 +116,7 @@ export default function startPanels({
     const src = bus ? `https://api.aem.live/${org}/sites/${site}/source${path}.html` : `https://admin.da.live/source/${org}/${site}${path}.html`;
     const found = await daFetch(src, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
     if (where().url !== url) return; // the app moved on meanwhile
-    if (found) doc.replaceChildren(make('a', { href: editPage(org, site, path, bus), target: '_top', textContent: `Open ${path} in the page editor` }));
+    if (found) Object.assign(pageMeta, { editUrl: editPage(org, site, path, bus), editPath: path });
   }
 
   // ---- Browse ----
