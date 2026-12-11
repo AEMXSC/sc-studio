@@ -21,8 +21,9 @@
  * keeping a version first when publishing, as SC Editor does.
  */
 import { toast } from '../shared/toast.js';
-import versionApi, { isSourceBus } from '../../adapters/version-api.js';
-import { aemAdminUrl, lastModifiedOf } from '../../core/model/record-helpers.js';
+import versionApi from '../../adapters/version-api.js';
+import { aemAdminRequest } from '../../adapters/aem-admin.js';
+import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import { readListing } from '../../adapters/site-files.js';
 import '../send/send.js';
 
@@ -42,9 +43,7 @@ const records = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
 export default function wirePublish({
   el, page, daFetch, token, beforePublish, afterPublish,
 }) {
-  const admin = async (route, org, site, path, method = 'GET') => daFetch(aemAdminUrl(route, { org, site, path }, await isSourceBus(daFetch, org, site)), {
-    method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
-  });
+  const admin = (route, org, site, path, method = 'GET') => aemAdminRequest(daFetch, token, route, { org, site, path }, { method });
 
   /** Each record's last save in Experience Workspace, and its preview and live times. */
   async function items() {

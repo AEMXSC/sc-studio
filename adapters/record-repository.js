@@ -19,7 +19,8 @@
 
 import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from './version-api.js';
-import { aemAdminUrl, lastModifiedOf } from '../core/model/record-helpers.js';
+import { lastModifiedOf } from '../core/model/record-helpers.js';
+import { aemAdminRequest } from './aem-admin.js';
 import { readListing } from './site-files.js';
 import { dataSchemaOf } from '../core/model/metadata-schema.js';
 import { codeBlockText } from '../core/model/schema-html.js';
@@ -44,10 +45,7 @@ export function createRecordRepository({
   org, site, path, daFetch, token,
 }) {
   const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
-  // AEM's admin API (api.aem.live for Source Bus sites) needs the content source token as well
-  const admin = async (route, method = 'POST') => daFetch(aemAdminUrl(route, { org, site, path }, await isSourceBus(daFetch, org, site)), {
-    method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
-  });
+  const admin = (route, method = 'POST') => aemAdminRequest(daFetch, token, route, { org, site, path }, { method });
 
   async function readSchema(name) {
     // Helix 6: the standard keeps the model as `{name}.json` on the source bus (Engineering's

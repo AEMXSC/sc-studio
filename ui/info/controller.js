@@ -21,14 +21,13 @@
  * forms.
  */
 import versionApi from '../../adapters/version-api.js';
+import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
 } from '../../core/model/versions.js';
 import './info.js';
-
-const AEM_ADMIN = 'https://admin.hlx.page';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -78,9 +77,8 @@ export default function startInfo({
     info.details = info.details ? { ...info.details, ...known } : known;
     const folder = path.slice(0, path.lastIndexOf('/'));
     const [status, versions, listing] = await Promise.all([
-      daFetch(`${AEM_ADMIN}/status/${org}/${site}/main${path}`, { headers: { 'x-content-source-authorization': `Bearer ${token}` } })
-        .then((r) => (r.ok ? r.json() : { unauthorized: r.status === 401 || r.status === 403 }))
-        .catch(() => null),
+      // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
+      aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
       versionApi({
         org, site, path, daFetch,
       }).list().catch(() => null),
