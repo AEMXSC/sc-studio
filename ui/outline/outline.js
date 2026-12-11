@@ -20,7 +20,8 @@
  * row of the field being edited is marked (a section's, for a field inside it), a click goes
  * to it (a `jump` event), and a row with an error anywhere inside it has a red dot.
  *
- * `root`: the SDK engine's model root; `current`: the pointer being edited; `errors`: pointers.
+ * `root`: the SDK engine's model root; `current`: the pointer being edited; `errors`: pointers;
+ * `recordName`: (path) => a referenced record's name, to name the sections that reference one.
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { loadStyle } from '../shared/styles.js';
@@ -33,6 +34,7 @@ class ScOutline extends LitElement {
     root: { attribute: false },
     current: { type: String },
     errors: { attribute: false },
+    recordName: { attribute: false },
   };
 
   connectedCallback() {
@@ -64,7 +66,7 @@ class ScOutline extends LitElement {
 
   render() {
     if (!this.root) return html`<p class="placeholder">The outline appears once a record is open.</p>`;
-    const tree = outlineTree(this.root);
+    const tree = outlineTree(this.root, { recordName: this.recordName });
     const rows = rowPointers(tree);
     const bad = new Set((this.errors ?? []).map((p) => rowFor(p, rows)).filter(Boolean));
     return html`

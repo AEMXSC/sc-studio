@@ -38,14 +38,18 @@ const el = (tag, props = {}, ...children) => {
 };
 
 /** Published records of the site, by schema, from the live query index. Cached per form. */
+// one load per site, shared by the pickers and the Outline's names
+const indexes = new Map();
 function recordIndex({ org, site }) {
-  let pending;
+  const key = `${org}/${site}`;
   return () => {
-    pending ??= fetch(`${SC_API}/live/${org}/${site}/query.json?limit=1000`)
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((j) => (j.data ?? []).map((d) => ({ path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {} })))
-      .catch(() => []);
-    return pending;
+    if (!indexes.has(key)) {
+      indexes.set(key, fetch(`${SC_API}/live/${org}/${site}/query.json?limit=1000`)
+        .then((r) => (r.ok ? r.json() : { data: [] }))
+        .then((j) => (j.data ?? []).map((d) => ({ path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {} })))
+        .catch(() => []));
+    }
+    return indexes.get(key);
   };
 }
 
@@ -65,6 +69,10 @@ function taxonomyLoader({ org, site }, daFetch) {
 
 /** A record's name for a picker: its first short text field. */
 const nameOf = (rec) => Object.values(rec.data).find((v) => typeof v === 'string' && v && v.length < 120 && !v.startsWith('/') && !v.startsWith('http')) ?? rec.path;
+
+/** The site's published records by path, each with its name (as the pickers name them). */
+export const recordNames = (doc) => recordIndex(doc)()
+  .then((records) => new Map(records.map((rec) => [rec.path, nameOf(rec)])));
 
 function referencePicker(input, field, records, openRecord) {
   const select = el('select', { id: input.id, className: input.className });

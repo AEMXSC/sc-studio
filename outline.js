@@ -32,11 +32,14 @@ const find = (form, pointer) => form.querySelector(`[data-item="${CSS.escape(poi
  * @param {HTMLElement} o.form the live form
  * @param {object} o.engine the record's SDK engine (its model is the outline)
  * @param {() => string[]} o.errors the pointers with a validation error
+ * @param {Promise<Map<string, string>>} [o.names] the site's records' names, by path
  * @returns {{ refresh: () => void }}
  */
 export default function startOutline({
-  el, form, engine, errors,
+  el, form, engine, errors, names,
 }) {
+  // a section that references a record is named by it once the names arrive
+  names?.then((byPath) => { el.recordName = (path) => byPath.get(path); });
   el.addEventListener('jump', ({ detail: { pointer } }) => {
     const target = find(form, pointer);
     if (!target) return;

@@ -26,9 +26,13 @@ const TYPE_KEYS = ['type', 'kind', 'variant', 'template'];
 const TITLE_KEYS = ['title', 'heading', 'headline', 'name', 'label'];
 const MAX_TEXT = 80;
 
-/** "trail-alert" → "Trail alert", "mont-blanc_ski" → "Mont blanc ski". */
+/** "trail-alert" → "Trail alert", "mont-blanc_ski" → "Mont blanc ski", "FieldNotes" → "Field
+ * notes". */
 export const humanize = (text) => {
-  const words = String(text ?? '').trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+  const words = String(text ?? '').trim()
+    .replace(/([a-z])([A-Z])/g, (m, a, b) => `${a} ${b.toLowerCase()}`)
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

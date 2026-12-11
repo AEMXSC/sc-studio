@@ -75,6 +75,7 @@ test('entryLabel: a referenced record by its name when known', () => {
   const names = { '/wknd-next/adventures/mont-blanc-ski-touring': 'Skin up, ski down' };
   assert.equal(entryLabel(first, 1, { recordName: (p) => names[p] }), 'Adventure · Skin up, ski down');
   assert.equal(humanize('trail-alert'), 'Trail alert');
+  assert.equal(humanize('FieldNotes'), 'Field notes');
   assert.equal(humanize(''), '');
 });
 

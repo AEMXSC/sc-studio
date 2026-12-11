@@ -50,6 +50,7 @@ import { servedUrl } from './core/routes.js';
 import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
 import startOutline from './outline.js';
+import { recordNames } from './annotations.js';
 import startInfo from './info.js';
 import startVersions from './versions.js';
 import imsEmail from './adapters/ims.js';
@@ -484,7 +485,11 @@ async function liveForm(sdk, doc, config) {
     // preview's right edge
     document.querySelector('.studio').classList.add('record-view');
     outline = startOutline({
-      el: $('fields-outline'), form: $('live-form'), engine: live.store.engine, errors: () => live.errorPointers?.() ?? [],
+      el: $('fields-outline'),
+      form: $('live-form'),
+      engine: live.store.engine,
+      errors: () => live.errorPointers?.() ?? [],
+      names: recordNames(doc),
     });
     const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
     versions = startVersions({
