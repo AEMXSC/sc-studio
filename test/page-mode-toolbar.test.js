@@ -14,67 +14,37 @@
  * limitations under the License.
  */
 // Page mode sends from its own toolbar (#publish-btn). The record panel it shows beside the page
-// reuses record mode's toolbar (.live-head), so each action there must be hidden in page mode, or
-// page mode shows two Send buttons (#32 did). These checks read studio.html and studio.css; no
-// browser needed.
+// reuses record mode's toolbar (<sc-form-toolbar>), which in page mode (`compact`) must not draw
+// its Send or its "···" menu, or page mode shows two Send buttons (#32 did). These checks read the
+// sources; no browser needed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../studio.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const html = read('studio.html');
+const toolbar = read('ui/form/form-toolbar.js');
 
-// selectors of every rule that sets display: none
-const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  .filter(([, , body]) => /display:\s*none/.test(body))
-  .flatMap(([, sel]) => sel.split(',').map((s) => s.trim()));
+// the record toolbar's markup: from <sc-form-toolbar id="live-toolbar"> to its closing tag
+const record = html.match(/<sc-form-toolbar\b[^>]*\bid="live-toolbar"[^>]*>([\s\S]*?)<\/sc-form-toolbar>/);
 
-// the record toolbar's markup: from <div class="live-head"> to its closing tag
-function liveHead() {
-  const start = html.indexOf('<div class="live-head">');
-  assert.ok(start >= 0, 'studio.html has the record toolbar (.live-head)');
-  let depth = 0;
-  const re = /<(\/?)div\b[^>]*>/g;
-  re.lastIndex = start;
-  for (let m = re.exec(html); m; m = re.exec(html)) {
-    depth += m[1] ? -1 : 1;
-    if (!depth) return html.slice(start, m.index);
-  }
-  throw new Error('.live-head is not closed');
-}
+test('the record toolbar slots its Send, which the compact toolbar leaves out', () => {
+  assert.ok(record, 'studio.html has the record toolbar (<sc-form-toolbar id="live-toolbar">)');
+  assert.match(record[1], /<sc-send\b[^>]*\bslot="send"[^>]*\bid="live-send"/, 'Send is in the toolbar\'s send slot');
+  assert.match(toolbar, /this\.compact \? nothing : html`<slot name="send">/, 'compact draws no send slot');
+});
 
-// what page mode keeps from the record toolbar: the view switch and the record's status
-const KEPT_IN_PAGE_MODE = new Set(['live-json-toggle', 'live-status']);
+test('page mode makes the record toolbar compact', () => {
+  assert.match(read('ui/page/page.js'), /\$\('live-toolbar'\)\.compact = true/);
+});
 
-test('page mode hides every action of the record toolbar, so it shows one Send', () => {
-  const head = liveHead();
-  const ids = [...head.matchAll(/<(button|a|div|sc-[a-z-]+)\b[^>]*\bid="([^"]+)"[^>]*>/g)]
-    .filter(([tag, el]) => el !== 'div' || /\bpopover\b/.test(tag))
-    .map(([, , id]) => id)
-    .filter((id) => !KEPT_IN_PAGE_MODE.has(id));
-  assert.ok(ids.includes('live-send'), 'the record toolbar has its Send');
-  const shown = ids.filter((id) => id !== 'edit-schema' && !hiding.includes(`.page-mode #${id}`));
-  assert.deepEqual(shown, [], 'add ".page-mode #<id>" to the page-mode display: none rule in studio.css, or to KEPT_IN_PAGE_MODE here if page mode needs it');
+test('the "···" menu is drawn only for a record with a model to edit, and not when compact', () => {
+  assert.match(toolbar, /if \(this\.compact \|\| !this\.editHref\) return nothing/);
 });
 
 test('page mode keeps its own Send', () => {
   assert.match(html, /id="publish-btn"/);
-  assert.ok(!hiding.includes('.page-mode #publish-btn'));
-});
-
-test('a menu button hides when every item in its menu starts hidden', () => {
-  const buttons = [...html.matchAll(/<button\b[^>]*\bid="([^"]+)"[^>]*\bpopovertarget="([^"]+)"/g)];
-  buttons.forEach(([, button, menu]) => {
-    assert.match(html, new RegExp(`\\bid="${menu}"[^>]*\\bpopover\\b`), `#${button} opens #${menu}, which exists`);
-    // menus only (class="menu"): a flat list of links and buttons
-    const m = html.match(new RegExp(`<div\\b[^>]*\\bclass="menu"[^>]*\\bid="${menu}"[^>]*>([\\s\\S]*?)</div>`));
-    if (!m) return;
-    const items = [...m[1].matchAll(/<(a|button)\b([^>]*)>/g)];
-    assert.ok(items.length, `#${menu} has items`);
-    if (!items.every(([, , attrs]) => /\shidden\b/.test(attrs))) return;
-    const ok = hiding.some((s) => s.startsWith(`#${button}:has(`) && s.includes(`#${menu}`) && s.includes('[hidden]'));
-    assert.ok(ok, `#${button} would open an empty #${menu}: hide it with "#${button}:has(+ #${menu} > …[hidden])"`);
-  });
+  assert.ok(!/\.page-mode #publish-btn/.test(read('studio.css')));
 });
 
 test('page mode has a back link to the site\'s files, like record mode\'s header', () => {

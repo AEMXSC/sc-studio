@@ -303,6 +303,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   /** The header and rail menus, laid out like Universal Editor's. */
   function wireChrome() {
     document.body.classList.add('page-mode');
+    $('live-toolbar').compact = true; // page mode sends from its own toolbar
     // who is signed in, for Versions' "Only me": the IMS profile, on the token Studio holds
     connected.then(({ sdk }) => imsEmail(sdk.token))
       .then((email) => { state.email = email; if (panels?.showing('versions')) panels.show('versions'); })

@@ -590,7 +590,7 @@ body:not(.page-mode) .studio .live-form {
 }
 
 .record-view #record-switch { grid-area: switch; }
-.record-view #live .live-head { grid-area: head; }
+.record-view #live-toolbar { grid-area: head; }
 
 .record-view #live-form,
 .record-view #live-json { grid-area: main; }

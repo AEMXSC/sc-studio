@@ -64,16 +64,11 @@
         <sc-outline class="fields-outline" id="fields-outline" hidden></sc-outline>
         <!-- the editor's toolbar, as Experience Workspace's page editor: the view switch, where the
              record stands, then "···" (secondary actions) and Send (Preview, or Preview & Publish) -->
-        <div class="live-head">
-          <!-- Editor | JSON preview, as the page editor's Layout | Content -->
-          <nx-segmented-btn id="live-json-toggle" label="View" hidden></nx-segmented-btn>
-          <span id="live-status" class="status" role="status">Loading…</span>
-          <button type="button" class="icon" id="live-more" popovertarget="live-more-menu" title="More" aria-label="More actions for this record"><i class="i i-more" aria-hidden="true"></i></button>
-          <div class="menu" id="live-more-menu" popover>
-            <a id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in the schema editor, in a new tab" hidden>Edit model</a>
-          </div>
-          <sc-send id="live-send" disabled></sc-send>
-        </div>
+        <sc-form-toolbar id="live-toolbar">
+          <nx-segmented-btn slot="view" id="live-json-toggle" label="View" hidden></nx-segmented-btn>
+          <span slot="status" id="live-status" class="status" role="status">Loading…</span>
+          <sc-send slot="send" id="live-send" disabled></sc-send>
+        </sc-form-toolbar>
         <!-- page mode: the record's name, a way to the whole record and the selected field, as Contentful and Contentstack head their edit panels -->
         <sc-record-head id="record-head"></sc-record-head>
         <!-- shown when the record's schema names a governance schema ("x-governance") -->
@@ -86,11 +81,11 @@
         </div>
         <!-- a referenced record, opened from its picker: edited here, over the page's form -->
         <sc-nested-pane id="nested" hidden>
-          <div class="live-head" slot="head">
-            <span id="nested-status" class="status" role="status"></span>
+          <sc-form-toolbar slot="head">
+            <span slot="status" id="nested-status" class="status" role="status"></span>
             <button type="button" class="ghost" id="nested-newtab" title="Open this record in a new tab" aria-label="Open this record in a new tab">↗</button>
-            <sc-send id="nested-send" disabled></sc-send>
-          </div>
+            <sc-send slot="send" id="nested-send" disabled></sc-send>
+          </sc-form-toolbar>
           <form class="live-form" id="nested-form" novalidate></form>
         </sc-nested-pane>
       </div>

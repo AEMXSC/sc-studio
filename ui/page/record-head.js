@@ -24,7 +24,7 @@
  * menu's one action; empty hides the menu).
  */
 import { LitElement, html, nothing } from 'da-lit';
-import { loadStyle } from '../shared/styles.js';
+import { loadStyle, menu } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 
 const style = await loadStyle(import.meta.url);
@@ -40,7 +40,7 @@ class ScRecordHead extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.shadowRoot.adoptedStyleSheets = [style];
+    this.shadowRoot.adoptedStyleSheets = [menu, style];
   }
 
   closeMenu(e) {

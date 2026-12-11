@@ -484,7 +484,7 @@ async function liveForm(sdk, doc, config) {
     switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()));
     pageLink();
     undoRedo(() => nested.current() ?? live);
-    Object.assign($('edit-schema'), { href: schemaEditorUrl(doc.org, doc.site, live.schemaName), hidden: false });
+    $('live-toolbar').editHref = schemaEditorUrl(doc.org, doc.site, live.schemaName);
     // the Outline beside the form, the channel in the middle, the tool panel on the right
     document.querySelector('.studio').classList.add('record-view');
     outline = startOutline({

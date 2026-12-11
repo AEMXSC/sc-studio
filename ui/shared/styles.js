@@ -26,4 +26,7 @@ export const [buttons, form, spinner] = await Promise.all(
   ['buttons', 'form', 'spinner'].map((name) => loadStyle(`${nx2}/styles/${name}.css`)),
 );
 
+// the "···" button and its menu: Studio's own, in the same S2 values
+export const menu = await loadStyle(new URL('./menu.css', import.meta.url).href);
+
 export { loadStyle };

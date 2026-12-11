@@ -36,6 +36,7 @@ import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import '../send/send.js';
 import './form.js';
+import './form-toolbar.js';
 
 await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
 
