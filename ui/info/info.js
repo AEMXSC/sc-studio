@@ -59,7 +59,7 @@ const stamp = (at) => {
 };
 const byline = (v) => (v ? html`${stamp(v.at)}${v.by ? html` <span class="by">${v.by}</span>` : nothing}` : '—');
 
-class ScRecordInfo extends LitElement {
+class ScInfo extends LitElement {
   static properties = {
     details: { attribute: false },
     _tab: { state: true },
@@ -153,4 +153,4 @@ class ScRecordInfo extends LitElement {
   }
 }
 
-customElements.define('sc-record-info', ScRecordInfo);
+if (!customElements.get('sc-info')) customElements.define('sc-info', ScInfo);

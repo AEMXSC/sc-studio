@@ -313,4 +313,4 @@ class ScSend extends LitElement {
   }
 }
 
-customElements.define('sc-send', ScSend);
+if (!customElements.get('sc-send')) customElements.define('sc-send', ScSend);

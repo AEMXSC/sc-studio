@@ -42,14 +42,7 @@
         <div class="panel-bar">
           <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
         </div>
-        <label class="browse-filter"><i class="i i-search" aria-hidden="true"></i><input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files"></label>
-        <ul class="tree" id="browse-tree-root">
-          <li>
-            <button type="button" class="tree-row is-folder" id="browse-root" aria-expanded="true" style="--depth: 0"><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></button>
-            <ul id="browse-tree"></ul>
-          </li>
-        </ul>
-        <p class="panel-note" id="browse-status" role="status"></p>
+        <sc-browse id="browse"></sc-browse>
       </section>
       <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
         <div class="outline-list" id="outline-list"></div>

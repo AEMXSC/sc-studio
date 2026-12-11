@@ -16,7 +16,7 @@
 /*
  * Record mode's Info panel, as the Content Fragment editor's right panel: its views (Info,
  * Versions, References) are tabs in the panel's header, and it docks beside the channel
- * preview, which narrows to make room and stays live. The Info view is the `sc-record-info`
+ * preview, which narrows to make room and stays live. The Info view is the `sc-info`
  * element (ui/info): Basic, the record's details as Experience Workspace shows a file's, and
  * Metadata, the record's own metadata and the model's metadata and governance forms.
  */
@@ -61,7 +61,7 @@ export default function startInfo({
   toggle, panel, doc, daFetch, token, model, title, metadata, governance, views: extra = {},
 }) {
   const { org, site, path } = doc;
-  const info = document.createElement('sc-record-info');
+  const info = document.createElement('sc-info');
   const forms = make('div', { slot: 'metadata' });
   info.append(forms);
   let formsStarted = false;

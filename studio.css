@@ -1968,9 +1968,6 @@ button.is-done:disabled,
 }
 
 .i-undo { --m: url("icons/undo.svg"); }
-.i-filehtml { --m: url("icons/filehtml.svg"); }
-.i-search { --m: url("icons/search.svg"); }
-.i-folder { --m: url("icons/folder.svg"); }
 .i-chevronright { --m: url("icons/chevrondown.svg"); rotate: -90deg; }
 .i-redo { --m: url("icons/redo.svg"); }
 .i-more { --m: url("icons/more.svg"); }
@@ -2238,6 +2235,12 @@ body {
   overflow: auto;
 }
 
+/* Browse fills its panel under the refresh bar; its tree scrolls inside */
+#panel-browse sc-browse {
+  flex: 1;
+  min-height: 0;
+}
+
 .panel-bar {
   display: flex;
   flex-shrink: 0;
@@ -2287,116 +2290,6 @@ body {
   padding: 16px 16px 4px;
   font-size: 15px;
   font-weight: 700;
-}
-
-/* Browse: ew-file-explorer's search bar and tree */
-.browse-filter {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: 41px; /* nx-search: a 32px box around the 28px field */
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--s2-gray-100, #e9e9e9);
-  color: var(--s2-gray-600, #717171);
-}
-
-.browse-filter .i {
-  width: 16px;
-  height: 16px;
-  mask-size: 16px 16px;
-}
-
-.browse-filter input {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  padding: 0 0 0 2px;
-  border: 0;
-  background: transparent;
-  color: var(--s2-gray-900, #131313);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  outline: none;
-}
-
-.tree,
-.tree ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tree {
-  padding: 4px 0;
-}
-
-.tree li.is-filtered {
-  display: none;
-}
-
-.tree-row {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 8px 4px calc(var(--depth, 0) * 16px + 8px);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #000;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 21px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tree-row.is-folder::before {
-  content: "›";
-  display: inline-block;
-  flex-shrink: 0;
-  width: 16px;
-  text-align: center;
-  transition: transform 0.15s;
-}
-
-.tree-row.is-folder[aria-expanded="true"]::before {
-  transform: rotate(90deg);
-}
-
-/* files have no chevron: indented to line up with the folder labels */
-.tree-row.is-file {
-  padding-left: calc(var(--depth, 0) * 16px + 8px + 16px + 4px);
-}
-
-.tree-row .i {
-  width: 16px;
-  height: 16px;
-  mask-size: 16px 16px;
-}
-
-.tree-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tree-row:hover,
-.tree-row:focus-visible {
-  background: var(--s2-gray-75, #f3f3f3);
-  outline: none;
-}
-
-.tree-row.is-current {
-  background: var(--s2-blue-100, #f5f9ff);
-  color: var(--s2-blue-900, #3b63fb);
 }
 
 /* Outline, as Experience Workspace's (canvas/ew-page-outline) */

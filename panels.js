@@ -29,6 +29,7 @@
  */
 import { listingItems } from './core/model/listing.js';
 import { pageUrl, channelUrl } from './core/routes.js';
+import './ui/browse/browse.js'; // defined before its source is set
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -65,7 +66,6 @@ export default function startPanels({
   let selectedPath = '';
   let selectedField = '';
   let head = null;
-  let browsed = ''; // the site whose root Browse shows
   tabs.hidden = false;
 
   function show(name) {
@@ -200,54 +200,11 @@ export default function startPanels({
     } catch { return ''; }
   }
 
-  function markCurrent() {
-    const here = currentPath();
-    $('browse-tree').querySelectorAll('.tree-row.is-file').forEach((row) => {
-      row.classList.toggle('is-current', row.dataset.path === here);
-    });
-  }
-
-  /** One row, as Experience Workspace's file explorer draws it: indented by depth, a › on folders. */
-  function treeNode(item) {
-    const depth = item.path.split('/').length - 1;
-    const row = make(
-      'button',
-      { type: 'button', className: `tree-row ${item.folder ? 'is-folder' : 'is-file'}`, title: item.path },
-      make('i', { className: `i ${item.folder ? 'i-folder' : 'i-filehtml'}`, ariaHidden: 'true' }),
-      make('span', { className: 'tree-label', textContent: item.name }),
-    );
-    row.style.setProperty('--depth', depth);
-    row.dataset.path = item.path;
-    const li = make('li', {}, row);
-    if (item.folder) {
-      const kids = make('ul', { hidden: true });
-      li.append(kids);
-      row.setAttribute('aria-expanded', 'false');
-      row.addEventListener('click', async () => {
-        const open = row.getAttribute('aria-expanded') !== 'true';
-        row.setAttribute('aria-expanded', String(open));
-        kids.hidden = !open;
-        if (!open || kids.dataset.loaded) return;
-        kids.dataset.loaded = 'true';
-        kids.replaceChildren(make('li', { className: 'panel-note', textContent: 'Loading…' }));
-        try {
-          const items = await list(item.path);
-          kids.replaceChildren(...(items.length ? items.map(treeNode) : [make('li', { className: 'panel-note', textContent: 'Empty' })]));
-          markCurrent();
-          openTowardsCurrent(kids);
-        } catch (error) {
-          kids.replaceChildren(make('li', { className: 'panel-note err', textContent: error.message }));
-        }
-      });
-    } else {
-      row.addEventListener('click', () => openFile(item.path));
-    }
-    return li;
-  }
+  const browse = $('browse');
 
   async function openFile(path) {
     const { origin, org, site } = where();
-    $('browse-status').textContent = 'Opening…';
+    browse.status = 'Opening…';
     try {
       const kind = await inspect(path);
       if (kind.record) {
@@ -257,57 +214,34 @@ export default function startPanels({
         if (url) navigate(url);
         openRecord(path);
         show('properties');
-        $('browse-status').textContent = url ? '' : 'No channel shows this record in this app, so the page stays as it is.';
+        browse.status = url ? '' : 'No channel shows this record in this app, so the page stays as it is.';
         return;
       }
       navigate(pageUrl(origin, path));
-      $('browse-status').textContent = '';
+      browse.status = '';
     } catch (error) {
-      $('browse-status').textContent = error.message;
+      browse.status = error.message;
     }
   }
 
-  async function browseRoot(force = false) {
+  browse.source = {
+    list,
+    open: openFile,
+    /** A page's URL on aem.page, as EW's Copy URL (a folder's index is the folder). */
+    url: (path) => {
+      const { org, site } = where();
+      return org ? `https://main--${site}--${org}.aem.page${path.replace(/\/index$/, '/')}` : undefined;
+    },
+  };
+
+  /** Points Browse at the app's site and the page in it; it loads only what it hasn't yet. */
+  function browseRoot() {
     const { org, site } = where();
-    const tree = $('browse-tree');
-    if (!org) {
-      tree.replaceChildren(make('li', { className: 'panel-note', textContent: 'Waiting for the app to say which site it reads…' }));
-      return;
-    }
-    if (!force && browsed === `${org}/${site}`) return;
-    browsed = `${org}/${site}`;
-    $('browse-site').textContent = site;
-    tree.replaceChildren(make('li', { className: 'panel-note', textContent: 'Loading…' }));
-    try {
-      tree.replaceChildren(...(await list('')).map(treeNode));
-      markCurrent();
-      openTowardsCurrent(tree);
-    } catch (error) {
-      browsed = '';
-      tree.replaceChildren(make('li', { className: 'panel-note err', textContent: error.message }));
-    }
-  }
-  /** Open the folders on the way to the page in the app, as Experience Workspace opens on the document. */
-  function openTowardsCurrent(list) {
-    const here = currentPath();
-    [...list.children].forEach((li) => {
-      const row = li.querySelector(':scope > .tree-row.is-folder');
-      if (row && here.startsWith(`${row.dataset.path}/`) && row.getAttribute('aria-expanded') !== 'true') row.click();
-    });
+    browse.root = org ? `${org}/${site}` : '';
+    browse.current = currentPath();
   }
 
-  $('browse-refresh').addEventListener('click', () => browseRoot(true));
-  $('browse-root').addEventListener('click', () => {
-    const open = $('browse-root').getAttribute('aria-expanded') !== 'true';
-    $('browse-root').setAttribute('aria-expanded', String(open));
-    $('browse-tree').hidden = !open;
-  });
-  $('browse-filter').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    $('browse-tree').querySelectorAll('.tree-row').forEach((row) => {
-      row.closest('li').classList.toggle('is-filtered', Boolean(q) && !row.textContent.toLowerCase().includes(q) && !row.classList.contains('is-folder'));
-    });
-  });
+  $('browse-refresh').addEventListener('click', () => browse.refresh());
 
   return {
     show,
@@ -320,7 +254,6 @@ export default function startPanels({
       renderOutline();
       renderPage();
       if (current === 'browse') browseRoot();
-      markCurrent();
     },
     /** Something was selected in the app (or in Outline), a record or one of its fields: show its form, or its versions if they're open. */
     selected(path, field = '') {

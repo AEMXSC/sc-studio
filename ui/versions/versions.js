@@ -374,4 +374,4 @@ class ScVersions extends LitElement {
   }
 }
 
-customElements.define('sc-versions', ScVersions);
+if (!customElements.get('sc-versions')) customElements.define('sc-versions', ScVersions);
