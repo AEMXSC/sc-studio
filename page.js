@@ -30,6 +30,7 @@ import { recordTitle } from './core/model/record-helpers.js';
 import { isSourceBus } from './adapters/version-api.js';
 import startPanels from './panels.js';
 import startVersions from './versions.js';
+import imsEmail from './adapters/ims.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
@@ -342,9 +343,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   function wireChrome() {
     document.body.classList.add('page-mode');
     // who is signed in, for Versions' "Only me": the IMS profile, with the token Studio already holds
-    connected.then(({ sdk }) => fetch('https://ims-na1.adobelogin.com/ims/profile/v1', { headers: { Authorization: `Bearer ${sdk.token}` } }))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((p) => { state.email = p?.email ?? ''; if (panels?.showing('versions')) panels.show('versions'); })
+    connected.then(({ sdk }) => imsEmail(sdk.token))
+      .then((email) => { state.email = email; if (panels?.showing('versions')) panels.show('versions'); })
       .catch(() => {});
     panels = startPanels({
       post,
@@ -362,7 +362,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       editPage: (org, site, path, bus) => `${ewOrigin()}/${bus ? 'canvas' : 'edit'}#/${org}/${site}${path}`,
       versions: () => (state.versions && state.live ? {
         label: $('record-label').textContent || state.path.split('/').pop(),
-        render: (el) => state.versions.renderTimeline(el, { email: state.email }),
+        render: (el) => state.versions.render(el, { email: state.email }),
       } : null),
     });
     ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });

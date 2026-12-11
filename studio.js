@@ -50,6 +50,7 @@ import startSwitcher, { recordTitle } from './switcher.js';
 import startOutline from './outline.js';
 import startInfo from './info.js';
 import startVersions from './versions.js';
+import imsEmail from './adapters/ims.js';
 import startReferences from './references.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -517,6 +518,8 @@ async function liveForm(sdk, doc, config) {
       labelFor: fieldTitle,
       createVersion: (label) => live.createVersion(label),
     });
+    // who is signed in, for Versions' "Only me"
+    const email = imsEmail(sdk.token);
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
       toggle: $('info-toggle'),
@@ -528,7 +531,7 @@ async function liveForm(sdk, doc, config) {
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
       governance: metadataTab(sdk, doc, live, decorate),
       views: {
-        versions: { title: 'Versions', render: (el) => versions.render(el) },
+        versions: { title: 'Versions', render: async (el) => versions.render(el, { email: await email }) },
         references: { title: 'References', render: (el) => references.render(el) },
       },
     });

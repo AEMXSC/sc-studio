@@ -26,12 +26,17 @@ export function versionRows(list) {
     .filter((v) => Number.isFinite(v?.timestamp))
     .filter((v) => !v.url || (!seen.has(v.url) && seen.add(v.url)))
     .sort((a, b) => b.timestamp - a.timestamp)
-    .map((v) => ({
-      at: v.timestamp,
-      by: (v.users ?? []).map((u) => u.email).filter(Boolean).join(', '),
-      label: v.label ?? '',
-      url: v.url ?? '',
-    }));
+    .map((v) => {
+      const users = (v.users ?? []).filter((u) => u?.email);
+      return {
+        at: v.timestamp,
+        // as Experience Workspace shows them: an agent's edits are marked (da-live `formatUser`)
+        by: users.map((u) => (u.isAgentic ? `${u.email} (agent)` : u.email)).join(', '),
+        emails: users.map((u) => u.email),
+        label: v.label ?? '',
+        url: v.url ?? '',
+      };
+    });
 }
 
 /**

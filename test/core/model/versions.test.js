@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dateParts, timelineItems, timelineKey } from '../../../core/model/versions.js';
+import { versionRows } from '../../../core/model/record-helpers.js';
+
+const rows = versionRows([
+  { timestamp: 600, users: [{ email: 'me@x' }] },
+  { timestamp: 500, users: [{ email: 'you@x' }] },
+  {
+    timestamp: 400, users: [{ email: 'you@x' }], url: '/v/2', label: 'Published',
+  },
+  { timestamp: 300, users: [{ email: 'me@x' }] },
+  { timestamp: 200, users: [{ email: 'bot@x', isAgentic: true }] },
+  { timestamp: 100, users: [{ email: 'me@x' }], url: '/v/1' },
+]);
+
+test('timeline: saved versions on their own, the edits between them as one group', () => {
+  const items = timelineItems(rows);
+  assert.deepEqual(items.map((i) => (i.version ? i.version.url : i.audits.map((a) => a.at))), [
+    [600, 500], '/v/2', [300, 200], '/v/1',
+  ]);
+  assert.deepEqual(items.map(timelineKey), ['audit-500', '/v/2', 'audit-200', '/v/1']);
+});
+
+test('timeline: "Only me" keeps that person\'s versions and edits', () => {
+  assert.deepEqual(timelineItems(rows, 'me@x').map((i) => (i.version ? i.version.url : i.audits.map((a) => a.at))), [
+    [600, 300], '/v/1',
+  ]);
+  assert.deepEqual(timelineItems([], 'me@x'), []);
+});
+
+test('an agent\'s edits are marked, as Experience Workspace marks them', () => {
+  assert.equal(rows.find((r) => r.at === 200).by, 'bot@x (agent)');
+  assert.deepEqual(rows.find((r) => r.at === 200).emails, ['bot@x']);
+});
+
+test('date and time as the Versions panel shows them', () => {
+  const at = new Date(2026, 11, 10, 15, 59).getTime();
+  assert.deepEqual(dateParts(at), { date: 'Dec 10, 2026', time: '3:59 PM' });
+});

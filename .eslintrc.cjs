@@ -21,6 +21,17 @@ module.exports = {
   },
   overrides: [
     {
+      // Views are Lit elements, linted as Experience Workspace lints its own (da-live
+      // eslint.config.js): Lit's reactive state is `this._name`, render methods needn't use
+      // `this`, and `da-lit` is the page's importmap name for Lit.
+      files: ['ui/**/*.js'],
+      settings: { 'import/core-modules': ['da-lit'] },
+      rules: {
+        'class-methods-use-this': 0,
+        'no-underscore-dangle': ['error', { allowAfterThis: true }],
+      },
+    },
+    {
       files: ['test/**/*.js'],
       env: { node: true },
     },

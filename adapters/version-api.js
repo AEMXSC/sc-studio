@@ -55,15 +55,18 @@ export default function versionApi({
   const bus = `${AEM_API}/${org}/sites/${site}/source${file}`;
 
   return {
-    /** The record's history, saved versions and plain edits, in DA's list shape ([] if none). */
+    /**
+     * The record's history, saved versions and plain edits, in DA's list shape ([] if none),
+     * or null when it couldn't be read, so the view says so instead of showing no history.
+     */
     async list() {
+      const json = (url) => daFetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (await isSourceBus(daFetch, org, site)) {
-        const [snapshots, history] = await Promise.all(['.versions', '.history'].map((s) => daFetch(`${bus}/${s}`)
-          .then((r) => (r.ok ? r.json() : null)).catch(() => null)));
-        return sourceBusVersions(snapshots, history?.entries, `${bus}/.versions`);
+        const [snapshots, history] = await Promise.all(['.versions', '.history'].map((s) => json(`${bus}/${s}`)));
+        if (!snapshots || !history) return null;
+        return sourceBusVersions(snapshots, history.entries, `${bus}/.versions`);
       }
-      const r = await daFetch(`${DA_ADMIN}/versionlist/${org}/${site}${file}`).catch(() => null);
-      return r?.ok ? r.json() : [];
+      return json(`${DA_ADMIN}/versionlist/${org}/${site}${file}`);
     },
 
     /** A saved version's HTML, by the `url` its list entry carries. */

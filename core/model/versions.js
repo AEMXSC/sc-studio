@@ -44,3 +44,37 @@ export function versionSpan(list) {
     }
     : null;
 }
+
+/**
+ * A version's date and time as Experience Workspace's Versions panel shows them
+ * (da-live shared/utils.js `formatDate`): "Dec 10, 2026" and "3:59 PM".
+ */
+export function dateParts(at) {
+  const d = new Date(at);
+  return {
+    date: d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+    time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+  };
+}
+
+/**
+ * History rows (`versionRows`) as the Versions timeline lists them, as da-live's
+ * shared/version/helpers.js `buildDisplayItems`: each saved version on its own, and the edits
+ * between two of them as one group. With `email`, only that person's versions and edits.
+ * @param {{ at: number, emails: string[], url: string }[]} rows newest first
+ * @param {string} [email]
+ * @returns {({ version: object } | { audits: object[] })[]}
+ */
+export function timelineItems(rows, email) {
+  const mine = (r) => !email || r.emails.includes(email);
+  return rows.filter(mine).reduce((items, row) => {
+    const last = items.at(-1);
+    if (row.url) items.push({ version: row });
+    else if (last?.audits) last.audits.push(row);
+    else items.push({ audits: [row] });
+    return items;
+  }, []);
+}
+
+/** A timeline item's stable key: a version's copy, or a group's oldest edit. */
+export const timelineKey = (item) => (item.version ? item.version.url : `audit-${item.audits.at(-1).at}`);

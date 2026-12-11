@@ -72,7 +72,7 @@ test('source bus versions: history entries take their snapshot\'s copy and label
   ]);
   assert.deepEqual(sourceBusVersions(null, undefined, base), []);
   assert.deepEqual(versionRows(sourceBusVersions([], [{ timestamp: 5, users: ['z@x'] }], base)), [{
-    at: 5, by: 'z@x', label: '', url: '',
+    at: 5, by: 'z@x', emails: ['z@x'], label: '', url: '',
   }]);
 });
 
