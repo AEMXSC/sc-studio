@@ -32,6 +32,7 @@ import { pageUrl, channelUrl } from '../../core/routes.js';
 import '../browse/browse.js'; // defined before its source is set
 import '../page-outline/page-outline.js';
 import '../page-metadata/page-metadata.js';
+import './rail-panel.js';
 import startTools from '../tool-panel/controller.js';
 
 const make = (tag, props = {}, ...children) => {
@@ -70,15 +71,14 @@ export default function startPanels({
   // ---- Versions ----
   function renderVersions() {
     const open = versions();
-    $('versions-title').textContent = open ? open.label : '';
-    $('versions-refresh').hidden = !open;
+    Object.assign($('panel-versions'), { label: open ? open.label : '', refreshable: !!open });
     if (!open) {
       $('versions-body').replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Select content in the app, or a record in Outline, to see its version history.' }));
       return;
     }
     open.render($('versions-body')); // the view reports its own errors
   }
-  $('versions-refresh').addEventListener('click', renderVersions);
+  $('panel-versions').addEventListener('refresh', renderVersions);
 
   // ---- Outline (ui/page-outline, <sc-page-outline>) ----
   const pageOutline = $('page-outline');
@@ -166,7 +166,7 @@ export default function startPanels({
     browse.current = currentPath();
   }
 
-  $('browse-refresh').addEventListener('click', () => browse.refresh());
+  $('panel-browse').addEventListener('refresh', () => browse.refresh());
 
   tools = startTools({
     panel: $('tools'),

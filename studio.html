@@ -31,27 +31,20 @@
   <main class="studio">
     <section class="pane form-pane" aria-label="Content form">
       <!-- page mode: the tool panel's views (ui/page/panels.js), moved into it when page mode starts -->
-      <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
-        <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
-        <div class="panel-bar">
-          <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
-        </div>
+      <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
+      <sc-rail-panel id="panel-browse" role="region" aria-label="Browse" bar refreshable refresh-label="Refresh the file list" hidden>
         <sc-browse id="browse"></sc-browse>
-      </section>
-      <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
+      </sc-rail-panel>
+      <sc-rail-panel id="panel-outline" role="region" aria-label="Outline" hidden>
         <sc-page-outline id="page-outline"></sc-page-outline>
-      </section>
-      <section class="rail-panel" id="panel-versions" aria-label="Versions" hidden>
-        <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
-        <div class="panel-bar">
-          <button type="button" class="icon" id="versions-refresh" title="Refresh" aria-label="Refresh version history"><i class="i i-refresh" aria-hidden="true"></i></button>
-          <span class="panel-bar-label" id="versions-title"></span>
-        </div>
+      </sc-rail-panel>
+      <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
+      <sc-rail-panel id="panel-versions" role="region" aria-label="Versions" bar refresh-label="Refresh version history" hidden>
         <div class="versions-body" id="versions-body"></div>
-      </section>
-      <section class="rail-panel" id="panel-page" aria-label="Page" hidden>
+      </sc-rail-panel>
+      <sc-rail-panel id="panel-page" role="region" aria-label="Page" hidden>
         <sc-page-metadata id="page-meta"></sc-page-metadata>
-      </section>
+      </sc-rail-panel>
       <div class="live" id="live" hidden>
         <div class="rail-empty">
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 19 9 31l12 4 4 12z"/><path d="M41 9v12M35 15h12"/></svg>
