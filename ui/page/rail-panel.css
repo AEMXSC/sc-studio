@@ -1,6 +1,7 @@
 /* A page-mode tool panel view (sc-rail-panel): the rules studio.css gave .rail-panel and .panel-bar, in its own shadow root */
 :host {
   display: flex;
+  unicode-bidi: isolate; /* as the <section> it replaces */
   flex: 1;
   flex-direction: column;
   min-height: 0;

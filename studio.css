@@ -290,43 +290,6 @@ select {
   display: none;
 }
 
-.icon {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-  border-radius: 8px;
-}
-
-.icon:hover {
-  background: var(--s2-gray-100, #e9e9e9);
-}
-
-.icon svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
-}
-
-.icon svg .fill {
-  fill: currentcolor;
-  stroke: none;
-}
-
-.icon:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 /* image fields: a card like Universal Editor's (thumbnail, name, remove) or "+ Add" */
 
 .picker-body {
@@ -515,95 +478,12 @@ body:not(.page-mode) .studio .live-form {
   background: var(--s2-gray-100, #e9e9e9);
 }
 
-/* ------------------------------------------------------------------------------------------
-   Experience Workspace's page editor (author.aem.live/canvas) as the reference: white cards on
-   the workspace grey, 48px toolbars, Spectrum 2 workflow icons (local copies in icons/), the
-   view switch as a segmented control, secondary actions under "···", and one Send button
-   (Preview, or Preview & Publish). The tool panel (ui/tool-panel/controller.js) is a card on the right with its
-   views as tabs in its header, closed from that header and opened again from the preview's
-   toolbar. The workspace header belongs to the shell, so Send stays here.
-   ------------------------------------------------------------------------------------------ */
-.i {
-  display: block;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  background: currentcolor;
-  mask: var(--m) center / 20px 20px no-repeat;
-}
-.i-refresh { --m: url("icons/refresh.svg"); }
-
-/* list items: move and remove as quiet icon buttons */
-
-/* ------------------------------------------------------------------------------------------
-   Page mode's tool panel views (ui/page/panels.js): Properties, Outline, Files, Page, Versions. Sizes from
-   Experience Workspace's page editor (adobe/da-live: shared/tool-panel, canvas/ew-file-explorer)
-   and its Spectrum 2 tokens, so the two panels match.
-   ------------------------------------------------------------------------------------------ */
-
-.rail-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: auto;
-}
-
-/* Browse, Outline and Page fill their panels and scroll inside */
-#panel-browse sc-browse,
-#panel-outline sc-page-outline,
-#panel-page sc-page-metadata {
-  flex: 1;
-  min-height: 0;
-}
-
-.panel-bar {
-  display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--s2-gray-200, #e1e1e1);
-}
-
-.panel-bar .icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  min-height: 24px;
-  padding: 0;
-  border-radius: 7px;
-  color: var(--s2-gray-800, #292929);
-}
-
-.icon:disabled:hover {
-  background: none;
-}
-
-.panel-bar .icon .i {
-  width: 16px;
-  height: 16px;
-  mask-size: 16px 16px;
-}
-
 .panel-placeholder {
   margin: 0;
   padding: 16px 8px;
   color: var(--s2-gray-600, #717171);
   font-size: 14px;
   text-align: center;
-}
-
-.panel-bar-label {
-  overflow: hidden;
-  color: var(--s2-gray-700, #505050);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Info › Metadata: the model's own metadata fields (metadata-schema.js), under the shared ones */
