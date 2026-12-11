@@ -443,30 +443,9 @@ select {
   display: none;
 }
 
-/* the record as JSON, read-only, coloured as SC Model Editor's Schema view */
-.live-json {
-  flex: 1;
-  margin: 0;
-  padding: 20px;
-  overflow: auto;
-  font: 12px/1.6 consolas, monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
-  white-space: pre;
-  tab-size: 2;
-}
-
-.live-json[hidden] {
-  display: none;
-}
-
 .live-form[hidden] {
   display: none;
 }
-
-.tok-key { color: rgb(29 62 207); }
-.tok-string { color: rgb(2 93 60); }
-
-.tok-number,
-.tok-literal { color: rgb(144 51 0); }
 
 /* record mode: a readable form width, not half the screen */
 
