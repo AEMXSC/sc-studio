@@ -30,6 +30,7 @@
 import { listingItems } from './core/model/listing.js';
 import { pageUrl, channelUrl } from './core/routes.js';
 import './ui/browse/browse.js'; // defined before its source is set
+import './ui/page-outline/page-outline.js';
 
 const make = (tag, props = {}, ...children) => {
   const el = Object.assign(document.createElement(tag), props);
@@ -63,8 +64,6 @@ export default function startPanels({
   };
   let current = 'properties';
   let outline = [];
-  let selectedPath = '';
-  let selectedField = '';
   let head = null;
   tabs.hidden = false;
 
@@ -97,47 +96,9 @@ export default function startPanels({
     if (b) show(b.dataset.tab);
   });
 
-  // ---- Outline ----
-  // as Experience Workspace's Outline (da-live canvas/ew-page-outline): each record is a grey
-  // section header, its fields rows under it with a line of their text; the selection is blue.
-  const collapsed = new Set();
-  function renderOutline() {
-    const list = $('outline-list');
-    if (!outline.length) {
-      list.replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Nothing on this page is marked as editable content.' }));
-      return;
-    }
-    list.replaceChildren(...outline.map((r) => {
-      const open = !collapsed.has(r.path);
-      const toggle = make('button', {
-        type: 'button', className: 'ol-chevron', ariaLabel: `${open ? 'Collapse' : 'Expand'} ${r.label || r.path}`, ariaExpanded: String(open),
-      });
-      toggle.addEventListener('click', () => {
-        if (collapsed.has(r.path)) collapsed.delete(r.path); else collapsed.add(r.path);
-        renderOutline();
-      });
-      const name = make('button', {
-        type: 'button', className: 'ol-name', title: r.path, textContent: r.label || r.path.split('/').pop(),
-      });
-      name.addEventListener('click', () => post('sc:reveal', { path: r.path }));
-      const head = make('div', { className: 'ol-head' }, toggle, name);
-      head.style.setProperty('--depth', r.depth ?? 0);
-      head.classList.toggle('selected', r.path === selectedPath && !selectedField);
-      const fields = open ? r.fields.map((f) => {
-        const snippet = f.kind === 'media' ? (f.media || f.text || '').split('/').pop().split('?')[0] : (f.text || '').replace(/\s+/g, ' ').trim();
-        const b = make(
-          'button',
-          { type: 'button', className: `ol-field${snippet ? ' has-snippet' : ''}`, title: snippet || f.label },
-          make('span', { className: 'ol-stack' }, make('span', { className: 'ol-label', textContent: f.label }), snippet ? make('span', { className: 'ol-snippet', textContent: snippet }) : null),
-        );
-        b.style.setProperty('--depth', r.depth ?? 0);
-        b.classList.toggle('selected', r.path === selectedPath && f.field === selectedField);
-        b.addEventListener('click', () => post('sc:reveal', { path: r.path, field: f.field }));
-        return b;
-      }) : [];
-      return make('div', { className: 'ol-section' }, head, ...fields);
-    }));
-  }
+  // ---- Outline (ui/page-outline, <sc-page-outline>) ----
+  const pageOutline = $('page-outline');
+  pageOutline.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
 
   // ---- Page ----
   async function renderPage() {
@@ -251,15 +212,14 @@ export default function startPanels({
     page(msg) {
       outline = Array.isArray(msg.outline) ? msg.outline : [];
       head = msg.head && typeof msg.head === 'object' ? msg.head : null;
-      renderOutline();
+      pageOutline.records = outline;
       renderPage();
       if (current === 'browse') browseRoot();
     },
     /** Something was selected in the app (or in Outline), a record or one of its fields: show its form, or its versions if they're open. */
     selected(path, field = '') {
-      selectedPath = path;
-      selectedField = field || '';
-      renderOutline();
+      pageOutline.selectedPath = path;
+      pageOutline.selectedField = field || '';
       show(current === 'versions' ? 'versions' : 'properties');
     },
     /** The record in Properties changed (its form is ready): Versions follows it. */

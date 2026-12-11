@@ -2149,8 +2149,9 @@ body {
   overflow: auto;
 }
 
-/* Browse fills its panel under the refresh bar; its tree scrolls inside */
-#panel-browse sc-browse {
+/* Browse and Outline fill their panels; their trees scroll inside */
+#panel-browse sc-browse,
+#panel-outline sc-page-outline {
   flex: 1;
   min-height: 0;
 }
@@ -2204,126 +2205,6 @@ body {
   padding: 16px 16px 4px;
   font-size: 15px;
   font-weight: 700;
-}
-
-/* Outline, as Experience Workspace's (canvas/ew-page-outline) */
-.ol-section {
-  margin: 0;
-}
-
-.ol-head {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 2px 8px 2px calc(8px + var(--depth, 0) * 16px);
-  border-bottom: 1px solid var(--s2-gray-200, #e1e1e1);
-  background: var(--s2-gray-75, #f3f3f3);
-}
-
-.ol-chevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--s2-gray-800, #292929);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.ol-chevron::before {
-  content: "›";
-  display: inline-block;
-  transition: transform 0.15s;
-}
-
-.ol-chevron[aria-expanded="true"]::before {
-  transform: rotate(90deg);
-}
-
-.ol-chevron:hover {
-  background: var(--s2-gray-200, #e1e1e1);
-}
-
-.ol-name {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 0;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  color: var(--s2-gray-800, #292929);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.ol-field {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 8px 4px calc(48px + var(--depth, 0) * 16px);
-  border: 0;
-  border-bottom: 1px solid var(--s2-gray-200, #e1e1e1);
-  background: transparent;
-  color: var(--s2-gray-800, #292929);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ol-field.has-snippet {
-  min-height: 44px;
-}
-
-.ol-stack {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.ol-snippet {
-  overflow: hidden;
-  color: var(--s2-gray-600, #717171);
-  font-size: 12px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ol-field:hover,
-.ol-field:focus-visible {
-  background: var(--s2-gray-75, #f3f3f3);
-  outline: none;
-}
-
-.ol-head.selected,
-.ol-field.selected {
-  background: var(--s2-blue-100, #f5f9ff);
-  color: var(--s2-blue-900, #3b63fb);
-}
-
-.ol-head.selected .ol-name,
-.ol-field.selected {
-  color: var(--s2-blue-900, #3b63fb);
-}
-
-.ol-field.selected .ol-snippet {
-  color: var(--s2-blue-800, #4b75ff);
 }
 
 .panel-placeholder {
