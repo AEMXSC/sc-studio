@@ -19,24 +19,18 @@
  * engine. It wires the element as EW's <ew-form-editor> does: the engine, its state after
  * every change, the selection (`nav`, a counter so the same field can be selected again) and
  * the site's asset sources. Saving stays Studio's (core/session/store.js listens to the same
- * engine).
+ * engine). Studio's own fields (a reference's picker with Open) come in through
+ * <sc-form-fields>, EW's element extended (form-fields.js).
  *
- * `engine`: the record's SDK engine; `doc`: { org, site, path }. Fires `select` ({ pointer,
- * origin }) when a field is selected. `refresh()` after the engine changed; `select(pointer)`
- * to go to a field (the Outline's jump).
+ * `engine`: the record's SDK engine; `doc`: { org, site, path }; `fields`: the model's
+ * annotated fields (core/model/annotations.js); `onOpen`: (path) => open a referenced record.
+ * Fires `select` ({ pointer, origin }) when a field is selected. `refresh()` after the engine
+ * changed; `select(pointer)` to go to a field (the Outline's jump).
  */
 import { LitElement, html, nothing } from 'da-lit';
-
-const DA = 'https://da.live';
-
-// da-live's modules find nx2 through its scripts/utils.js, which da.live's own pages point at
-// nx2 on start: Studio does the same before they load
-const { setNx } = await import(`${DA}/scripts/utils.js`);
-setNx(`${DA}/nx`, { hostname: 'da.live', search: '' });
-const [{ NAV_ORIGIN }] = await Promise.all([
-  import(`${DA}/blocks/form/events.js`),
-  import(`${DA}/blocks/form/views/editor.js`),
-]);
+import { DA, NAV_ORIGIN } from './ew.js';
+import './form-fields.js';
+import { referenceChoices } from '../../annotations.js';
 
 /** The site's asset sources (upload, AEM Assets), as EW's form loads them; none if they fail. */
 async function assetSources({ org, site, path }) {
@@ -60,7 +54,10 @@ class ScForm extends LitElement {
   static properties = {
     engine: { attribute: false },
     doc: { attribute: false },
+    fields: { attribute: false },
+    onOpen: { attribute: false },
     _state: { state: true },
+    _choices: { state: true },
     _nav: { state: true },
     _sources: { state: true },
   };
@@ -74,6 +71,14 @@ class ScForm extends LitElement {
       this._nav = { pointer: '/data', origin: null, seq: 0 };
     }
     if (changed.has('doc') && this.doc) assetSources(this.doc).then((s) => { this._sources = s; });
+    if ((changed.has('doc') || changed.has('fields')) && this.doc && this.fields) this.loadChoices();
+  }
+
+  /** Each reference field's records, once per form. */
+  async loadChoices() {
+    const refs = this.fields.filter((f) => f.kind === 'reference');
+    const lists = await Promise.all(refs.map((f) => referenceChoices(this.doc, f)));
+    this._choices = new Map(refs.map((f, i) => [f, lists[i]]));
   }
 
   /** The engine changed (a field, undo, a value typed in the app): draw its new state. */
@@ -90,13 +95,16 @@ class ScForm extends LitElement {
 
   render() {
     if (!this.engine || !this._state) return nothing;
-    return html`<ew-form-fields
+    return html`<sc-form-fields
       .editor=${this.engine}
       .state=${this._state}
       .nav=${this._nav}
       .onSelect=${(pointer, origin) => this.select(pointer, origin)}
       .assetSources=${this._sources}
-    ></ew-form-fields>`;
+      .fields=${this.fields}
+      .choices=${this._choices}
+      .onOpen=${this.onOpen}
+    ></sc-form-fields>`;
   }
 }
 

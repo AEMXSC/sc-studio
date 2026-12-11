@@ -79,7 +79,8 @@ export async function startLiveForm({
   }
   const { engine, schema, schemaName } = store;
   // ?form=ew: the form is Experience Workspace's own (ui/form, <ew-form-fields>), on this
-  // record's engine. Being tried: Studio's pickers and image cards don't decorate it yet.
+  // record's engine, with Studio's reference picker (ui/form/form-fields.js). Being tried:
+  // tags, unique checks, fragment pickers and image cards aren't in it yet.
   const ewForm = new URLSearchParams(window.location.search).get('form') === 'ew';
   let scForm = null;
   if (ewForm) await import('./ui/form/form.js');
@@ -152,7 +153,9 @@ export async function startLiveForm({
       scForm.refresh();
       return;
     }
-    scForm = Object.assign(document.createElement('sc-form'), { engine, doc });
+    scForm = Object.assign(document.createElement('sc-form'), {
+      engine, doc, fields: annotatedFields(schema), onOpen: openRecord,
+    });
     els.form.replaceChildren(scForm);
     decorate?.(els.form, (pointer, value) => store.setField(pointer, value));
   };

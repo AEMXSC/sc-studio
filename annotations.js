@@ -79,6 +79,15 @@ const titleOf = (rec) => TITLE_KEYS.map((k) => rec.data[k]).find((v) => typeof v
 export const recordNames = (doc) => recordIndex(doc)()
   .then((records) => new Map(records.map((rec) => [rec.path, titleOf(rec)])));
 
+/**
+ * A reference field's choices: the site's published records of the schemas it allows, by name,
+ * as its picker lists them ({ value: path, label: "Name  ·  /path" }).
+ */
+export const referenceChoices = (doc, field) => recordIndex(doc)().then((all) => all
+  .filter((r) => !field.schemas.length || field.schemas.includes(r.schemaName))
+  .sort((x, y) => nameOf(x).localeCompare(nameOf(y)))
+  .map((r) => ({ value: r.path, label: `${nameOf(r)}  ·  ${r.path}` })));
+
 function referencePicker(input, field, records, openRecord) {
   const select = el('select', { id: input.id, className: input.className });
   select.dataset.pointer = input.dataset.pointer;

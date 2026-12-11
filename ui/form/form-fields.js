@@ -1,0 +1,85 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
+ * <sc-form-fields>: Experience Workspace's <ew-form-fields>, with Studio's fields where the
+ * model asks for them. EW's form draws every field itself; a reference (x-reference) it would
+ * draw as a text box, so here it is EW's own picker over the site's records of the schemas it
+ * allows, with Open beside it (the record, edited over this one). The rest is EW's.
+ *
+ * Extends EW's element by its field renderer (_renderPrimitive), da-live's internals: a
+ * public extension point for this is on the list for Engineering (docs/eng-handoff.md).
+ *
+ * Adds `fields` (annotatedFields(schema)), `choices` (Map field → [{ value, label }]) and
+ * `onOpen` (path → open that record).
+ */
+import { html, nothing } from 'da-lit';
+import { EwFormFields } from './ew.js';
+import { loadStyle } from '../shared/styles.js';
+
+const style = await loadStyle(import.meta.url);
+
+class ScFormFields extends EwFormFields {
+  static properties = {
+    fields: { attribute: false },
+    choices: { attribute: false },
+    onOpen: { attribute: false },
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.shadowRoot.adoptedStyleSheets = [...this.shadowRoot.adoptedStyleSheets, style];
+  }
+
+  reference(node) {
+    return this.fields?.find((f) => f.kind === 'reference' && f.pattern.test(node.pointer));
+  }
+
+  // EW's own renderer, overridden: its name is da-live's
+  // eslint-disable-next-line no-underscore-dangle
+  _renderPrimitive(node, options = {}) {
+    const field = node?.kind === 'string' && !node.enumValues ? this.reference(node) : null;
+    // eslint-disable-next-line no-underscore-dangle
+    if (!field) return super._renderPrimitive(node, options);
+    const hideLabel = options.hideLabel ?? false;
+    const value = this._primitiveValue(node) || '';
+    const choices = this.choices?.get(field) ?? [];
+    const known = choices.some((c) => c.value === value);
+    const prompt = field.schemas.length ? `Choose a ${field.schemas.join(' or ')}…` : 'Choose a record…';
+    return html`
+      <div class="sc-reference">
+        <div class="sc-reference-row">
+          <ew-form-picker
+            data-pointer=${node.pointer}
+            .label=${hideLabel ? '' : node.label ?? ''}
+            .required=${!hideLabel && !!node.required}
+            .error=${this._error(node.pointer)}
+            .value=${value}
+            ?disabled=${!!node.readonly}
+            @change=${(event) => this._onSelectInput(node, event)}
+          >
+            <option value="" ?selected=${!value}>${prompt}</option>
+            ${value && !known ? html`<option value=${value} selected>${value} (not published, or another schema)</option>` : nothing}
+            ${choices.map((c) => html`<option value=${c.value} ?selected=${c.value === value}>${c.label}</option>`)}
+          </ew-form-picker>
+          <button type="button" class="sc-open" ?disabled=${!value} title="Open the referenced record"
+            @click=${() => this.onOpen?.(value)}>Open</button>
+        </div>
+        ${!hideLabel && node.description ? html`<p class="sc-help">${node.description}</p>` : nothing}
+      </div>`;
+  }
+}
+
+if (!customElements.get('sc-form-fields')) customElements.define('sc-form-fields', ScFormFields);

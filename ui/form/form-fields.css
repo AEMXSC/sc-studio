@@ -1,0 +1,40 @@
+/* Studio's fields inside Experience Workspace's form (ew-form-fields), in its S2 look. */
+.sc-reference-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2-spacing-100, 8px);
+
+  ew-form-picker {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.sc-open {
+  flex: none;
+  height: 32px;
+  padding: 0 var(--s2-spacing-200, 14px);
+  border: 2px solid var(--s2-gray-300);
+  border-radius: var(--s2-corner-radius-1000, 16px);
+  background: var(--s2-gray-25);
+  color: var(--s2-gray-800);
+  font: inherit;
+  font-size: var(--s2-body-size-s, 14px);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--s2-gray-100);
+  }
+}
+
+.sc-help {
+  margin: var(--s2-spacing-75, 4px) 0 0;
+  color: var(--s2-gray-700);
+  font-size: var(--s2-body-size-xs, 12px);
+}
