@@ -222,7 +222,12 @@ export default function startPageMode({ connected, loadSiteConfig }) {
           || channelOrigins(config, org, name).includes(state.origin);
       });
     }
-    state.allowed = await state.check;
+    try {
+      state.allowed = await state.check;
+    } catch (error) {
+      state.check = null; // asked again by the next page report
+      throw error;
+    }
     if (!state.allowed) {
       setStatus(`This app isn't listed in ${org}/${name}'s channels, so it can't be edited here. Add it to the site's "channels" sheet.`, 'err');
       return;

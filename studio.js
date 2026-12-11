@@ -43,6 +43,7 @@ import {
 import { startLiveForm } from './ui/form/live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
+import { loadSiteConfig } from './adapters/site-config.js';
 import startPageMode from './ui/page/page.js';
 import { SC_API, servedUrl } from './core/routes.js';
 import startNested from './ui/form/nested.js';
@@ -107,22 +108,6 @@ function fill(template, doc, t) {
     .replaceAll('{slug}', slug)
     .replaceAll('{org}', doc.org)
     .replaceAll('{site}', doc.site));
-}
-
-async function daJson(url, token, opts = {}) {
-  const resp = await fetch(url, { ...opts, headers: { Authorization: `Bearer ${token}`, ...opts.headers } });
-  if (!resp.ok) throw Object.assign(new Error(`${resp.status} ${url}`), { status: resp.status });
-  return resp;
-}
-
-/** The site's DA config (sheets "channels"/"previews" and "data"), or {} when it has none. */
-async function loadSiteConfig(doc, token) {
-  try {
-    const resp = await daJson(`${DA_ADMIN}/config/${doc.org}/${doc.site}`, token);
-    return (await resp.json()) ?? {};
-  } catch {
-    return {};
-  }
 }
 
 /** https, or http://localhost while Studio itself runs locally. */
@@ -425,7 +410,13 @@ async function liveForm(sdk, doc, config) {
   $('live').hidden = false;
   const daFetch = daFetchFor(sdk);
   // the site's AEM Assets repository, for image fields
-  const repoConfig = repositoryConfig(config, await loadSiteConfig({ org: doc.org, site: '' }, sdk.token));
+  // an org config that can't be read only leaves AEM Assets off the image fields
+  const orgConfig = await loadSiteConfig({ org: doc.org, site: '' }, sdk.token).catch((error) => {
+    // eslint-disable-next-line no-console
+    console.warn('AEM Assets for image fields is off:', error.message);
+    return {};
+  });
+  const repoConfig = repositoryConfig(config, orgConfig);
   // a reference's Open: the referenced record in this rail, over the page's form
   const nested = startNested({
     els: {
@@ -561,12 +552,16 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   // the mode is set: show Studio (hidden until now, so the other mode's controls never flash)
   document.body.classList.remove('loading');
   if (pageMode || early) return;
-  const config = await loadSiteConfig(doc, token);
+  let configError = '';
+  const config = await loadSiteConfig(doc, token).catch((error) => {
+    configError = error.message;
+    return {};
+  });
   const schema = await liveForm(sdk, doc, config);
   channels = channelsFor(config, schema);
   Object.assign($('header'), { channels: channels.map((c) => c.label), channel: 0 });
   if (!channels.length) {
-    setStatus('No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
+    setStatus(configError || 'No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
     return;
   }
   setStatus(schema ? `Schema: ${schema} · watching for changes` : 'Schema not detected: showing all channels');

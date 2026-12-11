@@ -79,11 +79,14 @@ export function createRecordRepository({
       return structuredClone(await cachedSchema(`${org}/${site}/${name}`, () => readSchema(name)));
     },
 
-    /** When Experience Workspace last saved the record, from its list of the record's folder. */
+    /**
+     * When Experience Workspace last saved the record (ms), from its list of the record's
+     * folder: 0 if the list doesn't have it, null if the list couldn't be read.
+     */
     async lastEdited() {
       const folder = path.slice(0, path.lastIndexOf('/'));
       const resp = await read(`/list/${org}/${site}${folder}`);
-      if (!resp.ok) return 0;
+      if (!resp.ok) return null;
       const name = path.slice(folder.length + 1);
       return (await resp.json()).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
     },

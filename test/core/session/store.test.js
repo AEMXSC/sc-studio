@@ -195,6 +195,32 @@ test('a change saved elsewhere is noticed; Studio\'s own saves are not', async (
   assert.equal(await store.changedElsewhere(), true);
 });
 
+test('a check that can\'t be made says so, instead of reading as "nobody changed it"', async () => {
+  const { store, repository } = await open();
+  const statuses = [];
+  store.bus.statusState.subscribe(({ text }) => statuses.push(text));
+  repository.lastEdited = async () => null; // the folder's list couldn't be read
+  assert.equal(await store.changedElsewhere(), false);
+  assert.match(statuses.at(-1), /Couldn't check whether this record was changed elsewhere/);
+  repository.lastEdited = async () => { throw new Error('offline'); };
+  assert.equal(await store.changedElsewhere(), false);
+  assert.match(statuses.at(-1), /Couldn't check/);
+  assert.equal(store.busy, false, 'the form is released again');
+});
+
+test('a save whose list can\'t be read keeps the earlier saved time, so the next check errs toward "changed"', async () => {
+  const { store, repository } = await open();
+  store.setField('/data/headline', 'Mine');
+  await store.saved(); // took the saved time, 101
+  const saved = repository.edited;
+  repository.lastEdited = async () => null;
+  store.setField('/data/headline', 'Mine again');
+  await store.saved();
+  repository.lastEdited = async () => saved + 1; // its own second save, which the failed list hid
+  // a reload that costs nothing (everything is saved), never a silent overwrite of someone else
+  assert.equal(await store.changedElsewhere(), true);
+});
+
 test('only the model\'s metadata fields are set, never its schema name', async () => {
   const { store } = await open();
   assert.equal(store.setMetadata('schemaName', 'other'), false);

@@ -24,7 +24,7 @@
 
 import { createRecordBus } from './bus.js';
 import {
-  SAVED, SAVE_FAILED, SOURCE_ONLY, blockedStatus, errorStatus, publishStatus,
+  CHECK_FAILED, SAVED, SAVE_FAILED, SOURCE_ONLY, blockedStatus, errorStatus, publishStatus,
 } from './record-status.js';
 
 const SCHEMA_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -102,7 +102,7 @@ export class RecordStore {
       ]);
       const { schemaName } = json.metadata ?? {};
       if (!SCHEMA_NAME.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
-      this.#known = known;
+      this.#known = known ?? 0;
       this.schemaName = schemaName;
       this.schema = await this.repository.loadSchema(schemaName);
       this.title = json.metadata?.title ?? '';
@@ -135,7 +135,8 @@ export class RecordStore {
       this.#setStatus(`Couldn't check the publish status (${status.status}).`);
       return;
     }
-    this.#setStatus(publishStatus({ preview: status.preview, live: status.live, edited }));
+    const { preview, live } = status;
+    this.#setStatus(publishStatus({ preview, live, edited: edited ?? 0 }));
   }
 
   /** A value set outside the form (page mode's inline editing); the SDK validates it. */
@@ -173,7 +174,7 @@ export class RecordStore {
 
   /** After page mode's Publish, which saved a version: take its saved time, redraw the state. */
   async refresh() {
-    this.#known = await this.repository.lastEdited().catch(() => this.#known);
+    this.#known = await this.#stamp();
     await this.showPublishState().catch(() => {});
   }
 
@@ -186,8 +187,14 @@ export class RecordStore {
     this.#setBusy(true);
     try {
       if (!await this.saved()) return false;
-      return await this.repository.lastEdited() > this.#known;
+      const edited = await this.repository.lastEdited();
+      if (edited === null) {
+        this.#setStatus(CHECK_FAILED); // not "nobody changed it": say it couldn't be checked
+        return false;
+      }
+      return edited > this.#known;
     } catch {
+      this.#setStatus(CHECK_FAILED);
       return false;
     } finally {
       this.#setBusy(false);
@@ -251,8 +258,13 @@ export class RecordStore {
 
   async #createVersion(label) {
     const ok = await this.repository.createVersion(label);
-    this.#known = await this.repository.lastEdited().catch(() => this.#known);
+    this.#known = await this.#stamp();
     return ok;
+  }
+
+  /** When EW last saved the record now; what Studio knew before, if that can't be read. */
+  async #stamp() {
+    return (await this.repository.lastEdited().catch(() => null)) ?? this.#known;
   }
 
   #changed() {
@@ -313,7 +325,7 @@ export class RecordStore {
         ok = (await this.repository.saveRecord(document, model)).ok;
         if (ok && !this.#saveAgain) {
           // eslint-disable-next-line no-await-in-loop
-          this.#known = await this.repository.lastEdited().catch(() => this.#known);
+          this.#known = await this.#stamp();
         }
       } while (this.#saveAgain && ok);
     } catch {

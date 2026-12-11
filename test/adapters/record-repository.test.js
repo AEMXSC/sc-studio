@@ -63,6 +63,13 @@ describe('createRecordRepository: the record', () => {
     const { repository } = repo('rec-list', [['https://admin.da.live/list/acme/rec-list/offers', json(list)]]);
     assert.equal(await repository.lastEdited(), 42);
   });
+
+  it('says it couldn\'t read the list (null), which is not "never saved" (0)', async () => {
+    const empty = repo('rec-empty', [['https://admin.da.live/list/acme/rec-empty/offers', json([])]]);
+    assert.equal(await empty.repository.lastEdited(), 0);
+    const down = repo('rec-down', [[/\/list\//, status(503)]]);
+    assert.equal(await down.repository.lastEdited(), null);
+  });
 });
 
 describe('createRecordRepository: the model', () => {

@@ -17,6 +17,7 @@
 
 export const SOURCE_ONLY = 'Saved to EW source only: governance is never published';
 export const SAVED = 'Saved, not previewed yet';
+export const CHECK_FAILED = "Couldn't check whether this record was changed elsewhere. Reload if it was, before you edit.";
 export const SAVE_FAILED = "Couldn't save. Your changes are kept here; edit any field to try again.";
 
 const when = (date) => new Date(date).toLocaleString([], {
