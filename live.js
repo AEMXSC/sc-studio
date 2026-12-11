@@ -78,6 +78,11 @@ export async function startLiveForm({
     throw error;
   }
   const { engine, schema, schemaName } = store;
+  // ?form=ew: the form is Experience Workspace's own (ui/form, <ew-form-fields>), on this
+  // record's engine. Being tried: Studio's pickers and image cards don't decorate it yet.
+  const ewForm = new URLSearchParams(window.location.search).get('form') === 'ew';
+  let scForm = null;
+  if (ewForm) await import('./ui/form/form.js');
 
   // Send waits for a valid record, and for nothing else to run
   const showButtons = () => {
@@ -111,7 +116,8 @@ export async function startLiveForm({
   offs.push(bus.recordState.subscribe(showButtons));
   offs.push(bus.historyState.subscribe(() => onHistory()));
   offs.push(bus.draftEvent.subscribe((data) => {
-    showErrors(els.form, engine);
+    if (scForm) scForm.refresh(); // EW's form draws its own errors
+    else showErrors(els.form, engine);
     showJson();
     onDraft(data);
   }));
@@ -141,7 +147,16 @@ export async function startLiveForm({
   const annotations = annotateForm(engine, annotatedFields(schema), {
     doc, schemaName, openRecord, daFetch,
   });
-  const draw = () => renderForm(els.form, engine, {
+  const drawEw = () => {
+    if (scForm) {
+      scForm.refresh();
+      return;
+    }
+    scForm = Object.assign(document.createElement('sc-form'), { engine, doc });
+    els.form.replaceChildren(scForm);
+    decorate?.(els.form, (pointer, value) => store.setField(pointer, value));
+  };
+  const draw = ewForm ? drawEw : () => renderForm(els.form, engine, {
     decorate: (form) => {
       pickers(form);
       annotations(form); // before decorate: it marks asset fields for the image cards
