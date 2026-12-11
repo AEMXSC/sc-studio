@@ -37,7 +37,7 @@ function nameOf(handle, path) {
 
 /**
  * @param {object} o
- * @param {{ pane, crumbs, form, status, preview, publish, newTab }} o.els
+ * @param {{ pane, crumbs, form, status, send, newTab }} o.els the rail; `send` is an `sc-send`
  * @param {object} o.doc the page's record { org, site, path }
  * @param {Function} o.daFetch
  * @param {string} o.token
@@ -82,8 +82,7 @@ export default function startNested({
     const { path } = stack[index];
     els.form.replaceChildren();
     els.status.textContent = 'Loading…';
-    els.preview.disabled = true;
-    els.publish.disabled = true;
+    els.send.disabled = true;
     els.newTab.onclick = () => window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener');
     drawCrumbs();
     try {
@@ -93,7 +92,7 @@ export default function startNested({
         token,
         decorate,
         els: {
-          form: els.form, status: els.status, preview: els.preview, publish: els.publish,
+          form: els.form, status: els.status, send: els.send,
         },
         onDraft: (data) => {
           onDraft(path, data);
