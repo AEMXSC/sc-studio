@@ -31,7 +31,8 @@
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { NAV_ORIGIN } from './ew.js';
-import assetSources, { previewOrigin } from './sources.js';
+import assetSources from './sources.js';
+import { livePreviewOrigin } from '../../assets.js';
 import './form-fields.js';
 import { referenceChoices } from '../../annotations.js';
 
@@ -46,6 +47,7 @@ class ScForm extends LitElement {
     _choices: { state: true },
     _nav: { state: true },
     _sources: { state: true },
+    _signedIn: { state: true },
   };
 
   // the form's fields are EW's, in its own shadow root: this element adds none of its own
@@ -58,6 +60,7 @@ class ScForm extends LitElement {
     }
     if ((changed.has('doc') || changed.has('images')) && this.doc && this.images) {
       this._sources = assetSources(this.doc, this.images);
+      this.signIn();
     }
     if ((changed.has('doc') || changed.has('fields')) && this.doc && this.fields) this.loadChoices();
   }
@@ -67,6 +70,17 @@ class ScForm extends LitElement {
     const refs = this.fields.filter((f) => f.kind === 'reference');
     const lists = await Promise.all(refs.map((f) => referenceChoices(this.doc, f)));
     this._choices = new Map(refs.map((f, i) => [f, lists[i]]));
+  }
+
+  /**
+   * Sets the media cookies before the fields draw: EW's asset field doesn't retry a preview
+   * that failed before them (da-live#1856). Draws anyway after a few seconds.
+   */
+  async signIn() {
+    this._signedIn = false;
+    const late = new Promise((r) => { setTimeout(r, 3000); });
+    await Promise.race([this.images.login?.(), late]);
+    this._signedIn = true;
   }
 
   /** The engine changed (a field, undo, a value typed in the app): draw its new state. */
@@ -82,14 +96,14 @@ class ScForm extends LitElement {
   }
 
   render() {
-    if (!this.engine || !this._state) return nothing;
+    if (!this.engine || !this._state || (this.images && !this._signedIn)) return nothing;
     return html`<sc-form-fields
       .editor=${this.engine}
       .state=${this._state}
       .nav=${this._nav}
       .onSelect=${(pointer, origin) => this.select(pointer, origin)}
       .assetSources=${this._sources}
-      .previewOrigin=${this.doc ? previewOrigin(this.doc) : undefined}
+      .previewOrigin=${this.doc ? livePreviewOrigin(this.doc) : undefined}
       .fields=${this.fields}
       .choices=${this._choices}
       .onOpen=${this.onOpen}

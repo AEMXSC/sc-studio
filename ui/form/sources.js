@@ -67,6 +67,3 @@ export default function assetSources(doc, images) {
   };
   return [upload, aem].filter(Boolean);
 }
-
-/** The origin a media bus path (./media_…) resolves against: the site's preview. */
-export const previewOrigin = ({ org, site }) => `https://main--${site}--${org}.aem.page`;
