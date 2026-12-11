@@ -275,46 +275,6 @@ select {
   font-size: 16px;
 }
 
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 10;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  max-width: min(560px, 90vw);
-  padding: 12px 16px;
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
-  translate: -50% 0;
-  border-radius: var(--s2-corner-radius-500, 8px);
-  font-weight: 700;
-}
-
-.toast.error {
-  background: var(--s2-red-900, #d31510);
-}
-
-.toast svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-width: 1.8;
-}
-
-.toast button {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 /* the rail before anything is selected, as in Universal Editor */
 .rail-empty {
   display: none;
@@ -1096,74 +1056,7 @@ body:not(.page-mode) .studio .live-form {
   color: var(--accent);
 }
 
-/* Preview and Publish feedback (ui/shared/toast.js): a pulsing light while working, a green flash when done */
-button.is-busy {
-  position: relative;
-  cursor: progress;
-}
-
-button.is-busy::before {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: currentcolor;
-  vertical-align: 1px;
-  content: "";
-  animation: sc-pulse 0.9s ease-in-out infinite;
-}
-
 /* the working button stays in its own colours while the form is locked */
-.primary.is-busy:disabled {
-  border-color: transparent;
-  background: var(--accent);
-  color: #fff;
-}
-
-.ghost.is-busy:disabled {
-  border-color: var(--field-line);
-  background: none;
-  color: var(--s2-gray-900, #131313);
-}
-
-button.is-done,
-button.is-done:disabled,
-.primary.is-done:hover:not(:disabled) {
-  border-color: var(--s2-green-900, #07884f);
-  background: var(--s2-green-900, #07884f);
-  color: #fff;
-  animation: sc-flash 0.9s ease-out;
-}
-
-@keyframes sc-pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.8);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-@keyframes sc-flash {
-  0% { box-shadow: 0 0 0 0 rgb(7 136 79 / 55%); }
-  100% { box-shadow: 0 0 0 12px rgb(7 136 79 / 0%); }
-}
-
-.toast.success {
-  background: var(--s2-green-900, #07884f);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  button.is-busy::before,
-  button.is-done {
-    animation: none;
-  }
-}
 
 /* ------------------------------------------------------------------------------------------
    Experience Workspace's page editor (author.aem.live/canvas) as the reference: white cards on

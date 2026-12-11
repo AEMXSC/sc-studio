@@ -105,5 +105,4 @@ export default function wirePublish({
   }
 
   el.source = { status: async () => null, items, send };
-  $('toast-close').addEventListener('click', () => { $('toast').hidden = true; });
 }
