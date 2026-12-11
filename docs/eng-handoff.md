@@ -149,12 +149,16 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     page (Studio doesn't create content). Rules in `core/model/browse.js`. Tests 412/412.
     Smoke-tested on WKND: tree, current page, folders, search, opening a record.
   - [x] Outline (record mode): `sc-outline`, as EW's form outline (da-live
-    `form/tool-panel/outline`, `ew-form-outline`): the record as a tree drawn from the SDK
-    engine's model, with EW's dots and tree lines and the field being edited marked. A click
-    goes to the field. Beyond EW: every field is listed, not only the groups (a list's groups
-    read `#1 Section`…), and a row with an error has a red dot. It replaces the icon rail and
-    `core/model/fields.js`. Rules in `core/model/outline.js`. Tests 413/413. Smoke-tested on
-    WKND (a landing page with sections): tree, jump to a nested field, current row, error dots.
+    `form/tool-panel/outline`, `ew-form-outline`), with EW's dots and tree lines: the record's
+    fields, and each section of a page as one row named by what it holds ("Adventure · Skin
+    up, ski down: the Mont Blanc massif", "Alert · Torres del Paine — W Circuit open"): its
+    type, then its title or heading, else the referenced record's title, else its first short
+    text, as Sanity's previews and Contentful's entry cards name components. The fields inside a
+    section stay in the form: the outline finds a component, it doesn't repeat the form. A
+    section's row is marked while one of its fields is edited and shows a red dot for an error
+    anywhere in it; a click opens the section at its top. It replaces the icon rail and
+    `core/model/fields.js`. Rules in `core/model/outline.js` (tested). Smoke-tested on WKND:
+    names, jump, current row, error dots, with Studio's form and with EW's (below).
   - [x] Outline (page mode): `sc-page-outline`, as EW's page outline (da-live
     `canvas/ew-page-outline`) when the page can't be changed: each record on the page a section
     header, its fields rows with a line of what they show (an image's file name), the
@@ -170,6 +174,21 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     link to open it in the page editor. Not taken: add and delete (a headless app builds its
     head in code). Rules in `core/model/page-metadata.js`. Tests 417/417. Smoke-tested on WKND
     (Patagonia landing page): title, description and robots read-only; the "From" line.
+  - [ ] Form pane: `sc-form` mounts EW's own form, da-live's `<ew-form-fields>`
+    (`blocks/form/views/editor.js`), loaded from da.live as Studio loads nx2, on the record's
+    SDK engine, wired as EW's `<ew-form-editor>` wires it (state after every change, `nav`,
+    `onSelect`, asset sources); saving stays Studio's store. Being tried behind `?form=ew`
+    (record mode). Studio's fields come in through `<sc-form-fields>`, EW's element extended
+    by its field renderer (`_renderPrimitive`): so far a reference (`x-reference`) is EW's own
+    picker over the site's records of the schemas it allows, with Open (the nested editor).
+    Smoke-tested on WKND without typing: EW's form draws the whole landing page; Outline jumps
+    and follows the selection through it; reference values match the record and Open opens the
+    referenced record; nothing saved. Found: EW's picker takes its options once, so a
+    reference picker is drawn again when its records load. To do before it is the default:
+    tags, unique checks, fragment pickers, image cards (EW's asset field needs AEM Assets: its
+    IMS client ID isn't set in Studio's frame), page mode and the nested editor. **Ask for
+    Engineering:** a public way to render a field (by annotation or pointer) in
+    `<ew-form-fields>`, instead of overriding `_renderPrimitive`.
   - [x] Header: `sc-canvas-header`, the bar over the app or the channel, as EW's canvas header
     (da-live `canvas/ew-canvas-header`): its three groups, nx2 action buttons and segmented
     control, one element for both modes (`mode`). Page mode: back to the site, undo and redo;
