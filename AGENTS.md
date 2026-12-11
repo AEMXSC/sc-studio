@@ -190,6 +190,7 @@ Add the bridge to the site's `head.html` (see the first task, step 2), and in th
 
 ## Changing SC Studio itself
 
+- Read [docs/README.md](docs/README.md) first: the layering rules, the store and the bus. [docs/spec.md](docs/spec.md) is what Studio reads, writes and sends (a contract); [docs/recipes.md](docs/recipes.md) shows how to extend it. Before you commit: `npm test`, `npm run lint`, `npm run license:check`.
 - No build step. AEM Code Sync serves `main` as-is at `https://main--sc-studio--aemxsc.aem.live/`, and `https://da.live/app/aemxsc/sc-studio/studio` loads it.
 - `npm test` runs the unit tests (`node --test`). Pure logic lives in `core/` (no DOM, no network) and is tested in `test/core/`; I/O lives in `adapters/`. See [docs/eng-handoff.md](docs/eng-handoff.md) for the layering being adopted from Engineering's schema-editor.
 - To try a branch: push it, then open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>`. Merging to `main` updates every site.
