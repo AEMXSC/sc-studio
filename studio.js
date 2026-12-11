@@ -519,7 +519,8 @@ async function liveForm(sdk, doc, config) {
       createVersion: (label) => live.createVersion(label),
     });
     // who is signed in, for Versions' "Only me"
-    const email = imsEmail(sdk.token);
+    let email = '';
+    imsEmail(sdk.token).then((e) => { email = e; });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
       toggle: $('info-toggle'),
@@ -531,7 +532,7 @@ async function liveForm(sdk, doc, config) {
       title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
       governance: metadataTab(sdk, doc, live, decorate),
       views: {
-        versions: { title: 'Versions', render: async (el) => versions.render(el, { email: await email }) },
+        versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
         references: { title: 'References', render: (el) => references.render(el) },
       },
     });

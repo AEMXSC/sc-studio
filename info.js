@@ -43,7 +43,7 @@ const make = (tag, props = {}, ...children) => {
  * @param {() => string} o.title the record's title
  * @param {((container: HTMLElement) => Promise<void>) | null} o.governance renders the
  *   governance form into the Metadata tab, or null when the model has none
- * @param {Object<string, { title: string, render: (container: HTMLElement) => Promise<void> }>} o.views
+ * @param {Object<string, { title: string, render: (container: HTMLElement) => (void | Promise<void>) }>} o.views
  *   the panel's other views (versions, references), drawn each time they open
  * @returns {{ refresh: () => void }}
  */

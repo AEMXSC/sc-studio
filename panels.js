@@ -50,7 +50,7 @@ const HEAD_ROWS = [
  * @param {() => object[]} o.channels the site's channels rows
  * @param {(path: string) => void} o.openRecord
  * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} o.editPage the page editor's URL
- * @param {() => ({ label: string, render: (el: HTMLElement) => Promise<void> } | null)} o.versions the open record's
+ * @param {() => ({ label: string, render: (el: HTMLElement) => void } | null)} o.versions the open record's
  */
 export default function startPanels({
   post, where, connected, navigate, inspect, channels, openRecord, editPage, versions,
@@ -89,9 +89,7 @@ export default function startPanels({
       $('versions-body').replaceChildren(make('p', { className: 'panel-placeholder', textContent: 'Select content in the app, or a record in Outline, to see its version history.' }));
       return;
     }
-    open.render($('versions-body')).catch((error) => {
-      $('versions-body').replaceChildren(make('p', { className: 'panel-note err', textContent: error.message }));
-    });
+    open.render($('versions-body')); // the view reports its own errors
   }
   $('versions-refresh').addEventListener('click', renderVersions);
   tabs.addEventListener('click', (e) => {
