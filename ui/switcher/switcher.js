@@ -30,11 +30,10 @@ import { loadStyle } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
-import { readListing } from '../../adapters/site-files.js';
+import { readListing, readSource } from '../../adapters/site-files.js';
 import { recordTitle, siblings } from '../../core/model/record-helpers.js';
 
 const style = await loadStyle(import.meta.url);
-const DA_ADMIN = 'https://admin.da.live';
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
 
 export { recordTitle };
@@ -141,14 +140,14 @@ export default function startSwitcher({ el, doc, daFetch }) {
     el.items = items;
     // titles, read in parallel; a record that can't be read keeps its file name
     found.slice(0, MAX_TITLES).forEach(async (item, i) => {
+      const source = await readSource(daFetch, { org, site }, `${item.path}.html`);
+      if (!source.ok) return; // keeps the file name
       try {
-        const r = await daFetch(`${DA_ADMIN}/source/${org}/${site}${item.path}.html`, { cache: 'no-store' });
-        if (!r.ok) return;
-        const { json } = convertHtmlToJson({ html: await r.text() });
+        const { json } = convertHtmlToJson({ html: source.text });
         items[i] = { ...items[i], name: recordTitle(json, item.name) };
         el.items = [...items];
       } catch {
-        // keeps the file name
+        // not a record the codec reads: keeps the file name
       }
     });
   }

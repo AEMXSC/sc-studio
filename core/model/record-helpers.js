@@ -97,6 +97,18 @@ export function listUrl({ org, site }, folder, sourceBus) {
 }
 
 /**
+ * The URL of a file's source: DA's, or the Source Bus's for a Helix 6 site.
+ * @param {{ org: string, site: string }} site
+ * @param {string} file the site path with its extension, `/offers/spring.html`
+ * @param {boolean} sourceBus
+ */
+export function sourceUrl({ org, site }, file, sourceBus) {
+  return sourceBus
+    ? `https://api.aem.live/${org}/sites/${site}/source${file}`
+    : `https://admin.da.live/source/${org}/${site}${file}`;
+}
+
+/**
  * When Experience Workspace last saved a record (ms), from DA's listing of its folder:
  * undefined if the listing doesn't have it.
  * @param {object[]} listing DA's list of the record's folder

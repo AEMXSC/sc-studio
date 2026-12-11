@@ -27,6 +27,7 @@ import { repositoryConfig } from '../../adapters/assets.js';
 import wirePublish from './publish.js';
 import { recordTitle } from '../../core/model/record-helpers.js';
 import { isSourceBus } from '../../adapters/version-api.js';
+import { readSource } from '../../adapters/site-files.js';
 import startPanels from './panels.js';
 import startVersions from '../versions/controller.js';
 import imsEmail from '../../adapters/ims.js';
@@ -302,12 +303,9 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   async function inspect(path) {
     const { daFetch } = await connected;
     const bus = await isSourceBus(daFetch, state.org, state.site);
-    const src = bus
-      ? `https://api.aem.live/${state.org}/sites/${state.site}/source${path}.html`
-      : `https://admin.da.live/source/${state.org}/${state.site}${path}.html`;
-    const resp = await daFetch(src, { cache: 'no-store' });
-    if (!resp.ok) throw new Error(`Couldn't read ${path} (${resp.status}).`);
-    const html = await resp.text();
+    const source = await readSource(daFetch, state, `${path}.html`, { sourceBus: bus });
+    if (!source.ok) throw new Error(`Couldn't read ${path} (${source.status ?? 'network'}).`);
+    const html = source.text;
     if (!/class="da-form"/.test(html)) return { record: false };
     const { json } = convertHtmlToJson({ html });
     return { record: true, schema: json?.metadata?.schemaName ?? '' };

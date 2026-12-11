@@ -15,7 +15,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readListing } from '../../adapters/site-files.js';
+import { readListing, readSource, sourceExists } from '../../adapters/site-files.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
 
 const SITE = { org: 'acme', site: 'shop' };
@@ -45,5 +45,35 @@ describe('readListing', () => {
   it('is not ok for an answer that isn\'t JSON', async () => {
     const fake = createFakeFetch([[/list/, () => new Response('<html>', { status: 200 })]]);
     assert.deepEqual(await readListing(fake.fetch, SITE, '/offers'), { ok: false, status: 200, body: null });
+  });
+});
+
+describe('readSource', () => {
+  it('reads a file\'s source from DA, or from the Source Bus for a Helix 6 site', async () => {
+    const fake = createFakeFetch([
+      ['https://admin.da.live/source/acme/shop/offers/spring.html', () => new Response('<body>da</body>')],
+      ['https://api.aem.live/acme/sites/shop/source/offers/spring.html', () => new Response('<body>bus</body>')],
+    ]);
+    assert.deepEqual(await readSource(fake.fetch, SITE, '/offers/spring.html'), { ok: true, status: 200, text: '<body>da</body>' });
+    assert.equal((await readSource(fake.fetch, SITE, '/offers/spring.html', { sourceBus: true })).text, '<body>bus</body>');
+    assert.equal(fake.calls[0].opts.cache, 'no-store');
+  });
+
+  it('says why it failed, without throwing', async () => {
+    const missing = createFakeFetch([[/source/, status(404)]]);
+    assert.deepEqual(await readSource(missing.fetch, SITE, '/x.html'), { ok: false, status: 404, text: null });
+    const offline = createFakeFetch([[/source/, () => { throw new Error('offline'); }]]);
+    assert.deepEqual(await readSource(offline.fetch, SITE, '/x.html'), { ok: false, status: null, text: null });
+  });
+});
+
+describe('sourceExists', () => {
+  it('asks with a HEAD request, and is false for a 404 or when offline', async () => {
+    const fake = createFakeFetch([['https://admin.da.live/source/acme/shop/about.html', status(200)], [/source/, status(404)]]);
+    assert.equal(await sourceExists(fake.fetch, SITE, '/about.html'), true);
+    assert.equal(fake.calls[0].opts.method, 'HEAD');
+    assert.equal(await sourceExists(fake.fetch, SITE, '/missing.html'), false);
+    const offline = createFakeFetch([[/source/, () => { throw new Error('offline'); }]]);
+    assert.equal(await sourceExists(offline.fetch, SITE, '/about.html'), false);
   });
 });

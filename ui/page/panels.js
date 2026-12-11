@@ -28,7 +28,7 @@
  *   Headless apps set these in code; when the site has a document at this path, a link opens it.
  */
 import { listingItems } from '../../core/model/listing.js';
-import { readListing } from '../../adapters/site-files.js';
+import { readListing, sourceExists } from '../../adapters/site-files.js';
 import { pageUrl, channelUrl } from '../../core/routes.js';
 import '../browse/browse.js'; // defined before its source is set
 import '../page-outline/page-outline.js';
@@ -101,8 +101,7 @@ export default function startPanels({
     try { path = new URL(url).pathname.replace(/\/$/, '/index') || '/index'; } catch { return; }
     const { daFetch, sourceBus } = await connected;
     const bus = await sourceBus(org, site);
-    const src = bus ? `https://api.aem.live/${org}/sites/${site}/source${path}.html` : `https://admin.da.live/source/${org}/${site}${path}.html`;
-    const found = await daFetch(src, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+    const found = await sourceExists(daFetch, { org, site }, `${path}.html`, { sourceBus: bus });
     if (where().url !== url) return; // the app moved on meanwhile
     if (found) Object.assign(pageMeta, { editUrl: editPage(org, site, path, bus), editPath: path });
   }

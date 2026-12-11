@@ -16,7 +16,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aemAdminUrl, changedFields, lastModifiedOf, listUrl, references, sourceBusVersions, versionRows,
+  aemAdminUrl, changedFields, lastModifiedOf, listUrl, references, sourceBusVersions, sourceUrl,
+  versionRows,
 } from '../../../core/model/record-helpers.js';
 
 test('admin URLs: admin.hlx.page for DA sites, api.aem.live for Source Bus sites', () => {
@@ -125,4 +126,10 @@ test('lastModifiedOf: a record\'s own .html in its folder\'s listing, not a sibl
   assert.equal(lastModifiedOf(listing, '/offers/autumn'), undefined);
   assert.equal(lastModifiedOf(null, '/offers/spring'), undefined);
   assert.equal(lastModifiedOf(listing, '/spring'), 42, 'a record at the site\'s root');
+});
+
+test('source URLs: DA\'s source, or the Source Bus\'s for a Helix 6 site', () => {
+  const site = { org: 'o', site: 's' };
+  assert.equal(sourceUrl(site, '/offers/spring.html', false), 'https://admin.da.live/source/o/s/offers/spring.html');
+  assert.equal(sourceUrl(site, '/offers/spring.html', true), 'https://api.aem.live/o/sites/s/source/offers/spring.html');
 });
