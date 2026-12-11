@@ -13,6 +13,7 @@ test('fields are listed in the model\'s order, with their kind for the icon', ()
       areas: { type: 'array', 'x-semantic-type': 'tags' },
       sections: { type: 'array', items: {} },
       image: { type: 'string', 'x-semantic-type': 'asset' },
+      photo: { title: 'Photo', $ref: 'https://headless.adobe.net/schemas/shared/image/versions/1.1.0' },
     },
     $defs: { ref: { type: 'string', title: 'Safety information', 'x-semantic-type': 'reference' } },
   };
@@ -23,6 +24,7 @@ test('fields are listed in the model\'s order, with their kind for the icon', ()
     { key: 'areas', label: 'areas', kind: 'tags', required: false },
     { key: 'sections', label: 'sections', kind: 'list', required: false },
     { key: 'image', label: 'image', kind: 'media', required: false },
+    { key: 'photo', label: 'Photo', kind: 'media', required: false },
   ]);
   assert.equal(fieldKind({ type: 'boolean' }), 'boolean');
   assert.equal(fieldKind({ enum: ['a'] }), 'choice');
