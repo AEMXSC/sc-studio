@@ -47,7 +47,7 @@ const TITLES = { preview: 'Preview', live: 'Preview & Publish' };
 class ScSend extends LitElement {
   static properties = {
     source: { attribute: false },
-    disabled: { type: Boolean },
+    disabled: { type: Boolean, reflect: true },
     _status: { state: true },
     _loading: { state: true },
     _target: { state: true },
