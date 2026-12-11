@@ -120,25 +120,15 @@ const button = (className, text, label) => {
  * The image sources for a record, signed in with Studio's token, for Experience Workspace's
  * form (ui/form): `upload(file)` into the record's media, `aem(folder, { imagesOnly })` (AEM
  * Assets, when the site has a repository) and `postMedia(path, file)`, the upload EW's own
- * uploader makes (a DA source path, /org/site/…), and `login()`: the cookies that let the
- * browser show the site's media, as EW's form sets them (content.da.live for DA uploads, the
- * site's preview.da.live for media bus paths). The choosers resolve with { href, alt },
+ * uploader makes (a DA source path, /org/site/…). The choosers resolve with { href, alt },
  * { error } or null.
  */
-/** The site's live preview, where EW's form shows media bus images (da-live getLivePreviewUrl). */
-export const livePreviewOrigin = ({ org, site }) => `https://main--${site}--${org}.preview.da.live`;
-
 export function imageSource({
   repoConfig, token, doc, daFetch,
 }) {
   return {
     upload: (file) => uploadImage({ file, doc, daFetch }),
     aem: repoConfig ? (folder, options) => chooseImage(repoConfig, token, folder, options) : null,
-    login: () => Promise.all([
-      `https://content.da.live/${doc.org}/${doc.site}/.gimme_cookie`,
-      `${livePreviewOrigin(doc)}/gimme_cookie`,
-    ].map((url) => fetch(url, { credentials: 'include', headers: { Authorization: `Bearer ${token}` } })
-      .catch(() => null))),
     // as nx2's source.uploadMedia: Helix 6 sites upload to the media bus and keep a path
     // relative to the page (./media_…); other sites store the file in DA
     postMedia: async (fullPath, file) => {
