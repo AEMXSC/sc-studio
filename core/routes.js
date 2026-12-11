@@ -81,16 +81,23 @@ export function ewOrigin(ancestors = [], referrer = '') {
  * from an aem.page/aem.live host, main otherwise. `from` is the app page it was opened from,
  * for record mode's Open in visual editor.
  */
-export function studioRecordUrl(org, site, path, host, { from = '', ew = ewOrigin() } = {}) {
+export function studioRecordUrl(org, site, path, host, {
+  from = '', ew = ewOrigin(), form = '',
+} = {}) {
   const ref = studioRef(host);
-  const query = [ref && `ref=${ref}`, from && `from=${encodeURIComponent(from)}`].filter(Boolean).join('&');
+  const query = [ref && `ref=${ref}`, form && `form=${encodeURIComponent(form)}`, from && `from=${encodeURIComponent(from)}`]
+    .filter(Boolean).join('&');
   return `${ew}/app/aemxsc/sc-studio/studio${query ? `?${query}` : ''}#/${org}/${site}${path}`;
 }
 
-/** An app page in Studio's page mode, with `record` open in the rail (Open in visual editor). */
-export function studioPageUrl(app, record, host, ew = ewOrigin()) {
+/**
+ * An app page in Studio's page mode, with `record` open in the rail (Open in visual editor).
+ * `form` carries a form being tried (`?form=ew`) from one mode to the other.
+ */
+export function studioPageUrl(app, record, host, ew = ewOrigin(), { form = '' } = {}) {
   const ref = studioRef(host);
-  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
+  const flag = form ? `form=${encodeURIComponent(form)}&` : '';
+  return `${ew}/app/aemxsc/sc-studio/studio?${ref ? `ref=${ref}&` : ''}${flag}app=${encodeURIComponent(app)}&record=${encodeURIComponent(record)}`;
 }
 
 /**
