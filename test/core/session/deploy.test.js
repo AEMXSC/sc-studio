@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  deployCard, hasUnpublished, itemState, itemsSummary, relativeTime,
+  deployCard, hasUnpublished, itemState, itemsSummary, relativeTime, sendOutcome,
 } from '../../../core/session/deploy.js';
 
 const env = (iso, status = 200) => ({ status, lastModified: iso && new Date(iso).toUTCString(), url: 'https://x' });
@@ -63,4 +63,21 @@ test('page mode\'s cards say how many records still need sending', () => {
   assert.equal(itemsSummary(items, 'live'), '2 of 3 records not published');
   assert.equal(itemsSummary(items.slice(0, 1), 'live'), 'All 1 record published');
   assert.equal(itemsSummary([], 'live'), 'No records on this page');
+});
+
+test('Send\'s outcome: errors to fix first, then failures, then a toast with the count', () => {
+  const run = {
+    target: 'preview', requested: 3, ready: 3, blocked: 0, failed: 0,
+  };
+  assert.deepEqual(sendOutcome(run), { ok: true, toast: '3 records previewed' });
+  assert.deepEqual(sendOutcome({
+    ...run, target: 'live', requested: 1, ready: 1,
+  }), { ok: true, toast: '1 record published' });
+  assert.deepEqual(sendOutcome({ ...run, ready: 1, blocked: 2 }), {
+    ok: false, error: 'Fix the highlighted fields first: 2 records of 3 weren\'t previewed.',
+  });
+  assert.deepEqual(sendOutcome({ ...run, target: 'live', failed: 1 }), {
+    ok: false, error: '1 of 3 records couldn\'t be published. Try again.',
+  });
+  assert.equal(sendOutcome({ ...run, blocked: 1, failed: 1 }).error.startsWith('Fix the highlighted'), true, 'errors to fix come first');
 });

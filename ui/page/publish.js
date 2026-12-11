@@ -24,11 +24,33 @@ import { toast } from '../shared/toast.js';
 import versionApi from '../../adapters/version-api.js';
 import { aemAdminRequest } from '../../adapters/aem-admin.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
+import { sendOutcome } from '../../core/session/deploy.js';
 import { readListing } from '../../adapters/site-files.js';
 import '../send/send.js';
 
 const time = (date) => (date ? new Date(date).getTime() : 0);
-const records = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
+
+/** One record, through each step in turn; false if any step fails. */
+async function sendRecord({ daFetch, admin }, path, { org, site }, target, steps) {
+  try {
+    // as SC Editor does: publishing keeps a version to compare and restore (best effort).
+    // First, as a DA version moves the record's last-saved time past its preview and live
+    if (target === 'live') {
+      await versionApi({
+        org, site, path, daFetch,
+      }).create('Published').catch(() => null);
+    }
+    // eslint-disable-next-line no-restricted-syntax
+    for (const route of steps) {
+      // eslint-disable-next-line no-await-in-loop
+      const resp = await admin(route, org, site, path, 'POST');
+      if (!resp.ok) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * @param {object} options
@@ -71,32 +93,20 @@ export default function wirePublish({
     const blocked = new Set(await beforePublish());
     const ready = paths.filter((path) => !blocked.has(path));
     const steps = target === 'live' ? ['preview', 'live'] : ['preview'];
-    const results = await Promise.all(ready.map(async (path) => {
-      try {
-        // as SC Editor does: publishing keeps a version to compare and restore (best effort).
-        // First, as a DA version moves the record's last-saved time past its preview and live
-        if (target === 'live') {
-          await versionApi({
-            org, site, path, daFetch,
-          }).create('Published').catch(() => null);
-        }
-        // eslint-disable-next-line no-restricted-syntax
-        for (const route of steps) {
-          // eslint-disable-next-line no-await-in-loop
-          const resp = await admin(route, org, site, path, 'POST');
-          if (!resp.ok) return false;
-        }
-        return true;
-      } catch {
-        return false;
-      }
-    }));
+    const via = { daFetch, admin };
+    const results = await Promise.all(
+      ready.map((path) => sendRecord(via, path, { org, site }, target, steps)),
+    );
     afterPublish();
-    const failed = results.filter((ok) => !ok).length;
-    const where = target === 'live' ? 'published' : 'previewed';
-    if (blocked.size) return { ok: false, error: `Fix the highlighted fields first: ${records(blocked.size)} of ${paths.length} weren't ${where}.` };
-    if (failed) return { ok: false, error: `${failed} of ${records(paths.length)} couldn't be ${where}. Try again.` };
-    toast(`${records(ready.length)} ${where}`, 'success');
+    const outcome = sendOutcome({
+      target,
+      requested: paths.length,
+      ready: ready.length,
+      blocked: blocked.size,
+      failed: results.filter((ok) => !ok).length,
+    });
+    if (!outcome.ok) return outcome;
+    toast(outcome.toast, 'success');
     return { ok: true };
   }
 

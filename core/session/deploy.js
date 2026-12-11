@@ -76,3 +76,23 @@ export function itemsSummary(items, kind) {
     : `not ${verb}`;
   return `${pending.length} of ${noun(items.length)} ${how}`;
 }
+
+/**
+ * What page mode's Send says once it has run, for the records the author chose.
+ * @param {object} o
+ * @param {'preview'|'live'} o.target
+ * @param {number} o.requested how many records were chosen
+ * @param {number} o.ready how many of them could be sent (the rest had errors to fix)
+ * @param {number} o.blocked how many had errors
+ * @param {number} o.failed how many of those sent failed in AEM
+ * @returns {{ ok: true, toast: string } | { ok: false, error: string }}
+ */
+export function sendOutcome({
+  target, requested, ready, blocked, failed,
+}) {
+  const noun = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
+  const done = target === 'live' ? 'published' : 'previewed';
+  if (blocked) return { ok: false, error: `Fix the highlighted fields first: ${noun(blocked)} of ${requested} weren't ${done}.` };
+  if (failed) return { ok: false, error: `${failed} of ${noun(requested)} couldn't be ${done}. Try again.` };
+  return { ok: true, toast: `${noun(ready)} ${done}` };
+}

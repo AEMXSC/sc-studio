@@ -42,35 +42,11 @@ const make = (tag, props = {}, ...children) => {
   return el;
 };
 
-/**
- * @param {object} o
- * @param {(type: string, payload?: object) => void} o.post a message to the app (bridge)
- * @param {() => { org: string, site: string, origin: string, url: string }} o.where
- * @param {Promise<{ daFetch: Function, sourceBus: Function }>} o.connected the signed-in fetch,
- *   and `sourceBus(org, site)`: whether a site is on Helix 6
- * @param {(url: string) => void} o.navigate load an address in the app's frame
- * @param {(path: string) => Promise<{ record: boolean, schema?: string }>} o.inspect what a site
- *   file is
- * @param {() => object[]} o.channels the site's channels rows
- * @param {(path: string) => void} o.openRecord
- * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} o.editPage
- *   the page editor's URL
- * @param {() => ({ label: string, render: (el: HTMLElement) => void } | null)} o.versions the
- *   open record's history (record mode's Versions view), or null when none is open
- */
-export default function startPanels({
-  post, where, connected, navigate, inspect, channels, openRecord, editPage, versions,
-}) {
-  const $ = (id) => document.getElementById(id);
-  let outline = [];
-  let head = null;
-  // the tool panel (ui/tool-panel/controller.js): started below, once its views can draw
-  let tools = null;
-  const show = (name) => tools.show(name);
-  const current = () => tools?.active();
+const $ = (id) => document.getElementById(id);
 
-  // ---- Versions ----
-  function renderVersions() {
+/** Versions: the open record's history (record mode's view), or a line saying to select one. */
+function wireVersions(versions) {
+  function render() {
     const open = versions();
     Object.assign($('panel-versions'), { label: open ? open.label : '', refreshable: !!open });
     if (!open) {
@@ -79,18 +55,20 @@ export default function startPanels({
     }
     open.render($('versions-body')); // the view reports its own errors
   }
-  $('panel-versions').addEventListener('refresh', renderVersions);
+  $('panel-versions').addEventListener('refresh', render);
+  return render;
+}
 
-  // ---- Outline (ui/page-outline, <sc-page-outline>) ----
-  const pageOutline = $('page-outline');
-  pageOutline.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
-
-  // ---- Page (ui/page-metadata, <sc-page-metadata>) ----
+/**
+ * Page: the head the app rendered; and a link to the page editor if the site has a document here.
+ * @returns {(head: object|null, outline: object[]) => Promise<void>}
+ */
+function wirePage({
+  post, where, connected, editPage,
+}) {
   const pageMeta = $('page-meta');
   pageMeta.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
-
-  /** The head the app rendered; and a link to the page editor if the site has a document here. */
-  async function renderPage() {
+  return async (head, outline) => {
     pageMeta.head = head;
     pageMeta.records = outline;
     pageMeta.editUrl = '';
@@ -104,9 +82,51 @@ export default function startPanels({
     const found = await sourceExists(daFetch, { org, site }, `${path}.html`, { sourceBus: bus });
     if (where().url !== url) return; // the app moved on meanwhile
     if (found) Object.assign(pageMeta, { editUrl: editPage(org, site, path, bus), editPath: path });
-  }
+  };
+}
 
-  // ---- Browse ----
+/** The site path of the app's page now (index for a folder's own page), marked in the tree. */
+function currentPath(where) {
+  try {
+    const { pathname } = new URL(where().url);
+    return pathname.endsWith('/') ? `${pathname}index` : pathname;
+  } catch { return ''; }
+}
+
+/** Opens a file Browse listed: a record opens in Properties, on a channel that shows it. */
+async function openFile(path, deps) {
+  const {
+    where, inspect, channels, navigate, openRecord, show, browse,
+  } = deps;
+  const { origin, org, site } = where();
+  browse.status = 'Opening…';
+  try {
+    const kind = await inspect(path);
+    if (kind.record) {
+      const url = channelUrl(channels(), {
+        schema: kind.schema, path, org, site,
+      }, origin);
+      if (url) navigate(url);
+      openRecord(path);
+      show('properties');
+      browse.status = url ? '' : 'No channel shows this record in this app, so the page stays as it is.';
+      return;
+    }
+    navigate(pageUrl(origin, path));
+    browse.status = '';
+  } catch (error) {
+    browse.status = error.message;
+  }
+}
+
+/**
+ * Browse: the site's files (ui/browse, <sc-browse>).
+ * @returns {() => void} points Browse at the app's site and the page in it; it loads only what
+ *   it hasn't yet
+ */
+function wireBrowse(deps) {
+  const { where, connected } = deps;
+  const browse = $('browse');
   async function list(folder) {
     const { org, site } = where();
     const { daFetch, sourceBus } = await connected;
@@ -115,57 +135,52 @@ export default function startPanels({
     if (!listing.ok) throw new Error(`Couldn't list ${folder || '/'} (${listing.status ?? 'network'}).`);
     return listingItems(listing.body, folder, bus);
   }
-
-  /** The site path of the app's page now (index for a folder's own page), marked in the tree. */
-  function currentPath() {
-    try {
-      const { pathname } = new URL(where().url);
-      return pathname.endsWith('/') ? `${pathname}index` : pathname;
-    } catch { return ''; }
-  }
-
-  const browse = $('browse');
-
-  async function openFile(path) {
-    const { origin, org, site } = where();
-    browse.status = 'Opening…';
-    try {
-      const kind = await inspect(path);
-      if (kind.record) {
-        const url = channelUrl(channels(), {
-          schema: kind.schema, path, org, site,
-        }, origin);
-        if (url) navigate(url);
-        openRecord(path);
-        show('properties');
-        browse.status = url ? '' : 'No channel shows this record in this app, so the page stays as it is.';
-        return;
-      }
-      navigate(pageUrl(origin, path));
-      browse.status = '';
-    } catch (error) {
-      browse.status = error.message;
-    }
-  }
-
   browse.source = {
     list,
-    open: openFile,
+    open: (path) => openFile(path, { ...deps, browse }),
     /** A page's URL on aem.page, as EW's Copy URL (a folder's index is the folder). */
     url: (path) => {
       const { org, site } = where();
       return org ? `https://main--${site}--${org}.aem.page${path.replace(/\/index$/, '/')}` : undefined;
     },
   };
-
-  /** Points Browse at the app's site and the page in it; it loads only what it hasn't yet. */
-  function browseRoot() {
+  $('panel-browse').addEventListener('refresh', () => browse.refresh());
+  return function browseRoot() {
     const { org, site } = where();
     browse.root = org ? `${org}/${site}` : '';
-    browse.current = currentPath();
-  }
+    browse.current = currentPath(where);
+  };
+}
 
-  $('panel-browse').addEventListener('refresh', () => browse.refresh());
+/**
+ * @param {object} deps
+ * @param {(type: string, payload?: object) => void} deps.post a message to the app (bridge)
+ * @param {() => { org: string, site: string, origin: string, url: string }} deps.where
+ * @param {Promise<{ daFetch: Function, sourceBus: Function }>} deps.connected the signed-in fetch,
+ *   and `sourceBus(org, site)`: whether a site is on Helix 6
+ * @param {(url: string) => void} deps.navigate load an address in the app's frame
+ * @param {(path: string) => Promise<{ record: boolean, schema?: string }>} deps.inspect what a site
+ *   file is
+ * @param {() => object[]} deps.channels the site's channels rows
+ * @param {(path: string) => void} deps.openRecord
+ * @param {(org: string, site: string, path: string, sourceBus: boolean) => string} deps.editPage
+ *   the page editor's URL
+ * @param {() => ({ label: string, render: (el: HTMLElement) => void } | null)} deps.versions the
+ *   open record's history (record mode's Versions view), or null when none is open
+ */
+export default function startPanels(deps) {
+  const { post, versions } = deps;
+  let outline = [];
+  let head = null;
+  // the tool panel (ui/tool-panel/controller.js): started below, once its views can draw
+  let tools = null;
+  const show = (name) => tools.show(name);
+  const current = () => tools?.active();
+  const renderVersions = wireVersions(versions);
+  const renderPage = wirePage(deps);
+  const browseRoot = wireBrowse({ ...deps, show });
+  const pageOutline = $('page-outline');
+  pageOutline.addEventListener('reveal', ({ detail }) => post('sc:reveal', detail));
 
   tools = startTools({
     panel: $('tools'),
@@ -192,7 +207,7 @@ export default function startPanels({
       outline = Array.isArray(msg.outline) ? msg.outline : [];
       head = msg.head && typeof msg.head === 'object' ? msg.head : null;
       pageOutline.records = outline;
-      renderPage();
+      renderPage(head, outline);
       if (current() === 'browse') browseRoot();
     },
     /**
