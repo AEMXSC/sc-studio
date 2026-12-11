@@ -88,9 +88,14 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   it; schema warnings (a model that isn't a document schema yet) don't block Preview, as in
   EW's form. The page builder is removed (out of scope). Studio's tests: 45/45. Open: the SC Model Editor's tests (13) fail on 0.9's
   document schemas; porting it is the model editor piece, with its metadata.
-- [ ] **2. Store and bus.** `core/session/bus.js` and `store.js`: one store per open record
-  (record, schema, draft, selection, mode, history, save and publish state). I/O moves into
-  `adapters/` and is injected. `studio.js` creates the store; today's views subscribe to it.
+- [x] **2. Store and bus.** `core/session/bus.js` and `store.js`: one `RecordStore` per open
+  record (record, schema, draft, history, save, busy and publish state), as schema-editor's
+  `SchemaStore`. Its I/O is `adapters/record-repository.js` and the SDK's `createEngine`, both
+  injected, so `test/core/session/` runs it under `node --test` with the real SDK. `live.js` is
+  now a view: it creates the store, draws the form and subscribes to the bus; the handle it
+  returns is unchanged, so record mode, page mode and nested records didn't change. Selection
+  and mode stay in `page.js` and `panels.js` until phase 3 moves those views. Tests 58/58;
+  smoke test passed on the WKND demo (edit, draft, undo, JSON, page mode, Versions).
 - [ ] **3. Views to Lit, one at a time.** Versions, Info and Publish, Browse, Outline, Page,
   header, form pane, app frame. Each view takes its rules out of `studio.css` into
   its own CSS on S2 tokens and nx2 `buttons.css` / `form.css`, and its tests move to
