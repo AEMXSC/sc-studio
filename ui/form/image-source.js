@@ -20,7 +20,7 @@
  *   Advisor included), on the site's repository (aem.repositoryId in its DA config).
  *   A pick stores the delivery URL resolved by da.live's own helpers, as EW does.
  */
-import { isSourceBus } from '../../adapters/version-api.js';
+import { uploadMedia } from '../../adapters/media.js';
 import getNx2 from '../shared/nx.js';
 import { openPicker } from '../shared/picker-dialog.js';
 
@@ -34,7 +34,6 @@ const [
   import(`${getNx2()}/utils/aem-assets/filter-schema.js`),
 ]);
 
-const DA_ADMIN = 'https://admin.da.live';
 const SELECTOR_URL = 'https://experience.adobe.com/solutions/CQ-assets-selectors/static-assets/resources/assets-selectors.js';
 let selectorLoad;
 function loadSelector() {
@@ -98,23 +97,7 @@ export default function imageSource({
 }) {
   return {
     aem: repoConfig ? (folder, options) => chooseImage(repoConfig, token, folder, options) : null,
-    // as nx2's source.uploadMedia: Helix 6 sites upload to the media bus and keep a path
-    // relative to the page (./media_…); other sites store the file in DA
-    postMedia: async (fullPath, file) => {
-      const [, org, site, ...rest] = fullPath.split('/');
-      if (await isSourceBus(daFetch, org, site)) {
-        const resp = await daFetch(`https://api.aem.live/${org}/sites/${site}/media/${rest.join('/')}`, {
-          method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream' },
-        });
-        if (!resp.ok) return resp;
-        const { uri } = await resp.json();
-        const page = `https://main--${site}--${org}.aem.page/`;
-        const contentUrl = uri?.startsWith(page) ? `./${uri.slice(page.length)}` : uri;
-        return new Response(JSON.stringify({ source: { contentUrl } }), { status: 200 });
-      }
-      const body = new FormData();
-      body.append('data', file);
-      return daFetch(`${DA_ADMIN}/source${fullPath}`, { method: 'POST', body });
-    },
+    // as nx2's source.uploadMedia (adapters/media.js)
+    postMedia: (fullPath, file) => uploadMedia(daFetch, fullPath, file),
   };
 }
