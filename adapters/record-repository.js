@@ -21,6 +21,7 @@ import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/di
 import versionApi, { isSourceBus } from './version-api.js';
 import { aemAdminUrl } from '../core/model/record-helpers.js';
 import { dataSchemaOf } from '../core/model/metadata-schema.js';
+import { codeBlockText } from '../core/model/schema-html.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
@@ -56,10 +57,10 @@ export function createRecordRepository({
     }
     const resp = await read(`/source/${org}/${site}/.da/forms/schemas/${name}.html`);
     if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
-    const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
-    if (!code) throw new Error(`The "${name}" schema is empty.`);
+    const code = codeBlockText(await resp.text());
+    if (!code.trim()) throw new Error(`The "${name}" schema is empty.`);
     // a model in the Structured Content standard (a document schema) is read as its data schema
-    return dataSchemaOf(JSON.parse(code.textContent));
+    return dataSchemaOf(JSON.parse(code));
   }
 
   return {

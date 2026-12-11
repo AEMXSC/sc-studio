@@ -81,8 +81,9 @@ npm run lint
 npm run license:check
 ```
 
-- **Tests** mirror the tree: `test/core/{model,session}`, `test/core/routes.test.js`. New
-  logic goes in `core/` with a test next to its peers.
+- **Tests** mirror the tree: `test/core/{model,session}`, `test/core/routes.test.js`, and
+  `test/adapters/` with a fake fetch (`test/adapters/helpers/fake-fetch.js`). New logic goes in
+  `core/` with a test next to its peers; adapters keep the DOM out, so they run under `node --test`.
 - **To try a branch**, push it (AEM Code Sync deploys it), then open
   `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>` (a `/` in the branch name becomes
   `-`). [eng-handoff.md](eng-handoff.md#test-it) lists the WKND records and app to test on.
