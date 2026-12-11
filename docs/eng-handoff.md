@@ -105,7 +105,9 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   form pane, app frame.
   - [x] Versions: `sc-versions`, from EW's Versions panel (da-live `ew-canvas-versions`), the
     same element in both modes. Compare shows the fields that differ from now; Restore
-    confirms in nx2's dialog. Tests 62/62; smoke-tested in page mode on WKND.
+    confirms in nx2's dialog. Tests 62/62. Smoke-tested on WKND in both modes: list, filter,
+    change groups, new-version row, the ⋯ menu, Compare (a difference and "Same as now.") and
+    closing it from Current. Restore was not run on a demo record.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
