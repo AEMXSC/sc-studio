@@ -22,6 +22,10 @@ blocks is out of scope.
   `https://main--sc-studio--aemxsc.aem.live/bridge.js`.
 - **Saved data.** Records, `/.metadata/<path>` and the site config sheets (`channels`,
   `previews`) are read and written exactly as today.
+- **Models stay Experience Workspace's.** "Edit model" opens the GA schema editor. It flags
+  a model's `x-metadata` ("not supported and has no effect") but saves it, and every other
+  `x-` keyword, unchanged (checked 2026-12-10 on a copy of `wknd-adventure`). Studio reads
+  `x-metadata` for the Info panel's Metadata tab.
 
 ## Contracts that changed in v1
 
