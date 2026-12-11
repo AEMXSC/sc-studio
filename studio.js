@@ -184,7 +184,7 @@ function pageLink() {
 let draft = null; // () => the live form's current data, once it has started
 let draftTimer;
 let switcher = null; // record mode's header (switcher.js), with the live form
-let outline = null; // record mode's Fields rail (outline.js)
+let outline = null; // record mode's Outline (outline.js)
 let info = null; // record mode's Info panel (info.js)
 let versions = null; // its Versions view (versions.js): Preview & Publish saves a version
 
@@ -487,7 +487,7 @@ async function liveForm(sdk, doc, config) {
     // preview's right edge
     document.querySelector('.studio').classList.add('record-view');
     outline = startOutline({
-      el: $('fields-outline'), form: $('live-form'), schema: live.schema, errors: () => live.errorPointers?.() ?? [],
+      el: $('fields-outline'), form: $('live-form'), engine: live.store.engine, errors: () => live.errorPointers?.() ?? [],
     });
     const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
     versions = startVersions({

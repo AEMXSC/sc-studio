@@ -15,46 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldKind, outlineFields } from '../core/model/fields.js';
 import { publishState, versionSpan, when } from '../core/model/versions.js';
-
-test('fields are listed in the model\'s order, with their kind for the icon', () => {
-  const schema = {
-    required: ['title'],
-    properties: {
-      title: { type: 'string', title: 'Title' },
-      details: { type: 'string', 'x-semantic-type': 'long-text' },
-      isi: { $ref: '#/$defs/ref' },
-      areas: { type: 'array', 'x-semantic-type': 'tags' },
-      sections: { type: 'array', items: {} },
-      image: { type: 'string', 'x-semantic-type': 'asset' },
-    },
-    $defs: { ref: { type: 'string', title: 'Safety information', 'x-semantic-type': 'reference' } },
-  };
-  assert.deepEqual(outlineFields(schema), [
-    {
-      key: 'title', label: 'Title', kind: 'text', required: true,
-    },
-    {
-      key: 'details', label: 'details', kind: 'richtext', required: false,
-    },
-    {
-      key: 'isi', label: 'Safety information', kind: 'reference', required: false,
-    },
-    {
-      key: 'areas', label: 'areas', kind: 'tags', required: false,
-    },
-    {
-      key: 'sections', label: 'sections', kind: 'list', required: false,
-    },
-    {
-      key: 'image', label: 'image', kind: 'media', required: false,
-    },
-  ]);
-  assert.equal(fieldKind({ type: 'boolean' }), 'boolean');
-  assert.equal(fieldKind({ enum: ['a'] }), 'choice');
-  assert.deepEqual(outlineFields(undefined), []);
-});
 
 test('status: Published, Previewed or Draft, against the last save', () => {
   const at = (iso) => ({ lastModified: new Date(iso).toUTCString() });

@@ -14,57 +14,46 @@
  * limitations under the License.
  */
 /*
- * Record mode's left rail: the record's fields, in the model's order, as the Content Fragment
- * editor lists them. Click one to go to it in the form; a field with an error is marked.
+ * Record mode's Outline (ui/outline/outline.js, <sc-outline>): the record as Experience
+ * Workspace's form outline draws it, from the SDK engine's model. Click a row to go to its field;
+ * the field being edited is marked, and so is every row with an error.
  */
-import { outlineFields } from './core/model/fields.js';
+import './ui/outline/outline.js';
 
-const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-
-const ICONS = {
-  text: 'T', richtext: '¶', media: '▣', list: '☰', reference: '⧉', choice: '▾', boolean: '☑', group: '▤', tags: '#',
-};
+const find = (form, pointer) => form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`)
+  ?? form.querySelector(`[data-add="${CSS.escape(pointer)}"]`)?.closest('fieldset')
+  ?? form.querySelector(`[data-pointer^="${CSS.escape(`${pointer}/`)}"]`);
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.el the rail
+ * @param {HTMLElement} o.el the <sc-outline>
  * @param {HTMLElement} o.form the live form
- * @param {object} o.schema the record's model
+ * @param {object} o.engine the record's SDK engine (its model is the outline)
  * @param {() => string[]} o.errors the pointers with a validation error
  * @returns {{ refresh: () => void }}
  */
 export default function startOutline({
-  el, form, schema, errors,
+  el, form, engine, errors,
 }) {
-  const fields = outlineFields(schema);
-  const rows = fields.map((f) => {
-    const button = make('button', { type: 'button', className: 'outline-field', title: f.required ? `${f.label} (required)` : f.label });
-    button.append(
-      make('span', { className: 'outline-icon', textContent: ICONS[f.kind] ?? ICONS.text, ariaHidden: 'true' }),
-      make('span', { className: 'outline-label', textContent: f.label }),
-    );
-    button.addEventListener('click', () => {
-      const pointer = `/data/${f.key}`;
-      const target = form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`)
-        ?? form.querySelector(`[data-add="${CSS.escape(pointer)}"]`)?.closest('fieldset')
-        ?? form.querySelector(`[data-pointer^="${CSS.escape(`${pointer}/`)}"]`);
-      if (!target) return;
-      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      target.closest('.field, fieldset')?.classList.add('outline-flash');
-      setTimeout(() => target.closest('.field, fieldset')?.classList.remove('outline-flash'), 1200);
-      if (target.matches('input, textarea, select, [contenteditable]')) target.focus({ preventScroll: true });
-    });
-    return { key: f.key, button };
+  el.addEventListener('jump', ({ detail: { pointer } }) => {
+    const target = find(form, pointer);
+    if (!target) return;
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const box = target.closest('.field, fieldset');
+    box?.classList.add('outline-flash');
+    setTimeout(() => box?.classList.remove('outline-flash'), 1200);
+    if (target.matches('input, textarea, select, [contenteditable]')) target.focus({ preventScroll: true });
   });
-  el.replaceChildren(make('h2', { className: 'outline-title', textContent: 'Fields' }), ...rows.map((r) => r.button));
+  // the field being edited is the outline's current row
+  form.addEventListener('focusin', (e) => {
+    const pointer = e.target.closest('[data-pointer]')?.dataset.pointer;
+    if (pointer) el.current = pointer;
+  });
   el.hidden = false;
 
   const refresh = () => {
-    const bad = errors?.() ?? [];
-    rows.forEach(({ key, button }) => {
-      const pointer = `/data/${key}`;
-      button.classList.toggle('has-error', bad.some((p) => p === pointer || p.startsWith(`${pointer}/`)));
-    });
+    el.root = engine.getState().model.root;
+    el.errors = errors?.() ?? [];
   };
   refresh();
   return { refresh };

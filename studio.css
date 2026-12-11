@@ -1358,70 +1358,13 @@ body:not(.page-mode) .studio .live-form {
 
 .fields-outline {
   grid-area: outline;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 8px;
-  overflow: auto;
+  min-height: 0;
   border-right: 1px solid var(--line);
   background: var(--panel);
 }
 
 .fields-outline[hidden] {
   display: none;
-}
-
-.outline-title {
-  margin: 0 8px 8px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.outline-field {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.outline-field:hover {
-  background: var(--bg);
-}
-
-.outline-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  font: 600 13px/1 Georgia, serif;
-}
-
-.outline-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.outline-field.has-error .outline-label::after {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: #d31510;
-  vertical-align: middle;
 }
 
 .outline-flash {
@@ -1591,22 +1534,11 @@ body:not(.page-mode) .studio .live-form {
   row-gap: 8px;
 }
 
-/* laptop screens (15-17"): the Fields rail shrinks to its icons (each names its field on
-   hover), and below 1440px the open Info panel takes the preview's place, as the CF editor's
+/* laptop screens (15-17"): the Outline narrows (each row names its field on hover), and below 1440px the open Info panel takes the preview's place, as the CF editor's
    right panel does, instead of squeezing the preview to a sliver */
 @media (max-width: 1599px) {
   .record-view #live:not([hidden]) {
-    grid-template-columns: 52px minmax(0, 1fr);
-  }
-
-  .record-view .outline-title,
-  .record-view .outline-label {
-    display: none;
-  }
-
-  .record-view .outline-field {
-    justify-content: center;
-    padding: 8px 0;
+    grid-template-columns: 160px minmax(0, 1fr);
   }
 }
 
@@ -1869,24 +1801,6 @@ select {
   color: var(--s2-gray-800, #292929);
   font-size: 12px;
   font-weight: 700;
-}
-
-/* the Fields list: S2 side navigation */
-.outline-title {
-  margin: 0 10px 10px;
-  color: var(--s2-gray-700, #505050);
-  font-weight: 700;
-}
-
-.outline-field {
-  min-height: 32px;
-  padding: 6px 10px;
-  border-radius: var(--s2-corner-radius-500, 8px);
-  font-size: 14px;
-}
-
-.outline-field:hover {
-  background: var(--s2-gray-100, #e9e9e9);
 }
 
 /* Preview and Publish feedback (notify.js): a pulsing light while working, a green flash when done */
