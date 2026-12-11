@@ -176,19 +176,38 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     (Patagonia landing page): title, description and robots read-only; the "From" line.
   - [ ] Form pane: `sc-form` mounts EW's own form, da-live's `<ew-form-fields>`
     (`blocks/form/views/editor.js`), loaded from da.live as Studio loads nx2, on the record's
-    SDK engine, wired as EW's `<ew-form-editor>` wires it (state after every change, `nav`,
-    `onSelect`, asset sources); saving stays Studio's store. Being tried behind `?form=ew`
-    (record mode). Studio's fields come in through `<sc-form-fields>`, EW's element extended
-    by its field renderer (`_renderPrimitive`): so far a reference (`x-reference`) is EW's own
-    picker over the site's records of the schemas it allows, with Open (the nested editor).
-    Smoke-tested on WKND without typing: EW's form draws the whole landing page; Outline jumps
-    and follows the selection through it; reference values match the record and Open opens the
-    referenced record; nothing saved. Found: EW's picker takes its options once, so a
-    reference picker is drawn again when its records load. To do before it is the default:
-    tags, unique checks, fragment pickers, image cards (EW's asset field needs AEM Assets: its
-    IMS client ID isn't set in Studio's frame), page mode and the nested editor. **Ask for
-    Engineering:** a public way to render a field (by annotation or pointer) in
-    `<ew-form-fields>`, instead of overriding `_renderPrimitive`.
+    SDK engine (0.9.0), wired as EW's `<ew-form-editor>` wires it (state after every change,
+    `nav`, `onSelect`, asset sources, preview origin); saving stays Studio's store. Being tried
+    behind `?form=ew`, in record mode, the nested editor and page mode; the flag carries over
+    Open in visual editor and Open in SC Editor. Studio's fields come in through
+    `<sc-form-fields>`, EW's element extended by its field renderer (`_renderPrimitive`):
+    - References (`x-reference`): EW's own picker over the site's records of the schemas it
+      allows, with Open (the nested editor). EW's picker takes its options once, so it is
+      drawn again when the records load.
+    - Images and files on the SDK's shared schemas (da-sc-sdk#18, `{ src, alt }`): EW's own
+      asset field (da-live#1520), with EW-shaped sources signed in with Studio's token
+      (`ui/form/sources.js`): Upload runs EW's uploader over Studio's upload (media bus on
+      Helix 6 sites, DA otherwise, as nx2's `uploadMedia`); AEM Assets opens the selector.
+      EW's own sources sign in through nx2's IMS, which has no session in Studio's frame.
+    - Images in plain URL fields (older models, such as WKND's "Image URL"): Studio's image
+      card (`ui/form/image-field.js`), until those models move to the shared Image.
+    Smoke-tested: WKND landing page without typing (form, Outline both ways, references and
+    Open; nothing saved); a throwaway model and record (`aemxsc/sc-studio-test`, shared Image
+    and File): EW's asset field with Upload and AEM Assets, the selector opening on Studio's
+    token, cancel, and an upload saved to the record. Limit: a DA upload (`content.da.live`)
+    doesn't preview in Studio's frame (neither did Studio's card): its sign-in cookie can't be
+    set from there. To do before it is the default: tags, unique checks, fragment pickers.
+    **Asks for Engineering:**
+    - A public way to render a field (by annotation or pointer) in `<ew-form-fields>`,
+      instead of overriding `_renderPrimitive`.
+    - The `gimme_cookie` endpoints of content.da.live and preview.da.live answer CORS with
+      `*`, so an app in EW's frame (another origin) can't sign in to show a site's media;
+      allow EW app origins, or offer a token-based preview.
+    - da-live#1856 (retry previews that failed before sign-in) and #1855 (the asset widget's
+      redesign) are open; Studio picks both up when they ship.
+    **After merge (needs the owner's OK):** move WKND's image fields to the shared Image (models,
+    records, and the wknd-next app reading `image.src` and resolving `./media_…` against the
+    page, as da-sc#21's closing note says).
   - [x] Header: `sc-canvas-header`, the bar over the app or the channel, as EW's canvas header
     (da-live `canvas/ew-canvas-header`): its three groups, nx2 action buttons and segmented
     control, one element for both modes (`mode`). Page mode: back to the site, undo and redo;
