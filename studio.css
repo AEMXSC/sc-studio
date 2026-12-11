@@ -192,16 +192,6 @@ select {
   min-height: 0;
 }
 
-.live-head {
-  display: flex;
-  align-items: center;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-  min-height: 48px;
-  padding: 8px 12px 8px 16px;
-  gap: 8px;
-}
-
 .live-form {
   display: grid;
   flex: 1;
@@ -232,24 +222,6 @@ select {
 
 .page-mode .preview-pane {
   display: contents;
-}
-
-/* page mode sends from its own toolbar: the record's Send and its menu stay out of the side panel */
-
-/* the editor's toolbar: Editor | JSON preview, the status, ···, Send */
-
-#live-more { anchor-name: --live-more; }
-#live-more-menu { position-anchor: --live-more; }
-
-.page-mode #live-send,
-.page-mode #live-more,
-.page-mode #live-more-menu {
-  display: none;
-}
-
-/* "···" only when its menu has something in it (Edit model shows once the record's model is known) */
-#live-more:has(+ #live-more-menu > #edit-schema[hidden]) {
-  display: none;
 }
 
 .panel {
@@ -399,48 +371,6 @@ select {
   min-height: 0;
 }
 
-/* menus are popovers, anchored under the button that opens them */
-.menu {
-  min-width: 180px;
-  margin: 4px 0 0;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
-  inset: auto;
-  top: anchor(bottom);
-  right: anchor(right);
-}
-
-.menu:popover-open {
-  display: grid;
-  gap: 2px;
-}
-
-.menu button,
-.menu a {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.menu button.on {
-  font-weight: 700;
-}
-
-.menu-label {
-  margin: 4px 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .page-mode .device[data-size="tablet"],
 .page-mode .device[data-size="phone"] {
   right: auto;
@@ -457,19 +387,12 @@ select {
   width: 390px;
 }
 
-/* rail fields, closer to Universal Editor's properties panel */
-
 /* Universal Editor's spacing: a clear gap under each label and between fields */
 .page-mode .live-form {
   gap: 20px;
 }
 
 /* rail header: record breadcrumb, then the selected field, then the record's state */
-.page-mode .live-head {
-  order: -1;
-  padding: 0 20px 8px;
-  border-bottom: 1px solid var(--line);
-}
 
 /* fragment picker plugin, in a dialog */
 .picker {
@@ -515,13 +438,10 @@ select {
   padding-top: 12px;
 }
 
-/* Rich text (form.js): the SDK's rich-text subset, edited in place */
-
 /* ---- A referenced record open in the rail, over the page's form ---- */
 .live.nested-open > :not(#nested) {
   display: none;
 }
-
 
 /* the record as JSON, read-only, coloured as SC Model Editor's Schema view */
 .live-json {
@@ -548,25 +468,6 @@ select {
 .tok-number,
 .tok-literal { color: rgb(144 51 0); }
 
-/* Record mode's header (ui/switcher/switcher.js): ‹ folder › the record's title ▾ */
-
-/* the narrow rail of a page built from sections: one line per control, the visual-editor
-   link as its icon (its title names it), the action row wraps rather than squeezing */
-.live-head a,
-.live-head button {
-  white-space: nowrap;
-}
-
-.menu button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.menu button:hover,
-.menu a:hover {
-  background: var(--bg);
-}
-
 /* record mode: a readable form width, not half the screen */
 
 .info-view .governance > .live-form {
@@ -576,8 +477,6 @@ select {
 body:not(.page-mode) .studio .live-form {
   grid-template-columns: minmax(0, 720px);
 }
-
-/* Open in visual editor: back to the record in context, at the header's end */
 
 /* ---- Record mode as the Content Fragment editor (ui/outline/controller.js, ui/info/controller.js) ---- */
 .record-view #live:not([hidden]) {
@@ -614,11 +513,6 @@ body:not(.page-mode) .studio .live-form {
   display: none;
 }
 
-/* Editor | JSON preview keeps the segmented control, as the page editor's Layout | Content */
-.record-view #live-json-toggle {
-  order: -1;
-}
-
 .info-body {
   padding: 16px 16px 24px;
 }
@@ -647,7 +541,6 @@ body:not(.page-mode) .studio .live-form {
 .info-note:last-child {
   margin-top: 16px;
 }
-
 
 /* ------------------------------------------------------------------------------------------
    Spectrum 2: the look of Experience Workspace's own panels (UX team's EW designs). Buttons
@@ -686,10 +579,6 @@ body:not(.page-mode) .studio .live-form {
   background: var(--s2-gray-100, #e9e9e9);
 }
 
-/* panels: S2 headings, tabs and detail rows; versions and references as cards, models as tags */
-
-/* the working button stays in its own colours while the form is locked */
-
 /* ------------------------------------------------------------------------------------------
    Experience Workspace's page editor (author.aem.live/canvas) as the reference: white cards on
    the workspace grey, 48px toolbars, Spectrum 2 workflow icons (local copies in icons/), the
@@ -715,7 +604,6 @@ body:not(.page-mode) .studio .live-form {
   rotate: -90deg;
 }
 .i-redo { --m: url("icons/redo.svg"); }
-.i-more { --m: url("icons/more.svg"); }
 .i-send { --m: url("icons/send.svg"); }
 .i-splitright { --m: url("icons/splitright.svg"); }
 .i-chevronup { --m: url("icons/chevronup.svg"); }
@@ -728,7 +616,6 @@ body:not(.page-mode) .studio .live-form {
 .i-refresh { --m: url("icons/refresh.svg"); }
 
 /* list items: move and remove as quiet icon buttons */
-
 
 /* ------------------------------------------------------------------------------------------
    Page mode's tool panel views (ui/page/panels.js): Properties, Outline, Files, Page, Versions. Sizes from

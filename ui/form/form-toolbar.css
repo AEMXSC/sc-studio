@@ -3,6 +3,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
+  unicode-bidi: isolate; /* as the <div> it replaces */
   min-height: 48px;
   padding: 8px 12px 8px 16px;
   border-bottom: 1px solid var(--line);
@@ -32,6 +33,7 @@ svg.icon {
 }
 
 ::slotted(:is(a, button)),
+.more,
 .menu a {
   white-space: nowrap;
 }
