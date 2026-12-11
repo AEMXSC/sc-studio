@@ -44,31 +44,11 @@ const VIEWS = [{ value: 'form', label: 'Editor' }, { value: 'json', label: 'JSON
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
-export async function startLiveForm({
-  doc, daFetch, token, els, onDraft, onPublished, onHistory = () => {},
-  // the narrow rail of page mode: the form leaves out its own title for the record
-  compact = false,
-  // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
-  // (Studio runs in EW's frame on another origin: it can't change the EW page's own URL.)
-  openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
-  // governance records: saved to source only, never previewed or published
-  sourceOnly = false,
-  // the site's AEM Assets repository, for image fields in Experience Workspace's form
-  repoConfig = null,
-}) {
-  const store = new RecordStore({
-    repository: createRecordRepository({ ...doc, daFetch, token }),
-    createEngine,
-    sourceOnly,
-  });
-  const { bus } = store;
-  // close() removes these, so page mode can switch records without stacking listeners
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  const offs = [];
-  signal.addEventListener('abort', () => offs.forEach((off) => off()));
-
-  // the JSON view (optional): every record opens on its form
+/**
+ * The JSON preview (optional: only where the page has one): every record opens on its form.
+ * `reveal()` turns the Editor | JSON switch on, once the record has loaded.
+ */
+function createJsonView({ els, store, signal }) {
   const showView = (view) => {
     if (!els.json) return;
     els.json.hidden = view !== 'json';
@@ -76,33 +56,14 @@ export async function startLiveForm({
     if (els.jsonToggle) els.jsonToggle.value = view;
   };
   showView('form');
-  offs.push(bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
-
-  try {
-    await store.load();
-  } catch (error) {
-    listeners.abort(); // the caller shows the error
-    throw error;
-  }
-  const { engine, schema, schemaName } = store;
-  let scForm = null; // <sc-form> (ui/form), drawn once the record has loaded
-
-  // Send waits for a valid record, and for nothing else to run
-  const showButtons = () => {
-    els.send.disabled = sourceOnly || store.busy || store.errors > 0;
-  };
-  offs.push(bus.busyState.subscribe(({ busy }) => {
-    els.form.inert = busy;
-    showButtons();
-  }));
-
-  // JSON: the record as Experience Workspace stores it ({ metadata, data }), read-only,
-  // coloured as SC Model Editor colours its Schema view (same tokenizer)
+  // the record as Experience Workspace stores it ({ metadata, data }), read-only, coloured as
+  // SC Model Editor colours its Schema view (same tokenizer)
   function showJson() {
     if (!els.json || els.json.hidden) return;
     els.json.text = JSON.stringify(store.document, null, 2);
   }
-  if (els.json && els.jsonToggle) {
+  function reveal() {
+    if (!els.json || !els.jsonToggle) return;
     els.jsonToggle.items = VIEWS;
     els.jsonToggle.hidden = false;
     els.jsonToggle.addEventListener('change', (e) => {
@@ -110,26 +71,63 @@ export async function startLiveForm({
       showJson();
     }, { signal });
   }
+  return { showJson, reveal };
+}
 
-  offs.push(bus.recordState.subscribe(showButtons));
-  offs.push(bus.historyState.subscribe(() => onHistory()));
-  offs.push(bus.draftEvent.subscribe((data) => {
-    scForm?.refresh(); // EW's form draws its own errors
-    showJson();
-    onDraft(data);
-  }));
-  offs.push(bus.publishedEvent.subscribe((tiers) => onPublished(tiers)));
+/** The form's `<sc-form>`, drawn once the record has loaded; undo and redo draw it again. */
+function createForm({
+  store, doc, daFetch, token, els, repoConfig, openRecord, compact,
+}) {
+  let scForm = null;
+  const refresh = () => scForm?.refresh(); // EW's form draws its own errors
+  const draw = () => {
+    if (scForm) {
+      scForm.refresh();
+      return;
+    }
+    scForm = Object.assign(document.createElement('sc-form'), {
+      engine: store.engine,
+      doc,
+      fields: annotatedFields(store.schema),
+      onOpen: openRecord,
+      images: imageSource({ repoConfig, token, daFetch }),
+      schemaName: store.schemaName,
+      loadTaxonomy: (path) => taxonomySheet(doc, daFetch, path),
+      fragments: fragmentFields(store.schema),
+      chooseFragment: (label) => chooseFragment(`Choose a fragment: ${label}`, doc, token),
+      compact,
+    });
+    els.form.replaceChildren(scForm);
+  };
+  return { draw, refresh };
+}
 
-  // Changed elsewhere (e.g. EW's form editor) while Studio was in the background: reload.
-  // On the tab becoming visible, not on window focus: focus also returns from the channel
-  // frame on every click there, and the check's inert form would swallow the next click.
-  document.addEventListener('visibilitychange', async () => {
-    if (!document.hidden && await store.changedElsewhere()) window.location.reload();
-  }, { signal });
+/** What the store's bus tells the view: Send's state, history, drafts, and what was published. */
+function subscribeToStore(store, { els, sourceOnly }, { json, form }, handlers) {
+  const { bus } = store;
+  // Send waits for a valid record, and for nothing else to run
+  const showButtons = () => {
+    els.send.disabled = sourceOnly || store.busy || store.errors > 0;
+  };
+  return [
+    bus.busyState.subscribe(({ busy }) => {
+      els.form.inert = busy;
+      showButtons();
+    }),
+    bus.recordState.subscribe(showButtons),
+    bus.historyState.subscribe(() => handlers.onHistory()),
+    bus.draftEvent.subscribe((data) => {
+      form.refresh();
+      json.showJson();
+      handlers.onDraft(data);
+    }),
+    bus.publishedEvent.subscribe((tiers) => handlers.onPublished(tiers)),
+  ];
+}
 
-  els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
-  /** @type {import('../send/send.js').SendSource} */
-  els.send.source = {
+/** Send's source: the record's AEM status, and Preview (or Publish too) through the store. */
+function sendSource(store) {
+  return {
     status: async () => {
       const status = await store.repository.status();
       return status.ok ? status : null;
@@ -139,41 +137,22 @@ export async function startLiveForm({
       return { ok, error: error ?? 'Something else is still running. Try again in a moment.' };
     },
   };
+}
 
-  const draw = () => {
-    if (scForm) {
-      scForm.refresh();
-      return;
-    }
-    scForm = Object.assign(document.createElement('sc-form'), {
-      engine,
-      doc,
-      fields: annotatedFields(schema),
-      onOpen: openRecord,
-      images: imageSource({ repoConfig, token, daFetch }),
-      schemaName,
-      loadTaxonomy: (path) => taxonomySheet(doc, daFetch, path),
-      fragments: fragmentFields(schema),
-      chooseFragment: (label) => chooseFragment(`Choose a fragment: ${label}`, doc, token),
-      compact,
-    });
-    els.form.replaceChildren(scForm);
-  };
+/** What the caller gets: the record's state and actions, over the store. */
+function liveHandle(store, form, listeners) {
   // undo and redo change fields the form doesn't watch: draw it again
   const step = (move) => {
-    if (move()) draw();
+    if (move()) form.draw();
   };
-
-  draw();
-  await store.showPublishState();
   return {
     store,
     undo: () => step(() => store.undo()),
     redo: () => step(() => store.redo()),
     canUndo: () => store.canUndo,
     canRedo: () => store.canRedo,
-    schemaName,
-    schema,
+    schemaName: store.schemaName,
+    schema: store.schema,
     title: store.title,
     draft: () => store.draft,
     /** The record's metadata ({ schemaName, title, … the model's delivered metadata fields }). */
@@ -197,4 +176,60 @@ export async function startLiveForm({
       return store.close();
     },
   };
+}
+
+export async function startLiveForm({
+  doc, daFetch, token, els, onDraft, onPublished, onHistory = () => {},
+  // the narrow rail of page mode: the form leaves out its own title for the record
+  compact = false,
+  // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
+  // (Studio runs in EW's frame on another origin: it can't change the EW page's own URL.)
+  openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
+  // governance records: saved to source only, never previewed or published
+  sourceOnly = false,
+  // the site's AEM Assets repository, for image fields in Experience Workspace's form
+  repoConfig = null,
+}) {
+  const store = new RecordStore({
+    repository: createRecordRepository({ ...doc, daFetch, token }),
+    createEngine,
+    sourceOnly,
+  });
+  // close() removes these, so page mode can switch records without stacking listeners
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const offs = [];
+  signal.addEventListener('abort', () => offs.forEach((off) => off()));
+
+  const json = createJsonView({ els, store, signal });
+  offs.push(store.bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
+
+  try {
+    await store.load();
+  } catch (error) {
+    listeners.abort(); // the caller shows the error
+    throw error;
+  }
+  const form = createForm({
+    store, doc, daFetch, token, els, repoConfig, openRecord, compact,
+  });
+  json.reveal();
+  offs.push(...subscribeToStore(store, { els, sourceOnly }, { json, form }, {
+    onDraft, onPublished, onHistory,
+  }));
+
+  // Changed elsewhere (e.g. EW's form editor) while Studio was in the background: reload.
+  // On the tab becoming visible, not on window focus: focus also returns from the channel
+  // frame on every click there, and the check's inert form would swallow the next click.
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && await store.changedElsewhere()) window.location.reload();
+  }, { signal });
+
+  els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
+  /** @type {import('../send/send.js').SendSource} */
+  els.send.source = sendSource(store);
+
+  form.draw();
+  await store.showPublishState();
+  return liveHandle(store, form, listeners);
 }
