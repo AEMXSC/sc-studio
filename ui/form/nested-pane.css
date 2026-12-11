@@ -1,6 +1,7 @@
 /* A referenced record's pane (sc-nested-pane): the rules studio.css gave it, in its own shadow root */
 :host {
   display: flex;
+  unicode-bidi: isolate; /* as the <div> it replaces */
   flex: 1;
   flex-direction: column;
   min-height: 0;
@@ -8,6 +9,10 @@
 
 :host([hidden]) {
   display: none;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 .crumbs {
