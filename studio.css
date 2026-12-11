@@ -212,43 +212,13 @@ select {
   display: contents;
 }
 
-/* the rail before anything is selected, as in Universal Editor */
-.rail-empty {
+/* the rail before anything is selected (sc-empty-state): page mode sets .empty until something is selected */
+.live:not(.empty) > sc-empty-state {
   display: none;
 }
 
-.page-mode .live.empty > :not(.rail-empty) {
+.page-mode .live.empty > :not(sc-empty-state) {
   display: none;
-}
-
-.page-mode .live.empty .rail-empty {
-  display: grid;
-  justify-items: center;
-  padding: 72px 24px;
-  color: var(--ink);
-  text-align: center;
-}
-
-.rail-empty svg {
-  width: 72px;
-  height: 72px;
-  margin-bottom: 24px;
-  fill: none;
-  stroke: #9a9a9a;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.5;
-}
-
-.rail-empty p {
-  margin: 0;
-  font-size: 15px;
-}
-
-.rail-empty .rail-empty-title {
-  margin-bottom: 10px;
-  font-size: 20px;
-  font-weight: 700;
 }
 
 /* ▶ Preview: the rail hides and the app fills the window, as in Universal Editor */
