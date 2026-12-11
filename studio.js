@@ -44,7 +44,7 @@ import { startLiveForm } from './ui/form/live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
 import startPageMode from './ui/page/page.js';
-import { servedUrl } from './core/routes.js';
+import { SC_API, servedUrl } from './core/routes.js';
 import startNested from './ui/form/nested.js';
 import startSwitcher, { recordTitle } from './ui/switcher/switcher.js';
 import startOutline from './ui/outline/controller.js';
@@ -59,7 +59,6 @@ import './ui/canvas-header/canvas-header.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const DA_SC = 'https://da-sc.adobeaem.workers.dev';
-const SC_API = 'https://sc-api.adobeaem.workers.dev';
 const DEVICES = {
   phone: { w: 390, h: 844 },
   tablet: { w: 820, h: 1180 },

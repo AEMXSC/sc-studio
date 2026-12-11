@@ -22,7 +22,8 @@
  * read from DA with the author's sign-in, like the record itself: EDS serves sheets without
  * CORS headers, so the published copy can't be read from Studio's page.
  */
-const SC_API = 'https://sc-api.aem.services';
+
+import { SC_API } from '../core/routes.js';
 
 /** Published records of the site, by schema, from the live query index. Cached per form. */
 // one load per site, shared by the pickers and the Outline's names

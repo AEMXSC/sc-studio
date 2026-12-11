@@ -13,6 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/**
+ * The Structured Content API: a site's records and query index by tier
+ * (`${SC_API}/<tier>/<org>/<site>/query.json`). Experimental, not a supported product API.
+ */
+export const SC_API = 'https://sc-api.adobeaem.workers.dev';
+
 /** Where a site page opens in the app: the same path, index as /. */
 export function pageUrl(origin, path) {
   const clean = path.replace(/\/index$/, '/') || '/';
