@@ -18,7 +18,9 @@
  * (da-live blocks/canvas/ew-canvas-versions): All / Only me, a (+) that saves a named version,
  * then Current, the saved versions and the edits between them as "N changes". A saved version
  * compares with the record as it is now, field by field, on click or from its … menu, and
- * restores from that menu after a confirmation.
+ * restores from that menu after a confirmation. Opening "N changes" shows what those edits
+ * changed: the fields that differ between the saved versions on either side of them, which
+ * Experience Workspace's panel doesn't show (its history says who and when, not what).
  *
  * The host gives it `source`, the record's history (versions.js), and `email`, the signed-in
  * user's, for "Only me". Both modes draw this one element: SC Editor's Info panel and the
@@ -30,7 +32,7 @@ import {
   buttons, form, spinner, loadStyle,
 } from '../shared/styles.js';
 import icon from '../shared/icons.js';
-import { dateParts, timelineItems } from '../../core/model/versions.js';
+import { dateParts, editSpan, timelineItems } from '../../core/model/versions.js';
 
 const nx2 = getNx2();
 await Promise.all([
@@ -57,9 +59,19 @@ const onKey = (fn) => (e) => {
  * @property {(label: string) => Promise<boolean>} create saves the record as a version
  * @property {(row: object) => Promise<{ label: string, then: string, now: string }[]>} compare
  *   the fields in which a saved version differs from the record as it is now
+ * @property {(before: object, after: object | null) => Promise<{ label: string, then: string,
+ *   now: string }[]>} changes the fields in which two saved versions differ (`after` null: the
+ *   record as it is now)
  * @property {(row: object) => Promise<void>} restore puts a saved version back; throws with a
  *   message the author can read
  */
+/** Fields that differ between two states of the record, one row each. */
+const fieldTable = (fields, thenLabel, nowLabel) => html`
+  <table class="compare">
+    <thead><tr><th scope="col">Field</th><th scope="col">${thenLabel}</th><th scope="col">${nowLabel}</th></tr></thead>
+    <tbody>${fields.map((f) => html`<tr><th scope="row">${f.label}</th><td>${f.then}</td><td>${f.now}</td></tr>`)}</tbody>
+  </table>`;
+
 class ScVersions extends LitElement {
   static properties = {
     source: { attribute: false },
@@ -71,6 +83,7 @@ class ScVersions extends LitElement {
     _newVersion: { state: true },
     _saving: { state: true },
     _compare: { state: true },
+    _changes: { state: true },
     _restoreRow: { state: true },
     _restoring: { state: true },
   };
@@ -78,6 +91,7 @@ class ScVersions extends LitElement {
   constructor() {
     super();
     this._filter = 'all';
+    this._changes = new Map();
   }
 
   connectedCallback() {
@@ -111,6 +125,7 @@ class ScVersions extends LitElement {
     if (showLoading) this._rows = undefined;
     this._refreshing = true;
     this._loadError = false;
+    this._changes = new Map();
     const rows = await source.list();
     if (request !== this._request || source !== this.source) return;
     this._refreshing = false;
@@ -160,6 +175,30 @@ class ScVersions extends LitElement {
     } catch (error) {
       if (this._compare?.row === row) this._compare = null;
       showError(error.message || 'Could not load the selected version.');
+    }
+  }
+
+  /** Opening a group of edits loads what they changed; closing it forgets that. */
+  async handleChangesToggle(e, span, key) {
+    const { open } = e.target;
+    if (open === this._changes.has(key)) return;
+    const next = new Map(this._changes);
+    if (!open) {
+      next.delete(key);
+      this._changes = next;
+      return;
+    }
+    this._changes = next.set(key, {});
+    if (!span.before) return;
+    const set = (value) => {
+      if (!this._changes.has(key)) return;
+      this._changes = new Map(this._changes).set(key, value);
+    };
+    try {
+      set({ fields: await this.source.changes(span.before, span.after) });
+    } catch (error) {
+      set({ error: true });
+      showError(error.message || 'Could not load what these edits changed.');
     }
   }
 
@@ -243,18 +282,25 @@ class ScVersions extends LitElement {
     const { fields } = this._compare;
     if (!fields) return html`<p class="compare-note">Comparing…</p>`;
     if (!fields.length) return html`<p class="compare-note">Same as now.</p>`;
-    return html`
-      <table class="compare">
-        <thead><tr><th scope="col">Field</th><th scope="col">This version</th><th scope="col">Now</th></tr></thead>
-        <tbody>${fields.map((f) => html`<tr><th scope="row">${f.label}</th><td>${f.then}</td><td>${f.now}</td></tr>`)}</tbody>
-      </table>`;
+    return fieldTable(fields, 'This version', 'Now');
+  }
+
+  renderChanges(span, { fields, error }) {
+    if (!span.before) return html`<p class="compare-note">No saved version before these edits to compare with.</p>`;
+    if (error) return html`<p class="compare-note">Could not load what these edits changed.</p>`;
+    if (!fields) return html`<p class="compare-note">Loading changes…</p>`;
+    if (!fields.length) return html`<p class="compare-note">No net change: every field ended as it started.</p>`;
+    return fieldTable(fields, 'Before', 'After');
   }
 
   renderAudits({ audits }) {
     const n = audits.length;
+    const span = editSpan(this._rows, audits);
+    const key = `${span.before?.url}|${span.after?.url}`;
+    const changes = this._changes.get(key);
     return html`
       <li class="versionentry is-audit">
-        <details>
+        <details ?open=${!!changes} @toggle=${(e) => this.handleChangesToggle(e, span, key)}>
           <summary>
             <span class="versionicon">${icon('chevrondown')}</span>
             <span class="versionname">${n} change${n > 1 ? 's' : ''}</span>
@@ -265,6 +311,7 @@ class ScVersions extends LitElement {
     return html`<li class="audititem"><span class="meta">${date}, ${time}</span>${a.by ? html`<span class="user">${a.by}</span>` : nothing}</li>`;
   })}
           </ul>
+          ${changes ? this.renderChanges(span, changes) : nothing}
         </details>
       </li>`;
   }

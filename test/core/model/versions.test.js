@@ -15,7 +15,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dateParts, timelineItems, timelineKey } from '../../../core/model/versions.js';
+import {
+  dateParts, editSpan, timelineItems, timelineKey,
+} from '../../../core/model/versions.js';
 import { versionRows } from '../../../core/model/record-helpers.js';
 
 const rows = versionRows([
@@ -42,6 +44,22 @@ test('timeline: "Only me" keeps that person\'s versions and edits', () => {
     [600, 300], '/v/1',
   ]);
   assert.deepEqual(timelineItems([], 'me@x'), []);
+});
+
+test('a group of edits spans the saved versions on either side of it; none newer is now', () => {
+  const url = (v) => v?.url ?? null;
+  const span = (audits) => {
+    const { before, after } = editSpan(rows, audits);
+    return [url(before), url(after)];
+  };
+  const [top, , middle] = timelineItems(rows);
+  assert.deepEqual(span(top.audits), ['/v/2', null]);
+  assert.deepEqual(span(middle.audits), ['/v/1', '/v/2']);
+  // "Only me" merges groups across a hidden version: the span is still the versions around it
+  assert.deepEqual(span(timelineItems(rows, 'me@x')[0].audits), ['/v/1', null]);
+  // edits older than every saved version have nothing before them to compare with
+  const unsaved = versionRows([{ timestamp: 2, users: [] }, { timestamp: 1, users: [] }]);
+  assert.deepEqual(editSpan(unsaved, unsaved).before, null);
 });
 
 test('an agent\'s edits are marked, as Experience Workspace marks them', () => {

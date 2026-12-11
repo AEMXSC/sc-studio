@@ -54,6 +54,9 @@ export default function startVersions({
     return json;
   }
 
+  const fieldChanges = (then, now) => changedFields(then, now)
+    .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
+
   /** @type {import('./ui/versions/versions.js').VersionSource} */
   const source = {
     list: async () => {
@@ -63,8 +66,14 @@ export default function startVersions({
     create,
     async compare(row) {
       const { data } = await versionData(row.url);
-      return changedFields(data, draft())
-        .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
+      return fieldChanges(data, draft());
+    },
+    async changes(before, after) {
+      const [then, now] = await Promise.all([
+        versionData(before.url).then((j) => j.data),
+        after ? versionData(after.url).then((j) => j.data) : draft(),
+      ]);
+      return fieldChanges(then, now);
     },
     async restore(row) {
       const html = await api.read(row.url);

@@ -76,5 +76,21 @@ export function timelineItems(rows, email) {
   }, []);
 }
 
+/**
+ * The saved versions on either side of a group of edits, which together show what the edits
+ * changed: `before`, the newest saved before them (null if none was), and `after`, the oldest
+ * saved after them (null: the record as it is now).
+ * @param {object[]} rows every history row, newest first (unfiltered)
+ * @param {object[]} audits the group's rows, newest first, from `rows`
+ */
+export function editSpan(rows, audits) {
+  const newest = rows.indexOf(audits[0]);
+  const oldest = rows.indexOf(audits.at(-1));
+  return {
+    before: rows.slice(oldest + 1).find((r) => r.url) ?? null,
+    after: rows.slice(0, newest).findLast((r) => r.url) ?? null,
+  };
+}
+
 /** A timeline item's stable key: a version's copy, or a group's oldest edit. */
 export const timelineKey = (item) => (item.version ? item.version.url : `audit-${item.audits.at(-1).at}`);
