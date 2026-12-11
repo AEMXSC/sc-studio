@@ -92,5 +92,19 @@ export function editSpan(rows, audits) {
   };
 }
 
+/**
+ * Two values of a field as [shared start, differing middle, shared end], so a comparison can
+ * mark only what changed: one span per side, covering every difference between them.
+ */
+export function textChange(then, now) {
+  let start = 0;
+  while (start < then.length && start < now.length && then[start] === now[start]) start += 1;
+  let end = 0;
+  while (end < then.length - start && end < now.length - start
+    && then.at(-1 - end) === now.at(-1 - end)) end += 1;
+  const split = (s) => [s.slice(0, start), s.slice(start, s.length - end), s.slice(s.length - end)];
+  return { then: split(then), now: split(now) };
+}
+
 /** A timeline item's stable key: a version's copy, or a group's oldest edit. */
 export const timelineKey = (item) => (item.version ? item.version.url : `audit-${item.audits.at(-1).at}`);

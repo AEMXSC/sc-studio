@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dateParts, editSpan, timelineItems, timelineKey,
+  dateParts, editSpan, textChange, timelineItems, timelineKey,
 } from '../../../core/model/versions.js';
 import { versionRows } from '../../../core/model/record-helpers.js';
 
@@ -60,6 +60,20 @@ test('a group of edits spans the saved versions on either side of it; none newer
   // edits older than every saved version have nothing before them to compare with
   const unsaved = versionRows([{ timestamp: 2, users: [] }, { timestamp: 1, users: [] }]);
   assert.deepEqual(editSpan(unsaved, unsaved).before, null);
+});
+
+test('a changed value splits into what it shares with the other and what differs', () => {
+  assert.deepEqual(textChange('in a day', 'in a day.'), {
+    then: ['in a day', '', ''], now: ['in a day', '.', ''],
+  });
+  assert.deepEqual(textChange('Los Cuernos section.', 'Los Cuernos'), {
+    then: ['Los Cuernos', ' section.', ''], now: ['Los Cuernos', '', ''],
+  });
+  assert.deepEqual(textChange('open now', 'closed now'), {
+    then: ['', 'open', ' now'], now: ['', 'closed', ' now'],
+  });
+  // shared start and end never overlap when the change repeats them
+  assert.deepEqual(textChange('aa', 'aaa'), { then: ['aa', '', ''], now: ['aa', 'a', ''] });
 });
 
 test('an agent\'s edits are marked, as Experience Workspace marks them', () => {

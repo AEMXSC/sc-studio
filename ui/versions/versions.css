@@ -369,4 +369,21 @@ nx-dialog {
   td {
     color: var(--s2-gray-800);
   }
+
+  /* only what changed: struck out before, marked after */
+  del,
+  ins {
+    border-radius: var(--s2-corner-radius-100);
+  }
+
+  del {
+    background: var(--s2-red-100);
+    color: var(--s2-red-900);
+  }
+
+  ins {
+    background: var(--s2-green-100);
+    color: var(--s2-green-1000);
+    text-decoration: none;
+  }
 }

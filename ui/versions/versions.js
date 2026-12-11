@@ -32,7 +32,9 @@ import {
   buttons, form, spinner, loadStyle,
 } from '../shared/styles.js';
 import icon from '../shared/icons.js';
-import { dateParts, editSpan, timelineItems } from '../../core/model/versions.js';
+import {
+  dateParts, editSpan, textChange, timelineItems,
+} from '../../core/model/versions.js';
 
 const nx2 = getNx2();
 await Promise.all([
@@ -65,12 +67,20 @@ const onKey = (fn) => (e) => {
  * @property {(row: object) => Promise<void>} restore puts a saved version back; throws with a
  *   message the author can read
  */
-/** Fields that differ between two states of the record, one row each. */
-const fieldTable = (fields, thenLabel, nowLabel) => html`
-  <table class="compare">
-    <thead><tr><th scope="col">Field</th><th scope="col">${thenLabel}</th><th scope="col">${nowLabel}</th></tr></thead>
-    <tbody>${fields.map((f) => html`<tr><th scope="row">${f.label}</th><td>${f.then}</td><td>${f.now}</td></tr>`)}</tbody>
-  </table>`;
+/** Fields that differ between two states of the record, one row each, the change marked. */
+function fieldTable(fields, thenLabel, nowLabel) {
+  const row = (f) => {
+    const { then, now } = textChange(f.then, f.now);
+    return html`<tr><th scope="row">${f.label}</th>
+      <td>${then[0]}${then[1] ? html`<del>${then[1]}</del>` : nothing}${then[2]}</td>
+      <td>${now[0]}${now[1] ? html`<ins>${now[1]}</ins>` : nothing}${now[2]}</td></tr>`;
+  };
+  return html`
+    <table class="compare">
+      <thead><tr><th scope="col">Field</th><th scope="col">${thenLabel}</th><th scope="col">${nowLabel}</th></tr></thead>
+      <tbody>${fields.map(row)}</tbody>
+    </table>`;
+}
 
 class ScVersions extends LitElement {
   static properties = {
