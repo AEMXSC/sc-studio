@@ -31,9 +31,21 @@ describe('isSourceBus', () => {
     assert.equal(fake.calls.length, 2);
   });
 
-  it('is false when the ping fails', async () => {
-    const fake = createFakeFetch([[/ping/, () => { throw new Error('offline'); }]]);
-    assert.equal(await isSourceBus(fake.fetch, 'acme', 'bus-offline'), false);
+  it('is false when the ping fails, and asks again next time instead of keeping that answer', async () => {
+    const offline = createFakeFetch([[/ping/, () => { throw new Error('offline'); }]]);
+    assert.equal(await isSourceBus(offline.fetch, 'acme', 'bus-flaky'), false);
+    const serverError = createFakeFetch([[/ping/, status(503)]]);
+    assert.equal(await isSourceBus(serverError.fetch, 'acme', 'bus-flaky'), false);
+    const back = createFakeFetch([ping('bus-flaky', HELIX6)]);
+    assert.equal(await isSourceBus(back.fetch, 'acme', 'bus-flaky'), true);
+    assert.equal(back.calls.length, 1);
+  });
+
+  it('keeps a 404 (AEM doesn\'t know the site) as its answer', async () => {
+    const fake = createFakeFetch([[/ping/, status(404)]]);
+    assert.equal(await isSourceBus(fake.fetch, 'acme', 'unknown'), false);
+    assert.equal(await isSourceBus(fake.fetch, 'acme', 'unknown'), false);
+    assert.equal(fake.calls.length, 1);
   });
 });
 

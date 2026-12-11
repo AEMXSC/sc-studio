@@ -29,14 +29,24 @@ const upgraded = new Map();
 
 /**
  * Whether a site keeps its source (and so its versions) in the Source Bus: AEM's admin ping
- * says so with an `x-api-upgrade-available` header. Asked once per site.
+ * says so with an `x-api-upgrade-available` header. Asked once per site. An answer that isn't
+ * the ping's own (offline, signed out, a server error) reads as "no" for that call only: it is
+ * not kept, so one failure doesn't decide the site's store for the rest of the session.
  */
 export function isSourceBus(daFetch, org, site) {
   const key = `${org}/${site}`;
   if (!upgraded.has(key)) {
+    const forget = () => {
+      upgraded.delete(key);
+      return false;
+    };
     upgraded.set(key, daFetch(`${AEM_ADMIN}/ping/${org}/${site}`)
-      .then((r) => r?.headers?.get('x-api-upgrade-available') != null)
-      .catch(() => false));
+      .then((r) => {
+        if (r?.ok) return r.headers?.get('x-api-upgrade-available') != null;
+        // 404: AEM doesn't know the site, which stays so
+        return r?.status === 404 ? false : forget();
+      })
+      .catch(forget));
   }
   return upgraded.get(key);
 }
