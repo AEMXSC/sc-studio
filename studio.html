@@ -117,60 +117,10 @@
       </div>
     </section>
     <section class="pane preview-pane" aria-label="Channel preview">
-      <div class="preview-head">
-        <!-- page mode only (.pm): laid out like Universal Editor's header -->
-        <!-- back to the site's files in Experience Workspace, as record mode's header has it (switcher.js):
-             the workspace's root until the app names its site (page.js) -->
-        <a class="switch-back pm" id="page-back" href="https://author.aem.live/" target="_top" title="Back to Experience Workspace">Files</a>
-        <span class="switch-sep pm" aria-hidden="true">›</span>
-        <button type="button" class="icon pm" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
-          <i class="i i-undo" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="icon pm" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
-          <i class="i i-redo" aria-hidden="true"></i>
-        </button>
-        <form class="address" id="address" hidden>
-          <span class="scheme" id="app-scheme" aria-hidden="true">https</span>
-          <input id="app-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" aria-label="App address" placeholder="Paste your app's address, e.g. my-app.vercel.app" required>
-        </form>
-        <div class="modes pm" id="mode" role="group" aria-label="Edit content or preview the app">
-          <button type="button" class="icon on" data-mode="edit" title="Edit: click content to select it" aria-label="Edit">
-            <i class="i i-edit" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="icon" data-mode="browse" title="Preview: use the app, links and buttons work" aria-label="Preview the app">
-            <i class="i i-play" aria-hidden="true"></i>
-          </button>
-        </div>
-        <button type="button" class="icon pm" id="device-btn" popovertarget="device-menu" title="Device" aria-label="Device size">
-          <i class="i i-devicedesktop" aria-hidden="true"></i>
-        </button>
-        <div class="menu" id="device-menu" popover>
-          <button type="button" data-size="desktop" class="on">Desktop</button>
-          <button type="button" data-size="tablet">Tablet</button>
-          <button type="button" data-size="phone">Phone</button>
-        </div>
-        <a class="icon pm" id="open-app" target="_blank" rel="noopener" title="Open the app in a new tab" aria-label="Open the app in a new tab">
-          <i class="i i-openin" aria-hidden="true"></i>
-        </a>
-        <sc-send class="pm" id="publish-btn"></sc-send>
-        <button type="button" class="icon pm" id="more-btn" popovertarget="more-menu" title="More" aria-label="More">
-          <i class="i i-more" aria-hidden="true"></i>
-        </button>
-        <div class="menu" id="more-menu" popover>
-          <button type="button" id="reload-app">Reload the app</button>
-          <button type="button" id="change-app">Open another app</button>
-        </div>
-        <select id="channel" aria-label="Channel"></select>
-        <div class="tier" id="tier" role="group" aria-label="Show the draft or the live version">
-          <button type="button" data-tier="preview" class="on" title="Show previewed content (and live drafts)">Draft</button>
-          <button type="button" data-tier="live" title="Show published content">Live</button>
-        </div>
-        <span id="status" class="status" role="status"></span>
-        <a class="icon" id="open" target="_blank" rel="noopener" title="Open this channel in a new tab" aria-label="Open this channel in a new tab"><i class="i i-openin" aria-hidden="true"></i></a>
-        <button type="button" class="icon" id="reload" title="Reload preview" aria-label="Reload preview"><i class="i i-refresh" aria-hidden="true"></i></button>
-        <!-- record mode: shows the details panel (Info, Versions, References) while it is closed -->
-        <button type="button" class="icon" id="info-toggle" title="Show details" aria-label="Show details: info, versions and references" hidden><i class="i i-splitright" aria-hidden="true"></i></button>
-      </div>
+      <!-- the bar over the app or the channel, as Experience Workspace's canvas header (ui/canvas-header) -->
+      <sc-canvas-header class="preview-head" id="header">
+        <sc-send slot="send" id="publish-btn"></sc-send>
+      </sc-canvas-header>
       <div class="device-wrap" id="device-wrap">
         <div class="device" id="device">
           <iframe id="preview-frame" title="Channel preview"></iframe>

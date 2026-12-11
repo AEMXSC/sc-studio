@@ -77,7 +77,9 @@ test('a menu button hides when every item in its menu starts hidden', () => {
 });
 
 test('page mode has a back link to the site\'s files, like record mode\'s header', () => {
-  const head = html.slice(html.indexOf('<div class="preview-head">'), html.indexOf('id="undo"'));
-  assert.match(head, /<a class="switch-back pm" id="page-back"[^>]*target="_top"/, 'the back link opens before Undo, in the top window');
-  assert.ok(!hiding.includes('.page-mode #page-back'), 'page mode shows it');
+  // the bar is <sc-canvas-header> (ui/canvas-header): its start group, in page mode
+  assert.match(html, /<sc-canvas-header\b[^>]*\bid="header"/);
+  const header = readFileSync(new URL('../ui/canvas-header/canvas-header.js', import.meta.url), 'utf8');
+  const start = header.slice(header.indexOf('renderStart()'), header.indexOf('data-action="undo"'));
+  assert.match(start, /this\.mode === 'page'[\s\S]*<a class="back"[^>]*target="_top"/, 'the back link opens before Undo, in the top window, in page mode');
 });

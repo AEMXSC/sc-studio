@@ -42,7 +42,8 @@ const aemEnv = (env) => (env?.lastModified
 
 /**
  * @param {object} o
- * @param {HTMLElement} o.toggle the button that shows the panel while it is closed
+ * @param {HTMLElement} o.header the preview's <sc-canvas-header>: while the panel is closed
+ *   it shows the button that opens it again (`show-info`)
  * @param {HTMLElement} o.panel the panel: its views are tabs in its header, as in Experience
  *   Workspace's page editor (Browse, Outline, Versions), and it closes from that header
  * @param {{ org: string, site: string, path: string }} o.doc
@@ -58,7 +59,7 @@ const aemEnv = (env) => (env?.lastModified
  * @returns {{ refresh: () => void }}
  */
 export default function startInfo({
-  toggle, panel, doc, daFetch, token, model, title, metadata, governance, views: extra = {},
+  header, panel, doc, daFetch, token, model, title, metadata, governance, views: extra = {},
 }) {
   const { org, site, path } = doc;
   const info = document.createElement('sc-info');
@@ -98,16 +99,19 @@ export default function startInfo({
     current = name && views[name] ? name : null;
     if (current) last = current;
     panel.hidden = !current;
-    toggle.hidden = Boolean(current);
+    header.infoOpen = Boolean(current);
     panel.parentElement.classList.toggle('info-open', Boolean(current)); // the preview narrows beside it
     viewTabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === current)));
     if (!current) return;
     Object.entries(views).forEach(([n, v]) => { v.el.hidden = n !== current; });
     draw();
   }
-  close.addEventListener('click', () => { open(null); toggle.focus(); });
-  toggle.addEventListener('click', () => { open(last); viewTabs.find((b) => b.dataset.view === last)?.focus(); });
-  toggle.hidden = false;
+  close.addEventListener('click', () => { open(null); header.focusInfoToggle(); });
+  header.addEventListener('show-info', () => {
+    open(last);
+    viewTabs.find((b) => b.dataset.view === last)?.focus();
+  });
+  header.infoAvailable = true;
 
   async function refresh() {
     // what is known now; the rest reads "Checking" until AEM and the history answer

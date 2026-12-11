@@ -31,11 +31,12 @@ import { isSourceBus } from './adapters/version-api.js';
 import startPanels from './panels.js';
 import startVersions from './versions.js';
 import imsEmail from './adapters/ims.js';
+import { LOCAL_HOST, appUrl } from './core/model/address.js';
+import './ui/canvas-header/canvas-header.js';
 
 const $ = (id) => document.getElementById(id);
 const V = 1;
 const LAST_APP = 'sc-studio.app';
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/;
 const SITE = /^([a-z0-9-]+)\/([a-z0-9-]+)$/i;
 const FIELD = /^[A-Za-z_][\w-]*$/;
 const DRAFT_MS = 250;
@@ -48,34 +49,6 @@ function channelOrigins(config, org, site) {
     .replace(/\{[a-z]+\}/g, 'x')))
     .map((url) => { try { return new URL(url).origin; } catch { return null; } })
     .filter(Boolean);
-}
-
-/**
- * An http(s) app URL, opened on the preview tier (drafts and previewed records). A bare
- * host gets a scheme, as in Universal Editor: http for localhost, https otherwise.
- */
-function appUrl(input) {
-  const text = input.trim();
-  const local = LOCAL_HOST.test(text.split(/[:/]/)[0]);
-  let url;
-  try {
-    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `${local ? 'http' : 'https'}://${text}`);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'https:' && !(LOCAL_HOST.test(url.hostname) && url.protocol === 'http:')) return null;
-  if (!url.searchParams.has('tier')) url.searchParams.set('tier', 'preview');
-  return url;
-}
-
-/** The location at rest: host and path, no scheme (as Universal Editor shows it). */
-function restingAddress(href) {
-  try {
-    const url = new URL(href);
-    return `${url.host}${url.pathname === '/' ? '' : url.pathname}${url.search}`;
-  } catch {
-    return href;
-  }
 }
 
 function remember(value) {
@@ -97,7 +70,8 @@ function remember(value) {
 export const siteFilesUrl = (org, site, origin = ewOrigin()) => `${origin}/#/${org}/${site}`;
 
 export default function startPageMode({ connected, loadSiteConfig }) {
-  $('page-back').href = `${ewOrigin()}/`;
+  const header = $('header');
+  header.backHref = `${ewOrigin()}/`;
   const frame = $('preview-frame');
   const state = {
     origin: '', org: '', site: '', allowed: false, check: null, edit: true, live: null, path: '', opening: Promise.resolve(), records: [],
@@ -108,7 +82,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   const asked = new URLSearchParams(window.location.search).get('record') ?? '';
   let pendingRecord = asked.startsWith('/') ? asked : '';
 
-  const setStatus = (text, kind = '') => Object.assign($('status'), { textContent: text, className: `status ${kind}` });
+  const setStatus = (text, kind = '') => Object.assign(header, { status: text, statusKind: kind });
   const post = (type, payload = {}) => state.origin
     && frame.contentWindow?.postMessage({ ...payload, v: V, type }, state.origin);
   const els = {
@@ -124,7 +98,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     Object.assign(state, {
       origin: url.origin, org: '', site: '', allowed: false, check: null,
     });
-    $('open-app').href = url.href;
+    header.openHref = url.href;
     const opened = ++opens; // a later open wins
     if (document.readyState === 'complete') frame.src = url.href;
     else window.addEventListener('load', () => { if (opened === opens) frame.src = url.href; }, { once: true });
@@ -149,7 +123,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     }
     if (org !== state.org || name !== state.site || !state.check) {
       Object.assign(state, { org, site: name, allowed: false });
-      Object.assign($('page-back'), { href: siteFilesUrl(org, name), textContent: name, title: `Back to ${org}/${name} in Experience Workspace` });
+      Object.assign(header, { backHref: siteFilesUrl(org, name), backLabel: name });
       // one check per site, shared by the page reports that arrive while it runs
       state.check = connected.then(({ sdk }) => Promise.all([
         loadSiteConfig({ org, site: name }, sdk.token),
@@ -174,7 +148,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       openRecord(path);
     }
     const count = records?.length ?? 0;
-    $('address').title = `${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page`;
+    const recordsHere = `${count} ${count === 1 ? 'record' : 'records'} on this page`;
+    header.addressTitle = `${org}/${name} · ${recordsHere}`;
     setStatus(`${org}/${name} · ${count} ${count === 1 ? 'record' : 'records'} on this page · ${state.edit ? 'click anything to edit it' : 'previewing'}`, 'ok');
   }
 
@@ -187,10 +162,10 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       return;
     }
     if (url.origin !== state.origin) return;
-    $('open-app').href = url.href;
+    header.openHref = url.href;
     url.searchParams.delete('tier'); // Studio adds it; the author never typed it
     state.href = url.href;
-    if (document.activeElement !== $('app-url')) $('app-url').value = restingAddress(url.href);
+    header.href = url.href; // the bar shows it at rest, not while the author types
   }
 
   function sendDraft() {
@@ -199,8 +174,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   }
 
   function showHistory() {
-    $('undo').disabled = !state.live?.canUndo();
-    $('redo').disabled = !state.live?.canRedo();
+    header.canUndo = Boolean(state.live?.canUndo());
+    header.canRedo = Boolean(state.live?.canRedo());
   }
 
   /** Point at the field in the form; focus it when the app can't edit it in place. */
@@ -365,9 +340,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         render: (el) => state.versions.render(el, { email: state.email }),
       } : null),
     });
-    ['channel', 'tier'].forEach((id) => { $(id).hidden = true; });
-    $('address').hidden = false;
-    $('address').after($('status'));
+    header.mode = 'page';
     // Publish works on every record on the page, as in Universal Editor (publish.js)
     connected.then(({ sdk, daFetch }) => wirePublish({
       el: $('publish-btn'),
@@ -387,12 +360,8 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       if (e.target.closest('button, a')) menu.hidePopover();
     }));
 
-    const pickApp = () => {
-      $('app-url').focus();
-      $('app-url').select();
-    };
-    $('undo').addEventListener('click', () => state.live?.undo());
-    $('redo').addEventListener('click', () => state.live?.redo());
+    header.addEventListener('undo', () => state.live?.undo());
+    header.addEventListener('redo', () => state.live?.redo());
     // Ctrl/⌘+Z outside text fields (inside one, the browser's own undo applies)
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -402,49 +371,15 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       else return;
       e.preventDefault();
     });
-    $('change-app').addEventListener('click', pickApp);
-    $('reload-app').addEventListener('click', () => { if (state.origin) frame.src = $('open-app').href; });
-    // two states, as in Universal Editor: at rest the host and path; on click a box with
-    // the scheme as its own segment and the rest of the address selected
-    $('app-url').addEventListener('focus', () => {
-      if (!state.href) return;
-      const url = new URL(state.href);
-      $('app-scheme').textContent = url.protocol.slice(0, -1);
-      $('app-url').value = `${url.host}${url.pathname}${url.search}`;
-      $('app-url').select();
-    });
-    // the scheme segment follows what's typed: localhost is http, other hosts keep theirs
-    $('app-url').addEventListener('input', () => {
-      const typed = $('app-url').value.trim();
-      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(typed)) return;
-      const current = state.href ? new URL(state.href).protocol.slice(0, -1) : 'https';
-      $('app-scheme').textContent = LOCAL_HOST.test(typed.split(/[:/]/)[0]) ? 'http' : current.replace(/^http$/, 'https');
-    });
-    $('app-url').addEventListener('blur', () => {
-      if (state.href) $('app-url').value = restingAddress(state.href);
-    });
-    $('address').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const typed = $('app-url').value.trim();
-      // the scheme segment counts unless the author typed one (localhost is always http)
-      const own = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed) || LOCAL_HOST.test(typed.split(/[:/]/)[0]);
-      open(own || !state.href ? typed : `${$('app-scheme').textContent}://${typed}`);
-      $('app-url').blur();
-    });
-    document.querySelectorAll('#device-menu [data-size]').forEach((b) => b.addEventListener('click', () => {
-      $('device').dataset.size = b.dataset.size;
-      document.querySelectorAll('#device-menu [data-size]').forEach((x) => x.classList.toggle('on', x === b));
-    }));
-    document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
-      state.edit = b.dataset.mode === 'edit';
+    header.addEventListener('reload-app', () => { if (state.origin) frame.src = header.openHref; });
+    header.addEventListener('navigate', (e) => open(e.detail.input));
+    header.addEventListener('device', (e) => { $('device').dataset.size = e.detail.size; });
+    header.addEventListener('mode', (e) => {
+      state.edit = e.detail.edit;
       document.body.classList.toggle('previewing', !state.edit); // like UE: the rail hides, the app fills
-      document.querySelectorAll('[data-mode]').forEach((x) => {
-        x.classList.toggle('on', x === b);
-        x.setAttribute('aria-pressed', String(x === b));
-      });
       post('sc:mode', { edit: state.edit, accepts: state.allowed });
       if (state.allowed) setStatus(state.edit ? 'Click anything in the app to edit it' : 'Previewing: links and buttons work', 'ok');
-    }));
+    });
   }
 
   wireChrome();
@@ -452,8 +387,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   $('live').classList.add('empty'); // until something in the app is selected
 
   const start = new URLSearchParams(window.location.search).get('app') || remember();
-  $('app-url').value = restingAddress(start);
   // reopen the last app (or ?app=): an address on screen with an empty canvas reads as broken
   if (start) open(start);
-  else $('app-url').focus();
+  else header.focusAddress();
 }

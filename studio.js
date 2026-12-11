@@ -54,6 +54,7 @@ import startInfo from './info.js';
 import startVersions from './versions.js';
 import imsEmail from './adapters/ims.js';
 import startReferences from './references.js';
+import './ui/canvas-header/canvas-header.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const DA_SC = 'https://da-sc.adobeaem.workers.dev';
@@ -134,13 +135,11 @@ function channelsFor(config, schema) {
 }
 
 function setStatus(text, kind = '') {
-  const el = $('status');
-  el.textContent = text;
-  el.className = `status ${kind}`;
+  Object.assign($('header'), { status: text, statusKind: kind });
 }
 
 function fitDevice() {
-  const ch = channels[$('channel').selectedIndex];
+  const ch = channels[$('header').channel];
   if (!ch) return;
   const { device } = ch; // each channel row names its device
   const wrap = $('device-wrap').getBoundingClientRect();
@@ -154,10 +153,10 @@ function fitDevice() {
 }
 
 function render() {
-  const ch = channels[$('channel').selectedIndex];
+  const ch = channels[$('header').channel];
   if (!ch) return;
   const src = fill(ch.url, ctx.doc, tier);
-  $('open').href = src;
+  $('header').openHref = src;
   // Cache-bust so a refresh after Send never shows a stale page.
   const url = new URL(src);
   url.searchParams.set('studio', Date.now().toString(36));
@@ -170,7 +169,7 @@ function render() {
 function pageLink() {
   if (!switcher || !ctx) return;
   const from = new URLSearchParams(window.location.search).get('from') ?? '';
-  const ch = channels[$('channel').selectedIndex];
+  const ch = channels[$('header').channel];
   const app = /^https?:\/\//.test(from) ? from : (ch ? fill(ch.url, ctx.doc, 'preview') : '');
   switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
 }
@@ -251,13 +250,13 @@ async function watch() {
 }
 
 function wire() {
-  $('channel').addEventListener('change', render);
-  $('reload').addEventListener('click', render);
-  document.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => {
-    tier = b.dataset.tier;
-    document.querySelectorAll('[data-tier]').forEach((x) => x.classList.toggle('on', x === b));
+  const header = $('header');
+  header.addEventListener('channel', render);
+  header.addEventListener('reload', render);
+  header.addEventListener('tier', (e) => {
+    tier = e.detail.tier;
     render();
-  }));
+  });
   window.addEventListener('message', (e) => {
     const frame = $('preview-frame');
     if (e.source !== frame.contentWindow) return;
@@ -392,14 +391,12 @@ async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
 let showHistory = () => {};
 function undoRedo(active) {
+  const header = $('header');
   showHistory = () => {
-    $('undo').disabled = !active()?.canUndo();
-    $('redo').disabled = !active()?.canRedo();
+    header.canUndo = Boolean(active()?.canUndo());
+    header.canRedo = Boolean(active()?.canRedo());
   };
-  ['undo', 'redo'].forEach((id) => {
-    $(id).classList.remove('pm'); // shown in record mode too
-    $(id).addEventListener('click', () => active()?.[id]());
-  });
+  ['undo', 'redo'].forEach((type) => header.addEventListener(type, () => active()?.[type]()));
   // Ctrl/⌘+Z outside text fields (inside one, the browser's own undo applies)
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -503,7 +500,7 @@ async function liveForm(sdk, doc, config) {
     imsEmail(sdk.token).then((e) => { email = e; });
     const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
     info = startInfo({
-      toggle: $('info-toggle'),
+      header: $('header'),
       panel: $('info-panel'),
       doc,
       daFetch,
@@ -552,7 +549,7 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   const config = await loadSiteConfig(doc, token);
   const schema = await liveForm(sdk, doc, config);
   channels = channelsFor(config, schema);
-  $('channel').replaceChildren(...channels.map((c) => new Option(c.label)));
+  Object.assign($('header'), { channels: channels.map((c) => c.label), channel: 0 });
   if (!channels.length) {
     setStatus('No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
     return;
