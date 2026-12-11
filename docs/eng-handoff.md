@@ -163,6 +163,13 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     the app's page). Rules in `core/model/page-outline.js`. Tests 416/416. Smoke-tested on WKND
     (Patagonia landing page): rows, levels, keyboard fold and moves, a click opening the record
     with its field marked.
+  - [x] Page: `sc-page-metadata`, as EW's page metadata (da-live `canvas/ew-page-metadata`)
+    when the page can't be changed: "Page Metadata", each value of the head the app rendered in
+    a read-only nx2 field. Beyond EW: under each value, the fields on the page that show it (a
+    click selects one) or "Set by the app"; and when the site has a document at this path, a
+    link to open it in the page editor. Not taken: add and delete (a headless app builds its
+    head in code). Rules in `core/model/page-metadata.js`. Tests 417/417. Smoke-tested on WKND
+    (Patagonia landing page): title, description and robots read-only; the "From" line.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
