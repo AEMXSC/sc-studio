@@ -170,6 +170,18 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     link to open it in the page editor. Not taken: add and delete (a headless app builds its
     head in code). Rules in `core/model/page-metadata.js`. Tests 417/417. Smoke-tested on WKND
     (Patagonia landing page): title, description and robots read-only; the "From" line.
+  - [x] Header: `sc-canvas-header`, the bar over the app or the channel, as EW's canvas header
+    (da-live `canvas/ew-canvas-header`): its three groups, nx2 action buttons and segmented
+    control, one element for both modes (`mode`). Page mode: back to the site, undo and redo;
+    the app's address (as Universal Editor's location: host and path at rest, the scheme as its
+    own segment while typing) and Edit | Preview; device, the app in a new tab, Send (slotted)
+    and More. Record mode: undo and redo; channel and Draft | Live; the channel in a new tab,
+    reload, and the details toggle (`info.js` sets `infoOpen`; the bar keeps one line). It
+    fires events (`undo`, `navigate`, `mode`, `device`, `tier`…) that `page.js`, `studio.js` and
+    `info.js` listen to, instead of reaching for its IDs. Not taken: EW's Layout | Content |
+    Split and comments (an app has no document view). Address rules in `core/model/address.js`.
+    Tests 425/425. Smoke-tested on WKND in both modes: address focus and rest, Edit | Preview,
+    device sizes, More, Draft | Live, reload, the details panel opening and closing.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
