@@ -22,8 +22,11 @@
  * Extends EW's element by its field renderer (_renderPrimitive), da-live's internals: a
  * public extension point for this is on the list for Engineering (docs/eng-handoff.md).
  *
- * An image (an asset by the model, or named as one: image, photo…) is Studio's image card,
- * with Upload and AEM Assets (image-field.js).
+ * An image the model stores on the SDK's shared Image (`$ref` …/schemas/shared/image) is
+ * EW's own asset field, with the sources Studio gives it (sources.js). A plain text field that
+ * holds an image URL (named image, photo…, or an asset by the model's annotation), as older
+ * models do, is Studio's image card instead (image-field.js), until those models move to the
+ * shared Image.
  *
  * Adds `fields` (annotatedFields(schema)), `choices` (Map field → [{ value, label }]),
  * `onOpen` (path → open that record) and `images` (assets.js imageSource).

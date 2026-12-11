@@ -29,6 +29,7 @@ import { buildAssetSelectorProps } from 'https://da.live/nx2/utils/aem-assets/se
 // eslint-disable-next-line import/no-unresolved
 import { createImagesOnlyFilterSchema } from 'https://da.live/nx2/utils/aem-assets/filter-schema.js';
 import { isImageField, damFolder, fileName } from './core/model/assets.js';
+import { isSourceBus } from './adapters/version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const SELECTOR_URL = 'https://experience.adobe.com/solutions/CQ-assets-selectors/static-assets/resources/assets-selectors.js';
@@ -66,8 +67,11 @@ async function uploadImage({ file, doc, daFetch }) {
   return href ? { href } : { error: 'The upload didn\'t return the file\'s address.' };
 }
 
-/** Opens the selector in a dialog. Resolves with { href, alt }, { error }, or null when closed. */
-async function chooseImage(repoConfig, token, folder) {
+/**
+ * Opens the selector in a dialog. Resolves with { href, alt, name }, { error }, or null when
+ * closed. `imagesOnly` (the default) limits it to images, as an image field needs.
+ */
+async function chooseImage(repoConfig, token, folder, { imagesOnly = true } = {}) {
   const selectors = await loadSelector();
   if (typeof selectors?.renderAssetSelector !== 'function') return { error: 'The AEM Assets selector could not be loaded.' };
   const dialog = Object.assign(document.createElement('dialog'), { className: 'picker' });
@@ -88,7 +92,7 @@ async function chooseImage(repoConfig, token, folder) {
     const props = buildAssetSelectorProps({
       imsToken: token,
       repoConfig,
-      filterSchema: createImagesOnlyFilterSchema(),
+      filterSchema: imagesOnly ? createImagesOnlyFilterSchema() : undefined,
       onClose: () => finish(null),
       handleSelection: ([asset] = []) => {
         if (!asset) return finish(null);
@@ -96,8 +100,8 @@ async function chooseImage(repoConfig, token, folder) {
           href, alt, isImage, error,
         } = resolveAssetSelection({ asset, repoConfig });
         if (error) return finish({ error });
-        if (!isImage) return finish({ error: 'Only images can be chosen here.' });
-        return finish({ href, alt });
+        if (imagesOnly && !isImage) return finish({ error: 'Only images can be chosen here.' });
+        return finish({ href, alt, name: asset.name });
       },
     });
     // open where the current image lives (the selector takes a path on author tiers)
@@ -113,16 +117,36 @@ const button = (className, text, label) => {
 };
 
 /**
- * The image sources for a record (upload into its media; AEM Assets when the site has a
- * repository), for Experience Workspace's form (ui/form/image-field.js). Each resolves with
- * { href, alt }, { error } or null.
+ * The image sources for a record, signed in with Studio's token, for Experience Workspace's
+ * form (ui/form): `upload(file)` into the record's media, `aem(folder, { imagesOnly })` (AEM
+ * Assets, when the site has a repository) and `postMedia(path, file)`, the upload EW's own
+ * uploader makes (a DA source path, /org/site/…). The choosers resolve with { href, alt },
+ * { error } or null.
  */
 export function imageSource({
   repoConfig, token, doc, daFetch,
 }) {
   return {
     upload: (file) => uploadImage({ file, doc, daFetch }),
-    aem: repoConfig ? (folder) => chooseImage(repoConfig, token, folder) : null,
+    aem: repoConfig ? (folder, options) => chooseImage(repoConfig, token, folder, options) : null,
+    // as nx2's source.uploadMedia: Helix 6 sites upload to the media bus and keep a path
+    // relative to the page (./media_…); other sites store the file in DA
+    postMedia: async (fullPath, file) => {
+      const [, org, site, ...rest] = fullPath.split('/');
+      if (await isSourceBus(daFetch, org, site)) {
+        const resp = await daFetch(`https://api.aem.live/${org}/sites/${site}/media/${rest.join('/')}`, {
+          method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream' },
+        });
+        if (!resp.ok) return resp;
+        const { uri } = await resp.json();
+        const page = `https://main--${site}--${org}.aem.page/`;
+        const contentUrl = uri?.startsWith(page) ? `./${uri.slice(page.length)}` : uri;
+        return new Response(JSON.stringify({ source: { contentUrl } }), { status: 200 });
+      }
+      const body = new FormData();
+      body.append('data', file);
+      return daFetch(`${DA_ADMIN}/source${fullPath}`, { method: 'POST', body });
+    },
   };
 }
 

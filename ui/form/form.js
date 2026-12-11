@@ -18,7 +18,8 @@
  * (blocks/form/views/editor.js), loaded from da.live as Studio loads nx2, on Studio's SDK
  * engine. It wires the element as EW's <ew-form-editor> does: the engine, its state after
  * every change, the selection (`nav`, a counter so the same field can be selected again) and
- * the site's asset sources. Saving stays Studio's (core/session/store.js listens to the same
+ * the site's asset sources (EW's, on Studio's token: sources.js) and the origin media bus
+ * images preview from. Saving stays Studio's (core/session/store.js listens to the same
  * engine). Studio's own fields (a reference's picker with Open) come in through
  * <sc-form-fields>, EW's element extended (form-fields.js).
  *
@@ -29,27 +30,10 @@
  * changed; `select(pointer)` to go to a field (the Outline's jump).
  */
 import { LitElement, html, nothing } from 'da-lit';
-import { DA, NAV_ORIGIN } from './ew.js';
+import { NAV_ORIGIN } from './ew.js';
+import assetSources, { previewOrigin } from './sources.js';
 import './form-fields.js';
 import { referenceChoices } from '../../annotations.js';
-
-/** The site's asset sources (upload, AEM Assets), as EW's form loads them; none if they fail. */
-async function assetSources({ org, site, path }) {
-  try {
-    const { loadAssetSetup } = await import(`${DA}/blocks/form/assets/setup.js`);
-    // as EW's document details: the site, and the folder an upload goes to
-    const folder = path.slice(0, path.lastIndexOf('/'));
-    const details = {
-      owner: org, repo: site, parent: `/${org}/${site}${folder}`, name: path.split('/').pop(),
-    };
-    const { sources } = await loadAssetSetup({ details, isCurrent: () => true });
-    return sources;
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.warn('form: asset sources unavailable, image fields take a URL', error);
-    return undefined;
-  }
-}
 
 class ScForm extends LitElement {
   static properties = {
@@ -72,7 +56,9 @@ class ScForm extends LitElement {
       this._state = this.engine.getState();
       this._nav = { pointer: '/data', origin: null, seq: 0 };
     }
-    if (changed.has('doc') && this.doc) assetSources(this.doc).then((s) => { this._sources = s; });
+    if ((changed.has('doc') || changed.has('images')) && this.doc && this.images) {
+      this._sources = assetSources(this.doc, this.images);
+    }
     if ((changed.has('doc') || changed.has('fields')) && this.doc && this.fields) this.loadChoices();
   }
 
@@ -103,6 +89,7 @@ class ScForm extends LitElement {
       .nav=${this._nav}
       .onSelect=${(pointer, origin) => this.select(pointer, origin)}
       .assetSources=${this._sources}
+      .previewOrigin=${this.doc ? previewOrigin(this.doc) : undefined}
       .fields=${this.fields}
       .choices=${this._choices}
       .onOpen=${this.onOpen}
