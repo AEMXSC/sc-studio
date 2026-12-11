@@ -397,10 +397,7 @@ select {
 
 /* Publish, like Universal Editor's: destination cards, then the items with their status */
 /* page mode sends from its own toolbar: the record's Send and its menu stay out of the side panel */
-.page-mode #live-preview,
-.page-mode #live-publish,
 .page-mode #live-send,
-.page-mode #send-panel,
 .page-mode #live-more,
 .page-mode #live-more-menu {
   display: none;
@@ -2255,8 +2252,6 @@ body {
 
 #live-more { anchor-name: --live-more; }
 #live-more-menu { position-anchor: --live-more; }
-#live-send { anchor-name: --send; }
-#send-panel { position-anchor: --send; }
 
 .send {
   display: inline-flex;
@@ -2276,39 +2271,6 @@ body {
 
 .send:hover {
   background: var(--s2-blue-1000, #2c4ff0);
-}
-
-.send-panel {
-  width: 300px;
-  padding: 12px;
-}
-
-.send-panel:popover-open {
-  display: grid;
-  gap: 8px;
-}
-
-.send-option {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 14px;
-  border: 2px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--ink);
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.send-option:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--s2-blue-100, #f5f9ff);
-}
-
-.send-option:disabled {
-  color: var(--s2-gray-400, #c6c6c6);
-  cursor: default;
 }
 
 /* Draft | Live, in the same segmented control as Editor | JSON preview */

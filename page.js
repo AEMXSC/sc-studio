@@ -112,7 +112,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   const post = (type, payload = {}) => state.origin
     && frame.contentWindow?.postMessage({ ...payload, v: V, type }, state.origin);
   const els = {
-    form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'),
+    form: $('live-form'), status: $('live-status'), send: $('live-send'),
   };
 
   function open(input) {

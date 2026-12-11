@@ -68,12 +68,6 @@ const LOCAL = window.location.hostname === 'localhost';
 
 const $ = (id) => document.getElementById(id);
 
-// Send, as in Experience Workspace's page editor: choosing Preview or Preview & Publish closes the
-// popover; the editor's status line then reports the progress
-document.addEventListener('click', (e) => {
-  const option = e.target.closest('.send-option');
-  if (option) option.closest('[popover]')?.hidePopover();
-});
 let ctx;
 let channels = [];
 let tier = 'preview';
@@ -465,7 +459,7 @@ async function liveForm(sdk, doc, config) {
       },
       token: sdk.token,
       els: {
-        form: $('live-form'), status: $('live-status'), preview: $('live-preview'), publish: $('live-publish'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
+        form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
       },
       onDraft: () => {
         queueDraft();

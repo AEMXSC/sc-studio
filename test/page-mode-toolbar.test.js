@@ -47,7 +47,7 @@ const KEPT_IN_PAGE_MODE = new Set(['live-json-toggle', 'live-status']);
 
 test('page mode hides every action of the record toolbar, so it shows one Send', () => {
   const head = liveHead();
-  const ids = [...head.matchAll(/<(button|a|div)\b[^>]*\bid="([^"]+)"[^>]*>/g)]
+  const ids = [...head.matchAll(/<(button|a|div|sc-[a-z-]+)\b[^>]*\bid="([^"]+)"[^>]*>/g)]
     .filter(([tag, el]) => el !== 'div' || /\bpopover\b/.test(tag))
     .map(([, , id]) => id)
     .filter((id) => !KEPT_IN_PAGE_MODE.has(id));

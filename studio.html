@@ -89,11 +89,7 @@
           <div class="menu" id="live-more-menu" popover>
             <a id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in the schema editor, in a new tab" hidden>Edit model</a>
           </div>
-          <button type="button" class="send" id="live-send" popovertarget="send-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
-          <div class="panel send-panel" id="send-panel" popover>
-            <button type="button" class="send-option" id="live-preview" disabled>Preview</button>
-            <button type="button" class="send-option" id="live-publish" disabled>Preview &amp; Publish</button>
-          </div>
+          <sc-send id="live-send" disabled></sc-send>
         </div>
         <!-- page mode: the record's name and a way to the whole record, as Contentful and Contentstack head their edit panels -->
         <div class="record-bar" id="record-bar" hidden>

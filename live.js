@@ -20,8 +20,8 @@
  * Apache-2.0) by Kunwar Saluja.
  *
  * The record's state lives in its store (core/session/store.js): saving, undo, Preview and
- * Publish. This view draws the form (form.js), the state line and the buttons from the store's
- * bus, and sends the author's clicks to the store.
+ * Publish. This view draws the form (form.js), the state line and Send (ui/send) from the
+ * store's bus, and sends the author's clicks to the store.
  */
 import { createEngine } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
@@ -30,10 +30,10 @@ import { fragmentFields } from './core/model/fragments.js';
 import { annotateForm } from './annotations.js';
 import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
-import { busy as showBusy, toast } from './notify.js';
 import { RecordStore } from './core/session/store.js';
 import { createRecordRepository } from './adapters/record-repository.js';
 import { studioRecordUrl } from './adapters/shell.js';
+import './ui/send/send.js';
 
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
@@ -79,11 +79,9 @@ export async function startLiveForm({
   }
   const { engine, schema, schemaName } = store;
 
-  // Preview and Publish wait for a valid record, and for nothing else to run
+  // Send waits for a valid record, and for nothing else to run
   const showButtons = () => {
-    const blocked = sourceOnly || store.busy || store.errors > 0;
-    els.preview.disabled = blocked;
-    els.publish.disabled = blocked;
+    els.send.disabled = sourceOnly || store.busy || store.errors > 0;
   };
   offs.push(bus.busyState.subscribe(({ busy }) => {
     els.form.inert = busy;
@@ -126,18 +124,18 @@ export async function startLiveForm({
     if (!document.hidden && await store.changedElsewhere()) window.location.reload();
   }, { signal });
 
-  const publish = async (steps) => {
-    if (store.busy) return;
-    const live = steps === PUBLISH;
-    const done = showBusy(live ? els.publish : els.preview, live ? 'Publishing…' : 'Previewing…');
-    const { ok, error } = await store.publish(steps);
-    done(ok, live ? '✓ Published' : '✓ Previewed');
-    if (!ok) toast(error, 'error');
-    else toast(live ? 'Published to Live' : 'Sent to Preview', 'success');
-  };
   els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
-  els.preview.addEventListener('click', () => publish(PREVIEW), { signal });
-  els.publish.addEventListener('click', () => publish(PUBLISH), { signal });
+  /** @type {import('./ui/send/send.js').SendSource} */
+  els.send.source = {
+    status: async () => {
+      const status = await store.repository.status();
+      return status.ok ? status : null;
+    },
+    send: async (target) => {
+      const { ok, error } = await store.publish(target === 'live' ? PUBLISH : PREVIEW);
+      return { ok, error: error ?? 'Something else is still running. Try again in a moment.' };
+    },
+  };
 
   const pickers = addPickers(engine, fragmentFields(schema), doc, token);
   const annotations = annotateForm(engine, annotatedFields(schema), {
