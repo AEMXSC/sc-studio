@@ -214,7 +214,13 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       // one check per site, shared by the page reports that arrive while it runs
       state.check = connected.then(({ sdk }) => Promise.all([
         loadSiteConfig({ org, site: name }, sdk.token),
-        loadSiteConfig({ org, site: '' }, sdk.token), // the org config, where EW also looks for AEM Assets
+        // the org config, where EW also looks for AEM Assets: DA answers 401 to an author who isn't
+        // the org's admin, and without it only AEM Assets is off, so it never stops the check
+        loadSiteConfig({ org, site: '' }, sdk.token).catch((error) => {
+          // eslint-disable-next-line no-console
+          console.warn('AEM Assets for image fields is off:', error.message);
+          return {};
+        }),
       ])).then(([config, orgConfig]) => {
         state.repo = repositoryConfig(config, orgConfig);
         state.config = config;
