@@ -108,6 +108,9 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     confirms in nx2's dialog. Tests 62/62. Smoke-tested on WKND in both modes: list, filter,
     change groups, new-version row, the ⋯ menu, Compare (a difference and "Same as now.") and
     closing it from Current. Restore was not run on a demo record.
+    Beyond EW's panel: opening "N changes" shows what those edits changed (the fields that
+    differ between the saved versions on either side, or now for the newest group), and every
+    comparison marks only the changed text. EW's history records who and when, not what.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
