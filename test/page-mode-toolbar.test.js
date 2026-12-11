@@ -21,9 +21,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const html = read('studio.html');
-const toolbar = read('ui/form/form-toolbar.js');
+const html = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../studio.css', import.meta.url), 'utf8');
+const toolbar = readFileSync(new URL('../ui/form/form-toolbar.js', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../ui/page/page.js', import.meta.url), 'utf8');
 
 // the record toolbar's markup: from <sc-form-toolbar id="live-toolbar"> to its closing tag
 const record = html.match(/<sc-form-toolbar\b[^>]*\bid="live-toolbar"[^>]*>([\s\S]*?)<\/sc-form-toolbar>/);
@@ -35,7 +36,7 @@ test('the record toolbar slots its Send, which the compact toolbar leaves out', 
 });
 
 test('page mode makes the record toolbar compact', () => {
-  assert.match(read('ui/page/page.js'), /\$\('live-toolbar'\)\.compact = true/);
+  assert.match(page, /\$\('live-toolbar'\)\.compact = true/);
 });
 
 test('the "···" menu is drawn only for a record with a model to edit, and not when compact', () => {
@@ -44,7 +45,7 @@ test('the "···" menu is drawn only for a record with a model to edit, and not
 
 test('page mode keeps its own Send', () => {
   assert.match(html, /id="publish-btn"/);
-  assert.ok(!/\.page-mode #publish-btn/.test(read('studio.css')));
+  assert.ok(!/\.page-mode #publish-btn/.test(css));
 });
 
 test('page mode has a back link to the site\'s files, like record mode\'s header', () => {
