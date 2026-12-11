@@ -149,6 +149,13 @@ class ScSend extends LitElement {
     this._chosen = next;
   }
 
+  /** Opens the list on Modified, or on All when nothing needs sending. */
+  showItems() {
+    const modified = this._items.some((item) => itemState(item, this._target) !== 'done');
+    this._filter = modified ? 'modified' : 'all';
+    this._view = 'items';
+  }
+
   toggle() {
     if (this.popover.open) {
       this.popover.close();
@@ -157,7 +164,6 @@ class ScSend extends LitElement {
     this._target = 'preview';
     this._copied = null;
     this._view = 'main';
-    this._filter = 'modified';
     this.popover.show({ anchor: this.shadowRoot.querySelector('.send-btn'), placement: 'below-end' });
     this.loadStatus();
   }
@@ -221,7 +227,7 @@ class ScSend extends LitElement {
       <div class="items-row">
         <span>${this._items ? `${this._chosen.size} of ${total} ${total === 1 ? 'record' : 'records'} selected` : 'Checking status…'}</span>
         <button type="button" class="nx-action-btn-quiet" ?disabled=${!total}
-          @click=${() => { this._view = 'items'; }}>View</button>
+          @click=${() => this.showItems()}>View</button>
       </div>`;
   }
 
