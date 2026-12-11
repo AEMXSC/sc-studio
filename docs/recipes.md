@@ -50,7 +50,7 @@ Image and File schemas use EW's asset field).
 a message or a field.
 
 1. **Send or handle it** in `bridge.js` (a classic script: no imports, no modules).
-2. **Handle it in Studio** in `ui/page/page.js`'s message listener.
+2. **Handle it in Studio** in `ui/page/bridge.js`'s message listener.
 3. **Document it** in the comment at the top of `bridge.js` and in
    [spec.md](spec.md#the-bridge-page-mode).
 

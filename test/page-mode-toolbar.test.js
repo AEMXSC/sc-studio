@@ -24,7 +24,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../studio.css', import.meta.url), 'utf8');
 const toolbar = readFileSync(new URL('../ui/form/form-toolbar.js', import.meta.url), 'utf8');
-const page = readFileSync(new URL('../ui/page/page.js', import.meta.url), 'utf8');
+const chrome = readFileSync(new URL('../ui/page/chrome.js', import.meta.url), 'utf8');
 
 // the record toolbar's markup: from <sc-form-toolbar id="live-toolbar"> to its closing tag
 const record = html.match(/<sc-form-toolbar\b[^>]*\bid="live-toolbar"[^>]*>([\s\S]*?)<\/sc-form-toolbar>/);
@@ -36,7 +36,7 @@ test('the record toolbar slots its Send, which the compact toolbar leaves out', 
 });
 
 test('page mode makes the record toolbar compact', () => {
-  assert.match(page, /\$\('live-toolbar'\)\.compact = true/);
+  assert.match(chrome, /\$\('live-toolbar'\)\.compact = true/);
 });
 
 test('the "···" menu is drawn only for a record with a model to edit, and not when compact', () => {
