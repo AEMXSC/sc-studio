@@ -24,6 +24,7 @@
  * store's bus, and sends the author's clicks to the store.
  */
 import { createEngine } from '../../tools/deps/da-sc-sdk/dist/index.js';
+import getNx2 from '../shared/nx.js';
 import chooseFragment from './fragment-picker.js';
 import { fragmentFields } from '../../core/model/fragments.js';
 import { taxonomySheet } from '../../adapters/site-data.js';
@@ -36,6 +37,9 @@ import { studioRecordUrl } from '../../adapters/shell.js';
 import '../send/send.js';
 import './form.js';
 
+await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
+
+const VIEWS = [{ value: 'form', label: 'Editor' }, { value: 'json', label: 'JSON preview' }];
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
@@ -66,10 +70,7 @@ export async function startLiveForm({
     if (!els.json) return;
     els.json.hidden = view !== 'json';
     els.form.hidden = view === 'json';
-    els.jsonToggle?.querySelectorAll('[data-view]').forEach((b) => {
-      b.classList.toggle('is-selected', b.dataset.view === view);
-      b.setAttribute('aria-pressed', String(b.dataset.view === view));
-    });
+    if (els.jsonToggle) els.jsonToggle.value = view;
   };
   showView('form');
   offs.push(bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
@@ -103,11 +104,10 @@ export async function startLiveForm({
       }));
   }
   if (els.json && els.jsonToggle) {
+    els.jsonToggle.items = VIEWS;
     els.jsonToggle.hidden = false;
-    els.jsonToggle.addEventListener('click', (e) => {
-      const view = e.target.closest('[data-view]')?.dataset.view;
-      if (!view) return;
-      showView(view);
+    els.jsonToggle.addEventListener('change', (e) => {
+      showView(e.detail.value);
       showJson();
     }, { signal });
   }

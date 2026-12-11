@@ -66,10 +66,7 @@
              record stands, then "···" (secondary actions) and Send (Preview, or Preview & Publish) -->
         <div class="live-head">
           <!-- Editor | JSON preview, as the page editor's Layout | Content -->
-          <div class="segmented" id="live-json-toggle" role="group" aria-label="View" hidden>
-            <button type="button" class="segment is-selected" data-view="form" aria-pressed="true">Editor</button>
-            <button type="button" class="segment" data-view="json" aria-pressed="false" title="The record as JSON, as Experience Workspace stores it (read-only)">JSON preview</button>
-          </div>
+          <nx-segmented-btn id="live-json-toggle" label="View" hidden></nx-segmented-btn>
           <span id="live-status" class="status" role="status">Loading…</span>
           <button type="button" class="icon" id="live-more" popovertarget="live-more-menu" title="More" aria-label="More actions for this record"><i class="i i-more" aria-hidden="true"></i></button>
           <div class="menu" id="live-more-menu" popover>

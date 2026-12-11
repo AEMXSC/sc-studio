@@ -602,38 +602,6 @@ select {
   display: none;
 }
 
-/* Form | JSON: SC Model Editor's segmented switch (da-nx nx-segmented-btn), in its S2 values */
-.segmented {
-  display: inline-flex;
-  gap: 2px;
-  align-items: center;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--s2-gray-100, #e9e9e9);
-}
-
-.segmented[hidden] {
-  display: none;
-}
-
-.segmented .segment {
-  height: 24px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  color: var(--s2-gray-700, #505050);
-  font-weight: 700;
-}
-
-.segmented .segment.is-selected {
-  background: #fff;
-  color: #292929;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-}
 
 /* the record as JSON, read-only, coloured as SC Model Editor's Schema view */
 .live-json {
@@ -664,7 +632,6 @@ select {
 
 /* the narrow rail of a page built from sections: one line per control, the visual-editor
    link as its icon (its title names it), the action row wraps rather than squeezing */
-.segmented .segment,
 .live-head a,
 .live-head button {
   white-space: nowrap;
@@ -678,16 +645,6 @@ select {
 .menu button:hover,
 .menu a:hover {
   background: var(--bg);
-}
-
-.segmented .segment:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.segmented .segment:hover:not(.is-selected) {
-  background: #e1e1e1;
-  color: #131313;
 }
 
 /* record mode: a readable form width, not half the screen */
