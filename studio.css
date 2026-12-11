@@ -32,9 +32,9 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  background: var(--bg);
   color: var(--ink);
   font: 14px/1.4 var(--s2-font-family, "Adobe Clean", system-ui, sans-serif);
+  background: var(--s2-gray-50, #f8f8f8);
 }
 
 button,
@@ -45,9 +45,9 @@ select {
 select {
   height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
   background: var(--panel);
+  border: 2px solid var(--field-line);
+  border-radius: var(--s2-corner-radius-500, 8px);
 }
 
 .ghost {
@@ -73,6 +73,8 @@ select {
   flex: 1;
   grid-template-columns: minmax(420px, 1fr) minmax(360px, 1fr) auto;
   min-height: 0;
+  gap: 12px;
+  padding: 0 0 12px;
 }
 
 /* the tool panel (tools.js, <sc-tool-panel>): a card on the right, as Experience Workspace's */
@@ -90,7 +92,10 @@ select {
 }
 
 .form-pane {
-  border-right: 1px solid var(--line);
+  overflow: hidden;
+  border-right: 0;
+  border-radius: 16px;
+  background: var(--panel);
 }
 
 .form-pane iframe {
@@ -103,6 +108,8 @@ select {
 /* the bar over the preview (ui/canvas-header): its look is its own; here, where it sits */
 .preview-head {
   flex: none;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
 }
 
 .status {
@@ -128,6 +135,7 @@ select {
   flex: 1;
   overflow: hidden;
   background: repeating-conic-gradient(#eee 0% 25%, #f6f6f6 0% 50%) 0 0 / 24px 24px;
+  border-radius: 0 0 16px 16px;
 }
 
 .device {
@@ -164,17 +172,22 @@ select {
 .primary {
   height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  background: var(--ink);
+  border: 0;
+  border-radius: var(--s2-corner-radius-800, 16px);
+  background: var(--accent);
   color: #fff;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.13s ease-out;
 }
 
 .ghost:disabled,
 .primary:disabled {
-  opacity: 0.4;
+  opacity: 1;
   cursor: default;
+  border-color: transparent;
+  background: var(--s2-gray-100, #e9e9e9);
+  color: var(--s2-gray-400, #c6c6c6);
 }
 
 /* ---- Live form (form source "live"); field styles adapted from Frescopa Studio ---- */
@@ -188,10 +201,11 @@ select {
 .live-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  min-height: 48px;
+  padding: 8px 12px 8px 16px;
+  gap: 8px;
 }
 
 .live-form {
@@ -269,15 +283,16 @@ select {
   align-items: center;
   max-width: min(560px, 90vw);
   padding: 12px 16px;
-  border-radius: 8px;
   background: var(--accent);
   color: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
   translate: -50% 0;
+  border-radius: var(--s2-corner-radius-500, 8px);
+  font-weight: 700;
 }
 
 .toast.error {
-  background: var(--err);
+  background: var(--s2-red-900, #d31510);
 }
 
 .toast svg {
@@ -383,14 +398,14 @@ select {
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
   background: none;
   color: var(--ink);
   cursor: pointer;
+  border-radius: 8px;
 }
 
 .icon:hover {
-  background: #e6e6e6;
+  background: var(--s2-gray-100, #e9e9e9);
 }
 
 .icon svg {
@@ -476,7 +491,9 @@ select {
   font-size: 12px;
 }
 
-.record-field .icon { anchor-name: --record; }
+.record-field .icon { anchor-name: --record;
+  margin-left: auto;
+  font-weight: 400; }
 #record-menu { position-anchor: --record; }
 
 .page-mode .device[data-size="tablet"],
@@ -526,10 +543,10 @@ select {
   flex: none;
   gap: 4px;
   align-items: center;
-  color: var(--accent);
-  font-weight: 600;
   font-size: 13px;
   text-decoration: none;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .open-record[hidden] {
@@ -544,7 +561,7 @@ select {
   width: 14px;
   height: 14px;
   fill: none;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -572,11 +589,6 @@ select {
   margin: 0;
   padding: 8px 20px;
   font-weight: 600;
-}
-
-.record-field .icon {
-  margin-left: auto;
-  font-weight: 400;
 }
 
 .field-icon {
@@ -715,12 +727,14 @@ select {
 }
 
 .shared-note {
-  margin: 0;
-  padding: 10px 20px;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
-  color: var(--muted);
-  font-size: 12px;
+  margin: 12px 16px;
+  padding: 12px 16px;
+  border: 2px solid var(--s2-blue-900, #3b63fb);
+  border-radius: var(--s2-corner-radius-800, 16px);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
 }
 
 /* Form | JSON: SC Model Editor's segmented switch (da-nx nx-segmented-btn), in its S2 values */
@@ -730,7 +744,7 @@ select {
   align-items: center;
   padding: 2px;
   border-radius: 9px;
-  background: #e9e9e9;
+  background: var(--s2-gray-100, #e9e9e9);
 }
 
 .segmented[hidden] {
@@ -743,11 +757,11 @@ select {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #505050;
   font: inherit;
   font-size: 12px;
-  font-weight: 500;
   cursor: pointer;
+  color: var(--s2-gray-700, #505050);
+  font-weight: 700;
 }
 
 .segmented .segment:hover:not(.is-selected) {
@@ -787,6 +801,7 @@ select {
 
 .tok-key { color: rgb(29 62 207); }
 .tok-string { color: rgb(2 93 60); }
+
 .tok-number,
 .tok-literal { color: rgb(144 51 0); }
 
@@ -795,8 +810,9 @@ select {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 14px 20px 10px;
   background: var(--panel);
+  min-height: 56px;
+  padding: 8px 12px 0 16px;
 }
 
 .record-switch[hidden] {
@@ -846,7 +862,7 @@ select {
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -883,18 +899,21 @@ body:not(.page-mode) .studio .live-form {
   gap: 6px;
   align-items: center;
   margin-left: auto;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
   text-decoration: none;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .switch-page:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  background: var(--s2-gray-100, #e9e9e9);
+  color: var(--ink);
 }
 
 .switch-page[hidden] {
@@ -905,7 +924,7 @@ body:not(.page-mode) .studio .live-form {
   width: 16px;
   height: 16px;
   fill: none;
-  stroke: currentColor;
+  stroke: currentcolor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -923,6 +942,7 @@ body:not(.page-mode) .studio .live-form {
 
 .record-view #record-switch { grid-area: switch; }
 .record-view #live .live-head { grid-area: head; }
+
 .record-view #live-form,
 .record-view #live-json { grid-area: main; }
 .record-view #nested { grid-area: 1 / 1 / -1 / -1; }
@@ -935,7 +955,7 @@ body:not(.page-mode) .studio .live-form {
 }
 
 /* laptop screens (15-17"): the Outline narrows (each row names its field on hover) */
-@media (max-width: 1599px) {
+@media (width <= 1599px) {
   .record-view #live:not([hidden]) {
     grid-template-columns: 160px minmax(0, 1fr);
   }
@@ -955,7 +975,7 @@ body:not(.page-mode) .studio .live-form {
 }
 
 .info-body {
-  padding: 12px 16px 20px;
+  padding: 16px 16px 24px;
 }
 
 .info-body[hidden] {
@@ -964,8 +984,9 @@ body:not(.page-mode) .studio .live-form {
 
 .info-note {
   margin: 0;
-  color: var(--muted);
   font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
 }
 
 .info-view .governance > .live-form {
@@ -992,8 +1013,10 @@ body:not(.page-mode) .studio .live-form {
 }
 
 .ref-head {
-  margin: 16px 0 4px;
-  font-size: 13px;
+  margin: 24px 0 2px;
+  color: var(--s2-gray-900, #131313);
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .ref-head:first-child {
@@ -1002,22 +1025,34 @@ body:not(.page-mode) .studio .live-form {
 
 .ref-list {
   display: grid;
-  gap: 6px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .ref-list a {
-  color: var(--accent);
   text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--s2-gray-900, #131313);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ref-model {
-  margin-left: 6px;
-  color: var(--muted);
+  flex: none;
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--s2-corner-radius-400, 7px);
+  color: var(--s2-gray-800, #292929);
   font-size: 12px;
+  font-weight: 700;
 }
 
 .ref-list + .info-note:last-child,
@@ -1033,28 +1068,9 @@ body:not(.page-mode) .studio .live-form {
    ------------------------------------------------------------------------------------------ */
 
 /* buttons: accent (main action), secondary outline, rich-text tools as quiet action buttons */
-.primary {
-  height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--s2-corner-radius-800, 16px);
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.13s ease-out;
-}
 
 .primary:hover:not(:disabled) {
   background: var(--s2-blue-1000, #2c4ff0);
-}
-
-.primary:disabled,
-.ghost:disabled {
-  opacity: 1;
-  border-color: transparent;
-  background: var(--s2-gray-100, #e9e9e9);
-  color: var(--s2-gray-400, #c6c6c6);
 }
 
 .ghost,
@@ -1066,11 +1082,6 @@ body:not(.page-mode) .studio .live-form {
   color: var(--ink);
   font-weight: 700;
   transition: background-color 0.13s ease-out, border-color 0.13s ease-out;
-}
-
-.switch-page {
-  height: 32px;
-  font-size: 14px;
 }
 
 .ghost:hover:not(:disabled),
@@ -1085,81 +1096,13 @@ body:not(.page-mode) .studio .live-form {
   outline-offset: 2px;
 }
 
-.segmented {
-  background: var(--s2-gray-100, #e9e9e9);
-}
-
-.segmented .segment {
-  color: var(--s2-gray-700, #505050);
-  font-weight: 700;
-}
-
-/* fields: S2 text fields */
-select {
-  border: 2px solid var(--field-line);
-  border-radius: var(--s2-corner-radius-500, 8px);
-}
-
-/* notices: S2 in-line alerts (neutral, informative, notice) */
-.shared-note {
-  margin: 12px 16px;
-  padding: 12px 16px;
-  border: 2px solid var(--s2-blue-900, #3b63fb);
-  border-radius: var(--s2-corner-radius-800, 16px);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.info-note {
-  color: var(--muted);
-}
-
-.toast {
-  border-radius: var(--s2-corner-radius-500, 8px);
-  font-weight: 700;
-}
-
-.toast.error {
-  background: var(--s2-red-900, #d31510);
-}
-
-/* links styled as quiet actions (Open in SC Editor, Open channel) keep the S2 accent */
-.open-record {
-  color: var(--accent);
-  font-weight: 700;
-}
-
 /* panels: S2 headings, tabs and detail rows; versions and references as cards, models as tags */
-
-.info-body {
-  padding: 16px 16px 24px;
-}
-
-.info-note {
-  line-height: 1.45;
-}
-
-.ref-head {
-  margin: 24px 0 2px;
-  color: var(--s2-gray-900, #131313);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.ref-list {
-  gap: 8px;
-  margin-top: 12px;
-}
 .ref-list li {
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--s2-corner-radius-700, 10px);
   background: var(--panel);
   box-shadow: 0 1px 4px rgb(0 0 0 / 6%);
-}
-
-.ref-list li {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -1167,29 +1110,8 @@ select {
   min-width: 0;
 }
 
-.ref-list a {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--s2-gray-900, #131313);
-  font-size: 14px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ref-list a:hover {
   color: var(--accent);
-}
-
-.ref-model {
-  flex: none;
-  margin: 0;
-  padding: 2px 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--s2-corner-radius-400, 7px);
-  color: var(--s2-gray-800, #292929);
-  font-size: 12px;
-  font-weight: 700;
 }
 
 /* Preview and Publish feedback (notify.js): a pulsing light while working, a green flash when done */
@@ -1233,8 +1155,16 @@ button.is-done:disabled,
 }
 
 @keyframes sc-pulse {
-  0%, 100% { opacity: 0.25; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.15); }
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 @keyframes sc-flash {
@@ -1271,7 +1201,12 @@ button.is-done:disabled,
 }
 
 .i-undo { --m: url("icons/undo.svg"); }
-.i-chevronright { --m: url("icons/chevrondown.svg"); rotate: -90deg; }
+
+.i-chevronright {
+  --m: url("icons/chevrondown.svg");
+
+  rotate: -90deg;
+}
 .i-redo { --m: url("icons/redo.svg"); }
 .i-more { --m: url("icons/more.svg"); }
 .i-send { --m: url("icons/send.svg"); }
@@ -1285,68 +1220,7 @@ button.is-done:disabled,
 .i-openin { --m: url("icons/openin.svg"); }
 .i-refresh { --m: url("icons/refresh.svg"); }
 
-.icon {
-  border-radius: 8px;
-}
-
-.icon:hover {
-  background: var(--s2-gray-100, #e9e9e9);
-}
-
-/* cards on the workspace grey */
-body {
-  background: var(--s2-gray-50, #f8f8f8);
-}
-
-.studio {
-  gap: 12px;
-  padding: 0 0 12px;
-}
-
-.form-pane {
-  overflow: hidden;
-  border-right: 0;
-  border-radius: 16px;
-  background: var(--panel);
-}
-
-.preview-head {
-  overflow: hidden;
-  border-radius: 16px 16px 0 0;
-}
-
-.device-wrap {
-  border-radius: 0 0 16px 16px;
-}
-
-/* the record's header: ‹ folder › title ▾, then Open in visual editor as a quiet action */
-.record-switch {
-  min-height: 56px;
-  padding: 8px 12px 0 16px;
-}
-
-.switch-page {
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.switch-page:hover {
-  background: var(--s2-gray-100, #e9e9e9);
-  color: var(--ink);
-}
-
 /* the editor's toolbar: Editor | JSON preview, the status, ···, Send */
-.live-head {
-  min-height: 48px;
-  padding: 8px 12px 8px 16px;
-  gap: 8px;
-}
 
 #live-more { anchor-name: --live-more; }
 #live-more-menu { position-anchor: --live-more; }
