@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dateParts, editSpan, fileDetails, textChange, timelineItems, timelineKey,
+  dateParts, editSpan, fileDetails, shortNames, textChange, timelineItems, timelineKey,
 } from '../../../core/model/versions.js';
 import { versionRows } from '../../../core/model/record-helpers.js';
 
@@ -98,4 +98,9 @@ test('version count and last modifier as Experience Workspace\'s file details sh
   assert.deepEqual(fileDetails([]), { version: 0, modifiedBy: 'anonymous' });
   assert.deepEqual(fileDetails([{ timestamp: 1, users: [] }]), { version: 0, modifiedBy: 'anonymous' });
   assert.equal(fileDetails(null), null, 'history unreadable');
+});
+
+test('people by the name part of their email, lowercased, as Experience Workspace shows them', () => {
+  assert.equal(shortNames(['Remekie@Adobe.com', 'bo.lee@x.com']), 'remekie, bo.lee');
+  assert.equal(shortNames(['', undefined]), '');
 });

@@ -21,7 +21,9 @@
  * Metadata, the record's own metadata and the model's metadata and governance forms.
  */
 import versionApi from './adapters/version-api.js';
-import { fileDetails, publishState, versionSpan } from './core/model/versions.js';
+import {
+  fileDetails, publishState, shortNames, versionSpan,
+} from './core/model/versions.js';
 import './ui/info/info.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -35,7 +37,7 @@ const make = (tag, props = {}, ...children) => {
 
 /** AEM's status for one environment, as the Info view shows it: when, by whom and where. */
 const aemEnv = (env) => (env?.lastModified
-  ? { at: env.lastModified, by: env.lastModifiedBy ?? '', url: env.url ?? '' }
+  ? { at: env.lastModified, by: shortNames([env.lastModifiedBy]), url: env.url ?? '' }
   : null);
 
 /**

@@ -67,11 +67,11 @@ test('status: Published, Previewed or Draft, against the last save', () => {
 
 test('the first and last versions, whichever order DA lists them in', () => {
   const span = versionSpan([
-    { timestamp: 300, users: [{ email: 'c@x' }] },
+    { timestamp: 300, users: [{ email: 'C.Day@x' }] },
     { timestamp: 100, users: [{ email: 'a@x' }] },
     { timestamp: 200, users: [] },
   ]);
-  assert.deepEqual(span, { first: { at: 100, by: 'a@x' }, last: { at: 300, by: 'c@x' } });
+  assert.deepEqual(span, { first: { at: 100, by: 'a' }, last: { at: 300, by: 'c.day' } }, 'names as EW shows them');
   assert.equal(versionSpan([]), null);
   assert.equal(when(0), '');
   assert.match(when(Date.parse('2026-11-30T17:24:00Z')), /Nov 30, 2026/);

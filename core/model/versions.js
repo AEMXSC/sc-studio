@@ -31,11 +31,20 @@ export function publishState(status, edited) {
   return { label: 'Draft', tone: 'muted' };
 }
 
+/**
+ * People as Experience Workspace's file details name them (da-live shared/da-file-item/item.js):
+ * the part of each email before the @, lowercased.
+ * @param {(string | undefined)[]} emails
+ */
+export function shortNames(emails) {
+  return emails.map((e) => e?.split('@')[0]).filter(Boolean).join(', ').toLowerCase();
+}
+
 /** The first and last versions from a version list in DA's shape (newest first or not). */
 export function versionSpan(list) {
   const items = (Array.isArray(list) ? list : []).filter((v) => Number.isFinite(v?.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp);
-  const who = (v) => v?.users?.map((u) => u.email).filter(Boolean).join(', ') ?? '';
+  const who = (v) => shortNames((v?.users ?? []).map((u) => u.email));
   return items.length
     ? {
       first: { at: items[0].timestamp, by: who(items[0]) },
@@ -55,10 +64,9 @@ export function versionSpan(list) {
 export function fileDetails(list) {
   if (!Array.isArray(list)) return null;
   const latest = list.reduce((a, b) => (!a || b.timestamp > a.timestamp ? b : a), null);
-  const names = (latest?.users ?? []).map((u) => u.email?.split('@')[0]).filter(Boolean);
   return {
     version: new Set(list.map((v) => v.url).filter(Boolean)).size,
-    modifiedBy: names.join(', ').toLowerCase() || 'anonymous',
+    modifiedBy: shortNames((latest?.users ?? []).map((u) => u.email)) || 'anonymous',
   };
 }
 
