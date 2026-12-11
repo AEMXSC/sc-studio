@@ -249,6 +249,14 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
+  - [x] Docs: `docs/README.md` (mental model, rules, one edit and one save), `spec.md`
+    (the contracts), `recipes.md`, `diagrams/architecture.svg`, as schema-editor's.
+  - [x] Gate run (aem-apps `a2f59e1`): eslint, stylelint, node-test and license PASS on Studio
+    at `tools/apps/sc-studio`. The PR also changes two files outside it: the shared SDK bundle
+    exports the engine and HTML codecs, and `.eslintrc.js` gets sc-studio's core and Lit blocks.
+  - [ ] Review findings to fix (`review.md`): the root's wiring modules into `ui/` and
+    `adapters/` and `studio.css` into its views; tests for `adapters/` and `ui/`; one Structured
+    Content API host. Not run yet: the production-bug and spec reviews.
 
 ## Smoke test after each phase (in Experience Workspace)
 
