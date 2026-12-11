@@ -30,6 +30,7 @@ import { loadStyle } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
+import { readListing } from '../../adapters/site-files.js';
 import { recordTitle, siblings } from '../../core/model/record-helpers.js';
 
 const style = await loadStyle(import.meta.url);
@@ -123,13 +124,13 @@ export default function startSwitcher({ el, doc, daFetch }) {
     if (loaded) return;
     loaded = true;
     el.note = 'Loading…';
-    const resp = await daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).catch(() => null);
-    if (!resp?.ok) {
+    const listing = await readListing(daFetch, { org, site }, folder);
+    if (!listing.ok) {
       loaded = false;
-      el.note = `Couldn't list this folder (${resp?.status ?? 'network'}).`;
+      el.note = `Couldn't list this folder (${listing.status ?? 'network'}).`;
       return;
     }
-    const found = siblings(await resp.json(), folder);
+    const found = siblings(listing.body, folder);
     const items = found.map((item) => ({
       path: item.path,
       href: studioRecordUrl(org, site, item.path),

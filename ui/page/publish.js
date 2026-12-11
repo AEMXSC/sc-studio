@@ -22,10 +22,9 @@
  */
 import { toast } from '../shared/toast.js';
 import versionApi, { isSourceBus } from '../../adapters/version-api.js';
-import { aemAdminUrl } from '../../core/model/record-helpers.js';
+import { aemAdminUrl, lastModifiedOf } from '../../core/model/record-helpers.js';
+import { readListing } from '../../adapters/site-files.js';
 import '../send/send.js';
-
-const DA_ADMIN = 'https://admin.da.live';
 
 const time = (date) => (date ? new Date(date).getTime() : 0);
 const records = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
@@ -52,14 +51,13 @@ export default function wirePublish({
     const { org, site, records: onPage } = page();
     const folders = [...new Set(onPage.map(({ path }) => path.slice(0, path.lastIndexOf('/'))))];
     const lists = await Promise.all(folders.map(async (folder) => {
-      const resp = await daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).catch(() => null);
-      return [folder, resp?.ok ? await resp.json() : []];
+      const listing = await readListing(daFetch, { org, site }, folder);
+      return [folder, listing.ok ? listing.body : []];
     }));
     const listed = Object.fromEntries(lists);
     return Promise.all(onPage.map(async ({ path, label }) => {
       const folder = path.slice(0, path.lastIndexOf('/'));
-      const name = path.slice(folder.length + 1);
-      const edited = time(listed[folder]?.find((i) => i.name === name && i.ext === 'html')?.lastModified);
+      const edited = time(lastModifiedOf(listed[folder], path));
       const resp = await admin('status', org, site, path).catch(() => null);
       const status = resp?.ok ? await resp.json() : {};
       return {

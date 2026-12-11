@@ -28,6 +28,7 @@
  *   Headless apps set these in code; when the site has a document at this path, a link opens it.
  */
 import { listingItems } from '../../core/model/listing.js';
+import { readListing } from '../../adapters/site-files.js';
 import { pageUrl, channelUrl } from '../../core/routes.js';
 import '../browse/browse.js'; // defined before its source is set
 import '../page-outline/page-outline.js';
@@ -111,10 +112,9 @@ export default function startPanels({
     const { org, site } = where();
     const { daFetch, sourceBus } = await connected;
     const bus = await sourceBus(org, site);
-    const url = bus ? `https://api.aem.live/${org}/sites/${site}/source${folder}/` : `https://admin.da.live/list/${org}/${site}${folder}`;
-    const resp = await daFetch(url);
-    if (!resp.ok) throw new Error(`Couldn't list ${folder || '/'} (${resp.status}).`);
-    return listingItems(await resp.json(), folder, bus);
+    const listing = await readListing(daFetch, { org, site }, folder, { sourceBus: bus });
+    if (!listing.ok) throw new Error(`Couldn't list ${folder || '/'} (${listing.status ?? 'network'}).`);
+    return listingItems(listing.body, folder, bus);
   }
 
   /** The site path of the app's page now (index for a folder's own page), marked in the tree. */

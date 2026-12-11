@@ -21,12 +21,13 @@
  * forms.
  */
 import versionApi from '../../adapters/version-api.js';
+import { readListing } from '../../adapters/site-files.js';
+import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
 } from '../../core/model/versions.js';
 import './info.js';
 
-const DA_ADMIN = 'https://admin.da.live';
 const AEM_ADMIN = 'https://admin.hlx.page';
 
 const make = (tag, props = {}, ...children) => {
@@ -83,10 +84,9 @@ export default function startInfo({
       versionApi({
         org, site, path, daFetch,
       }).list().catch(() => null),
-      daFetch(`${DA_ADMIN}/list/${org}/${site}${folder}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
     ]);
-    const name = path.slice(folder.length + 1);
-    const edited = (Array.isArray(listing) ? listing : []).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? null;
+    const edited = lastModifiedOf(listing, path) ?? null;
     const counts = fileDetails(versions);
     info.details = {
       ...known,

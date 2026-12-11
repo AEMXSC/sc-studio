@@ -84,6 +84,30 @@ export function aemAdminUrl(route, { org, site, path }, sourceBus) {
     : `https://admin.hlx.page/${route}/${org}/${site}/main${path}`;
 }
 
+/**
+ * The URL of a folder's listing: DA's list, or the Source Bus's own for a Helix 6 site.
+ * @param {{ org: string, site: string }} site
+ * @param {string} folder `/offers`, or '' for the site's root
+ * @param {boolean} sourceBus
+ */
+export function listUrl({ org, site }, folder, sourceBus) {
+  return sourceBus
+    ? `https://api.aem.live/${org}/sites/${site}/source${folder}/`
+    : `https://admin.da.live/list/${org}/${site}${folder}`;
+}
+
+/**
+ * When Experience Workspace last saved a record (ms), from DA's listing of its folder:
+ * undefined if the listing doesn't have it.
+ * @param {object[]} listing DA's list of the record's folder
+ * @param {string} path the record's path, without .html
+ */
+export function lastModifiedOf(listing, path) {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return (Array.isArray(listing) ? listing : [])
+    .find((i) => i.name === name && i.ext === 'html')?.lastModified;
+}
+
 /** The top-level fields that differ between two records' data: key, then, now. */
 export function changedFields(then, now) {
   const keys = [...new Set([...Object.keys(then ?? {}), ...Object.keys(now ?? {})])];

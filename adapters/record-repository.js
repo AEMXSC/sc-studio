@@ -19,7 +19,8 @@
 
 import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from './version-api.js';
-import { aemAdminUrl } from '../core/model/record-helpers.js';
+import { aemAdminUrl, lastModifiedOf } from '../core/model/record-helpers.js';
+import { readListing } from './site-files.js';
 import { dataSchemaOf } from '../core/model/metadata-schema.js';
 import { codeBlockText } from '../core/model/schema-html.js';
 
@@ -85,10 +86,8 @@ export function createRecordRepository({
      */
     async lastEdited() {
       const folder = path.slice(0, path.lastIndexOf('/'));
-      const resp = await read(`/list/${org}/${site}${folder}`);
-      if (!resp.ok) return null;
-      const name = path.slice(folder.length + 1);
-      return (await resp.json()).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
+      const listing = await readListing(daFetch, { org, site }, folder);
+      return listing.ok ? lastModifiedOf(listing.body, path) ?? 0 : null;
     },
 
     /** Saves the record to its source; resolves `{ ok }`. */

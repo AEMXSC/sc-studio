@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aemAdminUrl, changedFields, references, sourceBusVersions, versionRows,
+  aemAdminUrl, changedFields, lastModifiedOf, listUrl, references, sourceBusVersions, versionRows,
 } from '../../../core/model/record-helpers.js';
 
 test('admin URLs: admin.hlx.page for DA sites, api.aem.live for Source Bus sites', () => {
@@ -106,4 +106,23 @@ test('references: who uses this record (however deep), what it uses, records onl
     { path: '/landing-pages/heart', name: 'Heart month', model: 'landing-page' },
   ]);
   assert.deepEqual(uses.map((r) => r.path), ['/drugs/corvanta', '/medication-guides/corvanta']);
+});
+
+test('listing URLs: DA\'s list, or the Source Bus\'s folder for a Helix 6 site', () => {
+  const site = { org: 'o', site: 's' };
+  assert.equal(listUrl(site, '/offers', false), 'https://admin.da.live/list/o/s/offers');
+  assert.equal(listUrl(site, '', false), 'https://admin.da.live/list/o/s');
+  assert.equal(listUrl(site, '/offers', true), 'https://api.aem.live/o/sites/s/source/offers/');
+});
+
+test('lastModifiedOf: a record\'s own .html in its folder\'s listing, not a sibling or another type', () => {
+  const listing = [
+    { name: 'spring', ext: 'json', lastModified: 7 },
+    { name: 'spring', ext: 'html', lastModified: 42 },
+    { name: 'summer', ext: 'html', lastModified: 9 },
+  ];
+  assert.equal(lastModifiedOf(listing, '/offers/spring'), 42);
+  assert.equal(lastModifiedOf(listing, '/offers/autumn'), undefined);
+  assert.equal(lastModifiedOf(null, '/offers/spring'), undefined);
+  assert.equal(lastModifiedOf(listing, '/spring'), 42, 'a record at the site\'s root');
 });
