@@ -25,8 +25,7 @@
  */
 import { startLiveForm } from './live.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
-
-const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
+import './nested-pane.js';
 
 /** A record's name for the breadcrumb: its title, headline or name, else its slug. */
 function nameOf(handle, path) {
@@ -37,7 +36,8 @@ function nameOf(handle, path) {
 
 /**
  * @param {object} o
- * @param {{ pane, crumbs, form, status, send, newTab }} o.els the rail; `send` is an `sc-send`
+ * @param {{ pane, form, status, send, newTab }} o.els the rail; `pane` is an `sc-nested-pane`,
+ * `send` an `sc-send`
  * @param {object} o.doc the page's record { org, site, path }
  * @param {Function} o.daFetch
  * @param {string} o.token
@@ -53,25 +53,9 @@ export default function startNested({
   let current = null; // its live form
   let opening = Promise.resolve();
 
-  /** The trail: ← Page, then each open record (the clicks are handled below, on els.crumbs). */
+  /** The trail the pane draws: ← Page, then each open record. */
   function drawCrumbs() {
-    const back = make('button', 'crumb crumb-back', '← Page');
-    back.type = 'button';
-    back.title = 'Back to the page';
-    back.dataset.level = '-1';
-    const trail = stack.map((level, i) => {
-      if (i === stack.length - 1) return make('span', 'crumb crumb-here', level.name);
-      const b = make('button', 'crumb', level.name);
-      b.type = 'button';
-      b.dataset.level = String(i);
-      return b;
-    });
-    const sep = () => {
-      const s = make('span', 'crumb-sep', '›');
-      s.setAttribute('aria-hidden', 'true');
-      return s;
-    };
-    els.crumbs.replaceChildren(back, ...trail.flatMap((c) => [sep(), c]));
+    els.pane.trail = stack.map(({ name }) => ({ name }));
   }
 
   /**
@@ -141,11 +125,9 @@ export default function startNested({
     return opening;
   }
 
-  els.crumbs.addEventListener('click', (e) => {
-    const level = e.target.closest('button[data-level]')?.dataset.level;
-    if (level === undefined) return;
-    if (level === '-1') closeAll();
-    else opening = opening.then(() => show(Number(level), open));
+  els.pane.addEventListener('crumb-select', ({ detail: { level } }) => {
+    if (level === -1) closeAll();
+    else opening = opening.then(() => show(level, open));
   });
 
   return {

@@ -430,7 +430,6 @@ async function liveForm(sdk, doc, config) {
   const nested = startNested({
     els: {
       pane: $('nested'),
-      crumbs: $('crumbs'),
       form: $('nested-form'),
       status: $('nested-status'),
       send: $('nested-send'),
