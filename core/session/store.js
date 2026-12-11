@@ -150,7 +150,7 @@ export class RecordStore {
   setMetadata(key, value) {
     if (key === 'schemaName' || !METADATA_KEY.test(key)) return false;
     this.#engine.setField(`/metadata/${key}`, value);
-    return this.metadata[key] === value;
+    return JSON.stringify(this.metadata[key]) === JSON.stringify(value);
   }
 
   undo() { return this.#step(this.#history.past, this.#history.future); }

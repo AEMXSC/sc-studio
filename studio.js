@@ -38,7 +38,9 @@
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm } from './form.js';
-import { metadataFieldsOf, metadataValues, splitMetadata } from './core/model/metadata-schema.js';
+import {
+  changedMetadata, metadataFieldsOf, metadataValues, splitMetadata,
+} from './core/model/metadata-schema.js';
 import { startLiveForm } from './live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { imageCards } from './assets.js';
@@ -374,10 +376,8 @@ async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
     document: { metadata: { schemaName: live.schemaName }, data: metadataValues(own.fields, live.metadata(), internalData) },
     onChange: () => {
       const { delivered, internal } = splitMetadata(own.fields, engine.getState().document.data);
-      const now = live.metadata();
-      const lost = Object.entries(delivered)
-        .filter(([key, value]) => now[key] !== value && !live.setMetadata(key, value))
-        .map(([key]) => key);
+      const lost = changedMetadata(delivered, live.metadata())
+        .filter((key) => !live.setMetadata(key, delivered[key]));
       if (lost.length) status.textContent = `This version of the form can't save ${lost.join(', ')} in the record's metadata yet.`;
       else if (Object.keys(delivered).length) status.textContent = 'Saved with the record';
       if (JSON.stringify(internal) !== JSON.stringify(internalData)) {

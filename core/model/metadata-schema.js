@@ -138,3 +138,12 @@ export function splitMetadata(fields, values = {}) {
     .map(({ key }) => [key, values[key]]));
   return { delivered: pick(false), internal: pick(true) };
 }
+
+/**
+ * The delivered fields whose values differ from the record's metadata, by content: a list
+ * equal to the record's is no change, so opening the tab never saves the record.
+ */
+export function changedMetadata(delivered, recordMetadata = {}) {
+  return Object.keys(delivered)
+    .filter((key) => JSON.stringify(delivered[key]) !== JSON.stringify(recordMetadata[key]));
+}

@@ -16,7 +16,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  dataSchemaOf, documentSchemaOf, isDocumentSchema, metadataFieldsOf, metadataValues, splitMetadata,
+  changedMetadata, dataSchemaOf, documentSchemaOf, isDocumentSchema, metadataFieldsOf,
+  metadataValues, splitMetadata,
 } from '../../../core/model/metadata-schema.js';
 
 const META = 'https://headless.adobe.net/schemas/shared/metadata/versions/1.0.0';
@@ -104,4 +105,11 @@ test('values: delivered ones live in the record\'s metadata, internal ones in it
     delivered: { jobCode: 'US-124' },
     internal: { reviewStatus: 'draft' },
   });
+});
+
+test('only values that differ count as changed: an equal list is not a change', () => {
+  const now = { markets: ['US', 'EU'], jobCode: 'US-1', owner: 'A' };
+  assert.deepEqual(changedMetadata({ markets: ['US', 'EU'], jobCode: 'US-1' }, now), [], 'same lists and text');
+  assert.deepEqual(changedMetadata({ markets: ['US'], jobCode: 'US-2', owner: 'A' }, now), ['markets', 'jobCode']);
+  assert.deepEqual(changedMetadata({ region: 'EMEA' }, now), ['region'], 'a new field');
 });
