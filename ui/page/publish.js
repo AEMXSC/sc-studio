@@ -27,7 +27,6 @@ import '../send/send.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 
-const $ = (id) => document.getElementById(id);
 const time = (date) => (date ? new Date(date).getTime() : 0);
 const records = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
 
