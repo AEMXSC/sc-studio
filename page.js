@@ -370,6 +370,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     $('address').after($('status'));
     // Publish works on every record on the page, as in Universal Editor (publish.js)
     connected.then(({ sdk, daFetch }) => wirePublish({
+      el: $('publish-btn'),
       page: () => ({ org: state.org, site: state.site, records: state.allowed ? state.records : [] }),
       daFetch,
       token: sdk.token,

@@ -15,7 +15,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deployCard, hasUnpublished, relativeTime } from '../../../core/session/deploy.js';
+import {
+  deployCard, hasUnpublished, itemState, itemsSummary, relativeTime,
+} from '../../../core/session/deploy.js';
 
 const env = (iso, status = 200) => ({ status, lastModified: iso && new Date(iso).toUTCString(), url: 'https://x' });
 
@@ -41,4 +43,24 @@ test('times as Experience Workspace\'s Send says them: today, yesterday, or the 
   assert.match(relativeTime(new Date(2026, 10, 3, 8, 0), now), /, 08:00$/);
   assert.equal(relativeTime(null, now), null);
   assert.equal(relativeTime('nope', now), null);
+});
+
+test('a record on the page, against a destination: never sent, changed since, or sent', () => {
+  const item = { edited: Date.parse('2026-12-10T10:00Z'), preview: 'Thu, 10 Dec 2026 11:00:00 GMT', live: 'Thu, 10 Dec 2026 09:00:00 GMT' };
+  assert.equal(itemState(item, 'preview'), 'done');
+  assert.equal(itemState(item, 'live'), 'changed');
+  assert.equal(itemState({ edited: 1 }, 'live'), 'never');
+});
+
+test('page mode\'s cards say how many records still need sending', () => {
+  const at = (iso) => new Date(iso).toUTCString();
+  const items = [
+    { edited: Date.parse('2026-12-10T10:00Z'), preview: at('2026-12-10T11:00Z'), live: at('2026-12-10T11:00Z') },
+    { edited: Date.parse('2026-12-10T10:00Z'), preview: at('2026-12-10T11:00Z') },
+    { edited: Date.parse('2026-12-10T12:00Z'), preview: at('2026-12-10T11:00Z') },
+  ];
+  assert.equal(itemsSummary(items, 'preview'), '1 of 3 records changed since preview');
+  assert.equal(itemsSummary(items, 'live'), '2 of 3 records not published');
+  assert.equal(itemsSummary(items.slice(0, 1), 'live'), 'All 1 record published');
+  assert.equal(itemsSummary([], 'live'), 'No records on this page');
 });

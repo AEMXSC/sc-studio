@@ -51,3 +51,28 @@ export function relativeTime(value, now = new Date()) {
   if (sameDay(date, yesterday)) return `Yesterday at ${time}`;
   return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
 }
+
+/**
+ * Page mode: one record on the page against a destination ('preview' or 'live'), from when
+ * Experience Workspace last saved it (`edited`, ms) and AEM's times (`preview`, `live`).
+ * @returns {'never' | 'changed' | 'done'}
+ */
+export function itemState(item, kind) {
+  const at = Date.parse(item[kind] ?? '') || 0;
+  if (!at) return 'never';
+  return item.edited > at ? 'changed' : 'done';
+}
+
+/** Page mode's line on a destination card: how many of the page's records still need it. */
+export function itemsSummary(items, kind) {
+  if (!items.length) return 'No records on this page';
+  const noun = (n) => `${n} ${n === 1 ? 'record' : 'records'}`;
+  const states = items.map((item) => itemState(item, kind));
+  const pending = states.filter((s) => s !== 'done');
+  const verb = kind === 'live' ? 'published' : 'previewed';
+  if (!pending.length) return `All ${noun(items.length)} ${verb}`;
+  const how = pending.every((s) => s === 'changed')
+    ? `changed since ${kind === 'live' ? 'publish' : 'preview'}`
+    : `not ${verb}`;
+  return `${pending.length} of ${noun(items.length)} ${how}`;
+}

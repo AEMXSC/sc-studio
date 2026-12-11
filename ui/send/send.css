@@ -254,3 +254,87 @@ nx-popover.deploy-popover {
   height: 18px;
   fill: currentcolor;
 }
+
+/* page mode: the Items row under the cards, and the records list it opens */
+.items-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  font-size: var(--s2-component-s-regular-font-size);
+  color: var(--s2-gray-700);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.items-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.items-title {
+  flex: 1;
+  font-size: var(--s2-component-m-bold-font-size);
+  font-weight: var(--s2-component-m-bold-font-weight);
+  color: var(--s2-gray-900);
+}
+
+.items-back .icon {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.items-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 4px;
+  border-top: 1px solid var(--s2-gray-200);
+}
+
+.item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--s2-gray-900);
+}
+
+.item-state {
+  flex-shrink: 0;
+  padding: 0 var(--s2-spacing-100);
+  border-radius: var(--s2-corner-radius-200);
+  background: var(--s2-gray-100);
+  color: var(--s2-gray-800);
+  font-size: var(--s2-component-s-regular-font-size);
+  line-height: 20px;
+}
+
+.item-state.done {
+  background: var(--s2-green-100);
+  color: var(--s2-green-1000);
+}
+
+.item-state.changed {
+  background: var(--s2-orange-100);
+  color: var(--s2-orange-1000);
+}

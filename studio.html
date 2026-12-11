@@ -160,36 +160,7 @@
         <a class="icon pm" id="open-app" target="_blank" rel="noopener" title="Open the app in a new tab" aria-label="Open the app in a new tab">
           <i class="i i-openin" aria-hidden="true"></i>
         </a>
-        <button type="button" class="send pm" id="publish-btn" popovertarget="publish-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
-        <div class="panel" id="publish-panel" popover>
-          <div id="publish-main">
-            <h2>Send</h2>
-            <h3>Destination</h3>
-            <div class="dest" role="radiogroup" aria-label="Destination">
-              <label class="dest-card"><input type="radio" name="publish-dest" value="preview"> Preview</label>
-              <label class="dest-card"><input type="radio" name="publish-dest" value="live" checked> Preview &amp; Publish</label>
-            </div>
-            <h3>Items</h3>
-            <div class="items-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M7.5 19.5h11a2 2 0 0 0 2-2v-9"/></svg>
-              <span id="publish-count">…</span>
-              <button type="button" class="pill" id="publish-view">View</button>
-            </div>
-            <div class="panel-foot"><button type="button" class="publish" id="publish-go" disabled>Send</button></div>
-          </div>
-          <div id="publish-items" hidden>
-            <div class="items-head">
-              <button type="button" class="icon" id="publish-back" aria-label="Back">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
-              </button>
-              <h2>Items</h2>
-              <button type="button" class="chip" data-publish-filter="modified" id="publish-filter-modified">Modified</button>
-              <button type="button" class="chip" data-publish-filter="all" id="publish-filter-all">All</button>
-              <input type="checkbox" id="publish-all" aria-label="Select all">
-            </div>
-            <ul class="publish-list" id="publish-list"></ul>
-          </div>
-        </div>
+        <sc-send class="pm" id="publish-btn"></sc-send>
         <button type="button" class="icon pm" id="more-btn" popovertarget="more-menu" title="More" aria-label="More">
           <i class="i i-more" aria-hidden="true"></i>
         </button>
