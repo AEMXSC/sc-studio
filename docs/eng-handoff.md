@@ -155,6 +155,14 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     read `#1 Section`…), and a row with an error has a red dot. It replaces the icon rail and
     `core/model/fields.js`. Rules in `core/model/outline.js`. Tests 413/413. Smoke-tested on
     WKND (a landing page with sections): tree, jump to a nested field, current row, error dots.
+  - [x] Outline (page mode): `sc-page-outline`, as EW's page outline (da-live
+    `canvas/ew-page-outline`) when the page can't be changed: each record on the page a section
+    header, its fields rows with a line of what they show (an image's file name), the
+    selection blue, EW's treegrid keyboard. Beyond EW: records fold, and a click selects the
+    record or field in the app. Not taken: drag, menus and delete (Studio doesn't restructure
+    the app's page). Rules in `core/model/page-outline.js`. Tests 416/416. Smoke-tested on WKND
+    (Patagonia landing page): rows, levels, keyboard fold and moves, a click opening the record
+    with its field marked.
   - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
     (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
