@@ -96,10 +96,16 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   returns is unchanged, so record mode, page mode and nested records didn't change. Selection
   and mode stay in `page.js` and `panels.js` until phase 3 moves those views. Tests 58/58;
   smoke test passed on the WKND demo (edit, draft, undo, JSON, page mode, Versions).
-- [ ] **3. Views to Lit, one at a time.** Versions, Info and Publish, Browse, Outline, Page,
-  header, form pane, app frame. Each view takes its rules out of `studio.css` into
-  its own CSS on S2 tokens and nx2 `buttons.css` / `form.css`, and its tests move to
-  `test/ui/`.
+- [ ] **3. Views rebuilt as Lit on nx2, one at a time.** Each view is rebuilt, not ported:
+  a Lit element in `ui/<view>/` drawn as Experience Workspace's own view is (nx2 components,
+  S2 styles, EW's markup and CSS where EW has the view), so Studio looks like the rest of EW.
+  Its old rules leave `studio.css`, and its pure logic lives in `core/` with tests in
+  `test/core/`. Shared: `ui/shared/` (nx2 loading and `setConfig`, its sheets, S2 icons);
+  `studio.html` maps `da-lit`. Order: Versions, Info and Publish, Browse, Outline, Page, header,
+  form pane, app frame.
+  - [x] Versions: `sc-versions`, from EW's Versions panel (da-live `ew-canvas-versions`), the
+    same element in both modes. Compare shows the fields that differ from now; Restore
+    confirms in nx2's dialog. Tests 62/62; smoke-tested in page mode on WKND.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
