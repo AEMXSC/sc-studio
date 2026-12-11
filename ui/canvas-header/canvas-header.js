@@ -184,6 +184,7 @@ class ScCanvasHeader extends LitElement {
           <button type="button" @click=${() => this.emit('reload-app')}>Reload the app</button>
           <button type="button" @click=${() => this.focusAddress()}>Open another app</button>
         </div>
+        ${this.renderToolsToggle()}
       </div>`;
   }
 
@@ -210,10 +211,15 @@ class ScCanvasHeader extends LitElement {
           aria-label="Open this channel in a new tab" title="Open this channel in a new tab">${icon('openin')}</a>
         <button type="button" class="nx-action-btn-icon" aria-label="Reload preview" title="Reload preview"
           @click=${() => this.emit('reload')}>${icon('refresh')}</button>
-        ${this.infoAvailable && !this.infoOpen ? html`
-          <button type="button" class="nx-action-btn-icon" data-action="show-info" title="Open the tool panel"
-            aria-label="Open the tool panel" @click=${() => this.emit('show-info')}>${icon('splitright')}</button>` : nothing}
+        ${this.renderToolsToggle()}
       </div>`;
+  }
+
+  /** While the tool panel is closed, the button that opens it again (tools.js). */
+  renderToolsToggle() {
+    return this.infoAvailable && !this.infoOpen ? html`
+      <button type="button" class="nx-action-btn-icon" data-action="show-info" title="Open the tool panel"
+        aria-label="Open the tool panel" @click=${() => this.emit('show-info')}>${icon('splitright')}</button>` : nothing;
   }
 
   render() {
