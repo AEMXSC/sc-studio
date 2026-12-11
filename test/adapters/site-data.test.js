@@ -19,7 +19,7 @@ import {
 } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  publishedRecords, recordNames, referenceChoices, taxonomySheet,
+  publishedRecords, recordNames, referenceChoices, taxonomySheet, tierIndex,
 } from '../../adapters/site-data.js';
 import { SC_API } from '../../core/routes.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
@@ -86,5 +86,22 @@ describe('taxonomySheet', () => {
   it('is empty when the sheet is missing', async () => {
     const da = createFakeFetch([]);
     assert.deepEqual(await taxonomySheet({ org: 'acme', site: 'no-tags' }, da.fetch, '/taxonomy'), []);
+  });
+});
+
+describe('tierIndex', () => {
+  const site = { org: 'acme', site: 'tiers' };
+
+  it('reads a tier\'s index from the Structured Content API, never from the cache', async () => {
+    const served = createFakeFetch([[`${SC_API}/preview/acme/tiers/query.json?limit=1000`, json(INDEX)]]);
+    assert.deepEqual(await tierIndex(site, 'preview', served.fetch), INDEX.data);
+    assert.equal(served.calls[0].opts.cache, 'no-store');
+  });
+
+  it('is empty when the index can\'t be read: refused, offline, or without data', async () => {
+    assert.deepEqual(await tierIndex(site, 'live', createFakeFetch([[/query/, status(404)]]).fetch), []);
+    const offline = createFakeFetch([[/query/, () => { throw new Error('offline'); }]]);
+    assert.deepEqual(await tierIndex(site, 'live', offline.fetch), []);
+    assert.deepEqual(await tierIndex(site, 'live', createFakeFetch([[/query/, json({})]]).fetch), []);
   });
 });

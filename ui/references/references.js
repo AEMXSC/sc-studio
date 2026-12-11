@@ -25,6 +25,7 @@
 import { LitElement, html, nothing } from 'da-lit';
 import { loadStyle } from '../shared/styles.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
+import { tierIndex } from '../../adapters/site-data.js';
 import { references } from '../../core/model/record-helpers.js';
 
 const style = await loadStyle(import.meta.url);
@@ -66,14 +67,11 @@ if (!customElements.get('sc-references')) customElements.define('sc-references',
 /**
  * @param {object} o
  * @param {{ org: string, site: string, path: string }} o.doc
- * @param {string} o.scApi the Structured Content API's origin
  * @param {() => object} o.draft the record's data as it is now
  * @returns {{ render: (container: HTMLElement) => Promise<void> }}
  */
-export default function startReferences({ doc, scApi, draft }) {
+export default function startReferences({ doc, draft }) {
   const { org, site, path } = doc;
-  const index = (tier) => fetch(`${scApi}/${tier}/${org}/${site}/query.json?limit=1000`, { cache: 'no-store' })
-    .then((r) => (r.ok ? r.json() : { data: [] })).then((j) => j.data ?? []).catch(() => []);
 
   /** Draws the view into the tool panel's container, each time it is shown. */
   async function render(container) {
@@ -85,7 +83,7 @@ export default function startReferences({ doc, scApi, draft }) {
       container.replaceChildren(view);
     }
     view.rows = null;
-    const [preview, live] = await Promise.all([index('preview'), index('live')]);
+    const [preview, live] = await Promise.all(['preview', 'live'].map((tier) => tierIndex({ org, site }, tier)));
     view.rows = references([...preview, ...live], path, draft());
   }
 

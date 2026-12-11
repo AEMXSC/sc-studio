@@ -25,6 +25,24 @@
 
 import { SC_API } from '../core/routes.js';
 
+/**
+ * The records the Structured Content API has indexed for a tier ('preview' or 'live'), as its
+ * query answers them. An index that can't be read is empty, so a view shows no records, not an
+ * error: the index only fills once records are previewed or published.
+ * @param {{ org: string, site: string }} site
+ * @param {'preview'|'live'} tier
+ * @param {typeof fetch} [request] injected for tests
+ * @returns {Promise<object[]>}
+ */
+export async function tierIndex({ org, site }, tier, request = fetch) {
+  try {
+    const resp = await request(`${SC_API}/${tier}/${org}/${site}/query.json?limit=1000`, { cache: 'no-store' });
+    return resp.ok ? ((await resp.json()).data ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Published records of the site, by schema, from the live query index. Cached per form. */
 // one load per site, shared by the pickers and the Outline's names
 const indexes = new Map();
@@ -32,12 +50,9 @@ function recordIndex({ org, site }) {
   const key = `${org}/${site}`;
   return () => {
     if (!indexes.has(key)) {
-      indexes.set(key, fetch(`${SC_API}/live/${org}/${site}/query.json?limit=1000`)
-        .then((r) => (r.ok ? r.json() : { data: [] }))
-        .then((j) => (j.data ?? []).map((d) => ({
-          path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {},
-        })))
-        .catch(() => []));
+      indexes.set(key, tierIndex({ org, site }, 'live').then((entries) => entries.map((d) => ({
+        path: d.path, schemaName: d.metadata?.schemaName, data: d.data ?? {},
+      }))));
     }
     return indexes.get(key);
   };

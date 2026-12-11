@@ -497,7 +497,7 @@ async function liveForm(sdk, doc, config) {
     // who is signed in, for Versions' "Only me"
     let email = '';
     imsEmail(sdk.token).then((e) => { email = e; });
-    const references = startReferences({ doc, scApi: SC_API, draft: () => live.draft() });
+    const references = startReferences({ doc, draft: () => live.draft() });
     const info = startInfo({
       doc,
       daFetch,
