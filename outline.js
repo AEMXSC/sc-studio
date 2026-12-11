@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 /*
- * Record mode's Outline (ui/outline/outline.js, <sc-outline>): the record as Experience
- * Workspace's form outline draws it, from the SDK engine's model. Click a row to go to its field;
- * the field being edited is marked, and so is every row with an error.
+ * Record mode's Outline (ui/outline/outline.js, <sc-outline>): the record's fields and its
+ * sections, as Experience Workspace's form outline draws them, from the SDK engine's model.
+ * Click a row to go to it (a section: the whole section); the row being edited is marked, and
+ * so is every row with an error.
  */
 import './ui/outline/outline.js';
 
-const find = (form, pointer) => form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`)
+const find = (form, pointer) => form.querySelector(`[data-item="${CSS.escape(pointer)}"]`)
+  ?? form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`)
   ?? form.querySelector(`[data-add="${CSS.escape(pointer)}"]`)?.closest('fieldset')
   ?? form.querySelector(`[data-pointer^="${CSS.escape(`${pointer}/`)}"]`);
 
@@ -38,11 +40,14 @@ export default function startOutline({
   el.addEventListener('jump', ({ detail: { pointer } }) => {
     const target = find(form, pointer);
     if (!target) return;
-    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    const box = target.closest('.field, fieldset');
+    const item = target.matches('[data-item]');
+    // a section opens at its top; a field is centred
+    target.scrollIntoView({ block: item ? 'start' : 'center', behavior: 'smooth' });
+    const box = item ? target : target.closest('.field, fieldset');
     box?.classList.add('outline-flash');
     setTimeout(() => box?.classList.remove('outline-flash'), 1200);
-    if (target.matches('input, textarea, select, [contenteditable]')) target.focus({ preventScroll: true });
+    const input = item ? target.querySelector('input, textarea, select, [contenteditable="true"]') : target;
+    if (input?.matches('input, textarea, select, [contenteditable]')) input.focus({ preventScroll: true });
   });
   // the field being edited is the outline's current row
   form.addEventListener('focusin', (e) => {

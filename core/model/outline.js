@@ -15,27 +15,63 @@
  */
 /*
  * Record mode's Outline, from the SDK engine's model tree (as Experience Workspace's form
- * outline, da-live form/tool-panel/outline, reads it). EW lists the groups; Studio lists every
- * field too, so an author can go to any of them and see which have an error.
+ * outline, da-live form/tool-panel/outline, reads it): the record's own fields, and each entry
+ * of a list of groups (a page's sections) as one row named by what it holds, as Sanity's
+ * previews and Contentful's entry cards do ("Adventure · Mont Blanc ski touring"). The fields
+ * inside an entry stay in the form: the outline is for finding a component, not every field.
  */
 
 const isGroup = (node) => node?.kind === 'object' || node?.kind === 'array';
+const TYPE_KEYS = ['type', 'kind', 'variant', 'template'];
+const TITLE_KEYS = ['title', 'heading', 'headline', 'name', 'label'];
+const MAX_TEXT = 80;
+
+/** "trail-alert" → "Trail alert", "mont-blanc_ski" → "Mont blanc ski". */
+export const humanize = (text) => {
+  const words = String(text ?? '').trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const text = (node) => (typeof node?.value === 'string' ? node.value.trim() : '');
+const byKey = (fields, keys) => keys
+  .map((k) => fields.find((c) => c.key === k && text(c)))
+  .find(Boolean);
 
 /**
- * The rows: every field of an object; a list's entries that are groups, as "#n Label" (a list
- * of text or numbers is one row, its own).
+ * An entry's name in the outline: its type, then its title (a title or heading field, else the
+ * record it references, else its first short text), as "Type · Title"; "#n Label" with neither.
+ * @param {object} item the entry's model node (an object)
+ * @param {number} n its position, from 1
+ * @param {{ recordName?: (path: string) => string | undefined }} [o] a referenced record's name
  */
-export function outlineTree(node, index = null) {
-  const children = node.kind === 'array'
-    ? (node.items ?? [])
-      .map((child, i) => ({ child, n: i + 1 }))
-      .filter(({ child }) => isGroup(child))
-    : (node.children ?? []).map((child) => ({ child, n: null }));
-  return {
-    pointer: node.pointer,
-    label: index ? `#${index} ${node.label}` : node.label,
-    children: children.map(({ child, n }) => outlineTree(child, n)),
-  };
+export function entryLabel(item, n, { recordName } = {}) {
+  const fields = (item.children ?? []).filter((c) => !isGroup(c));
+  const type = byKey(fields, TYPE_KEYS);
+  const own = byKey(fields, TITLE_KEYS);
+  const ref = fields.find((c) => c !== type && /^\/[\w-]/.test(text(c)) && !/\s/.test(text(c)));
+  const isShort = (c) => text(c) && text(c).length <= MAX_TEXT && !/^(\/|https?:)/.test(text(c));
+  const short = fields.find((c) => c !== type && !c.enumValues && isShort(c));
+  let title = text(own);
+  if (!title && ref) title = recordName?.(text(ref)) || humanize(text(ref).split('/').pop());
+  if (!title && short) title = text(short);
+  const parts = [type && humanize(text(type)), title].filter(Boolean);
+  return parts.length ? parts.join(' · ') : `#${n} ${item.label}`;
+}
+
+/**
+ * The rows: the record (the root), its own fields, and under a list of groups each entry, named
+ * by entryLabel. Nothing deeper: an entry's own fields are its form's.
+ */
+export function outlineTree(root, options = {}) {
+  const row = (node, label = node.label, children = []) => ({
+    pointer: node.pointer, label, children,
+  });
+  const entries = (list) => (list.items ?? [])
+    .map((item, i) => (item.kind === 'object' ? row(item, entryLabel(item, i + 1, options)) : null))
+    .filter(Boolean);
+  return row(root, root.label, (root.children ?? []).map((child) => (child.kind === 'array'
+    ? row(child, child.label, entries(child))
+    : row(child))));
 }
 
 /** Every row's pointer. */

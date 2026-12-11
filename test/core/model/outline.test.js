@@ -16,41 +16,72 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine } from '@adobe/da-sc-sdk';
-import { outlineTree, rowFor, rowPointers } from '../../../core/model/outline.js';
+import {
+  entryLabel, humanize, outlineTree, rowFor, rowPointers,
+} from '../../../core/model/outline.js';
 
+const section = {
+  type: 'object',
+  title: 'Section',
+  properties: {
+    type: { type: 'string', title: 'Type', enum: ['adventure', 'trail-alert', 'stats', 'quote'] },
+    adventure: { type: 'string', title: 'Adventure' },
+    alert: { type: 'string', title: 'Trail alert' },
+    heading: { type: 'string', title: 'Heading' },
+    quote: { type: 'string', title: 'Quote' },
+  },
+};
 const schema = {
   type: 'object',
   title: 'Page',
   properties: {
     headline: { type: 'string', title: 'Headline' },
     tags: { type: 'array', title: 'Tags', items: { type: 'string', title: 'Tag' } },
-    sections: {
-      type: 'array',
-      title: 'Sections',
-      items: { type: 'object', title: 'Section', properties: { heading: { type: 'string', title: 'Heading' } } },
-    },
+    cta: { type: 'object', title: 'Call to action', properties: { label: { type: 'string', title: 'Label' } } },
+    sections: { type: 'array', title: 'Sections', items: section },
   },
 };
-const data = { headline: 'Hi', tags: ['a', 'b'], sections: [{ heading: 'One' }, { heading: 'Two' }] };
+const data = {
+  headline: 'Hi',
+  tags: ['a', 'b'],
+  cta: { label: 'Go' },
+  sections: [
+    { type: 'adventure', adventure: '/wknd-next/adventures/mont-blanc-ski-touring' },
+    { type: 'trail-alert', alert: '/wknd-next/alerts/torres-del-paine', heading: 'Before you go' },
+    { type: 'quote', quote: 'The wind decides.' },
+    {},
+  ],
+};
 const { model } = createEngine({ schema, document: { metadata: { schemaName: 'page' }, data } }).getState();
 
 const flat = (node, depth = 0) => [`${'  '.repeat(depth)}${node.label}`, ...node.children.flatMap((c) => flat(c, depth + 1))];
 
-test('outlineTree: every field, and a list\'s group entries as #n (as the SDK engine models them)', () => {
-  assert.deepEqual(flat(outlineTree(model.root)).slice(1), [
+test('outlineTree: the record\'s fields, and each section as one row named by what it holds', () => {
+  assert.deepEqual(flat(outlineTree(model.root)), [
+    'Page',
     '  Headline',
     '  Tags',
+    '  Call to action',
     '  Sections',
-    '    #1 Section',
-    '      Heading',
-    '    #2 Section',
-    '      Heading',
+    '    Adventure · Mont blanc ski touring',
+    '    Trail alert · Before you go',
+    '    Quote · The wind decides.',
+    '    #4 Section',
   ]);
+});
+
+test('entryLabel: a referenced record by its name when known', () => {
+  const [first] = model.root.children.find((c) => c.key === 'sections').items;
+  const names = { '/wknd-next/adventures/mont-blanc-ski-touring': 'Skin up, ski down' };
+  assert.equal(entryLabel(first, 1, { recordName: (p) => names[p] }), 'Adventure · Skin up, ski down');
+  assert.equal(humanize('trail-alert'), 'Trail alert');
+  assert.equal(humanize(''), '');
 });
 
 test('rowFor: a pointer\'s own row, or its nearest ancestor\'s; none outside the record', () => {
   const rows = rowPointers(outlineTree(model.root));
-  assert.equal(rowFor('/data/sections/1/heading', rows), '/data/sections/1/heading');
+  assert.equal(rowFor('/data/sections/1/heading', rows), '/data/sections/1', 'a section\'s field is its section');
+  assert.equal(rowFor('/data/cta/label', rows), '/data/cta');
   assert.equal(rowFor('/data/tags/1', rows), '/data/tags', 'an entry of a text list is its list');
   assert.equal(rowFor('/metadata/title', rows), null);
   assert.equal(rowFor(undefined, rows), null);

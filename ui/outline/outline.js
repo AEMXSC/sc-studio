@@ -15,9 +15,10 @@
  */
 /*
  * <sc-outline>: record mode's Outline, as Experience Workspace's form outline (da-live
- * form/tool-panel/outline, ew-form-outline): the record as a tree, each row hung from its
- * parent, the field being edited marked, a click goes to it (a `jump` event). Studio adds every
- * field, not only the groups, and a red dot on the rows with an error.
+ * form/tool-panel/outline, ew-form-outline): the record's fields, and each section of a page
+ * as one row named by what it holds (core/model/outline.js), each row hung from its parent. The
+ * row of the field being edited is marked (a section's, for a field inside it), a click goes
+ * to it (a `jump` event), and a row with an error anywhere inside it has a red dot.
  *
  * `root`: the SDK engine's model root; `current`: the pointer being edited; `errors`: pointers.
  */
