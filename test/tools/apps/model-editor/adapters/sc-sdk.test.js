@@ -18,6 +18,7 @@ import { validateSchema } from '@adobe/da-sc-sdk';
 import { expect } from '../expect.js';
 import { COMPLETE_EXAMPLE } from '../core/model/fixtures.js';
 import * as bundle from '../../../../../tools/deps/da-sc-sdk/dist/index.js';
+import { documentSchemaOf } from '../../../../../core/model/metadata-schema.js';
 
 describe('bundled SC SDK', () => {
   // A stale bundle (the package was bumped without `npm run build:da-sc-sdk`) fails here.
@@ -25,7 +26,9 @@ describe('bundled SC SDK', () => {
     const bundled = bundle.validateSchema;
     const invalid = { type: 'object', properties: { a: { type: 'null' } } };
 
-    expect(bundled({ schema: COMPLETE_EXAMPLE })).to.deep.equal({ valid: true, schemaIssues: [] });
+    // as saved: a document schema (a bare one gets SDK 0.9's missing-document-schema warning)
+    expect(bundled({ schema: documentSchemaOf(COMPLETE_EXAMPLE) }))
+      .to.deep.equal({ valid: true, schemaIssues: [] });
     expect(bundled({ schema: invalid }).valid).to.equal(false);
     [COMPLETE_EXAMPLE, invalid].forEach((schema) => {
       expect(bundled({ schema })).to.deep.equal(validateSchema({ schema }));

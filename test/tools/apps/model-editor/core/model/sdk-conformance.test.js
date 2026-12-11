@@ -18,7 +18,8 @@
 
 import { describe, it } from 'node:test';
 import {
-  validateSchema, validateData, createEngine, convertJsonToHtml, convertHtmlToJson,
+  validateSchema as sdkValidateSchema, validateData, createEngine,
+  convertJsonToHtml, convertHtmlToJson,
 } from '@adobe/da-sc-sdk';
 import { expect } from '../../expect.js';
 import {
@@ -36,7 +37,7 @@ import {
 import { parseSchema } from '../../../../../../tools/apps/model-editor/core/model/parse.js';
 import { serializeSchema } from '../../../../../../tools/apps/model-editor/core/model/serialize.js';
 import { checkValue, lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
-import { checkWithSdk } from '../../../../../../tools/apps/model-editor/core/model/sdk.js';
+import { checkWithSdk, withoutDocumentWarning } from '../../../../../../tools/apps/model-editor/core/model/sdk.js';
 import { SchemaStore } from '../../../../../../tools/apps/model-editor/core/session/store.js';
 import { createSchemaBus } from '../../../../../../tools/apps/model-editor/core/session/bus.js';
 
@@ -47,6 +48,9 @@ const PATTERNS = {
   digits: '^[0-9]+$',
 };
 // A new document may only miss what the author has to fill in.
+// The SDK as the editor reads it: on the data schema, which the editor wraps when it saves.
+const validateSchema = (args) => withoutDocumentWarning(sdkValidateSchema(args));
+
 const NEW_DOCUMENT_KEYWORDS = ['required', 'minItems'];
 
 const errorsOf = (model) => lint(model).filter((i) => i.severity === 'error');
@@ -208,7 +212,7 @@ describe('SC SDK conformance', () => {
 
     it('reads in the SDK form engine as authored', () => {
       const { view, schemaIssues } = sdkView(schema);
-      expect(schemaIssues).to.deep.equal([]);
+      expect(withoutDocumentWarning({ schemaIssues }).schemaIssues).to.deep.equal([]);
       expect(view['/data/fullName']).to.deep.equal({
         kind: 'string',
         label: 'Full name',
@@ -257,7 +261,7 @@ describe('SC SDK conformance', () => {
     });
 
     it('accepts a complete document', () => {
-      expect(validateData({ schema, data: EVENT_DATA }))
+      expect(withoutDocumentWarning(validateData({ schema, data: EVENT_DATA })))
         .to.deep.equal({ valid: true, errors: {}, schemaIssues: [] });
     });
 
@@ -534,7 +538,7 @@ describe('SC SDK conformance', () => {
       [{ type: 'array', title: 'X' }, 'R6-missing-items', 'missing-type', true],
       [{ type: 'string', title: 'X', pattern: '(' }, 'invalid-pattern', 'invalid-pattern', true],
       [{ type: 'string', title: 'X', pattern: '[\\u{1F600}-\\u{1F64F}]' }, 'invalid-pattern', 'invalid-pattern', true],
-      [{ type: 'string' }, 'R4-missing-title', null, true],
+      [{ type: 'string' }, 'R4-missing-title', 'missing-title', true],
       // Not schema errors, but documents could never be valid / authored.
       [{ type: 'object', title: 'X', properties: {} }, 'empty-group', null, false],
       [{

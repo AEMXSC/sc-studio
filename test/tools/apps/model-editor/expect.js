@@ -88,14 +88,16 @@ class Expectation {
   }
 
   equal(expected) {
-    const { actual, message } = this;
+    const { actual } = this;
+    // Newer Node rejects an explicit undefined message, which hid the real failure.
+    const message = this.message ? [this.message] : [];
     if (this.isDeep) {
-      if (this.negated) assert.notDeepStrictEqual(actual, expected, message);
-      else assert.deepStrictEqual(actual, expected, message);
+      if (this.negated) assert.notDeepStrictEqual(actual, expected, ...message);
+      else assert.deepStrictEqual(actual, expected, ...message);
       return this;
     }
-    if (this.negated) assert.notStrictEqual(actual, expected, message);
-    else assert.strictEqual(actual, expected, message);
+    if (this.negated) assert.notStrictEqual(actual, expected, ...message);
+    else assert.strictEqual(actual, expected, ...message);
     return this;
   }
 

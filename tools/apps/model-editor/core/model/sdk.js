@@ -19,7 +19,18 @@
 import { serializeSchema } from './serialize.js';
 import { walk } from './query.js';
 
-// eslint-disable-next-line import/prefer-default-export
+// SDK 0.9 warns when a schema has no "metadata" and "data" at its root. The editor edits the
+// data schema and wraps it as a document schema when it saves (documentSchemaOf), so that
+// warning never applies to what the editor checks.
+const DATA_SCHEMA_WARNING = 'missing-document-schema';
+
+/** The SDK's verdict on a data schema, without the warning that it isn't a document schema. */
+export function withoutDocumentWarning(result) {
+  if (!result?.schemaIssues) return result;
+  const schemaIssues = result.schemaIssues.filter((i) => i.reason !== DATA_SCHEMA_WARNING);
+  return { ...result, schemaIssues };
+}
+
 export function checkWithSdk(model, validateSchema) {
   if (!validateSchema) return { valid: true, issues: [] };
   const schema = serializeSchema(model);
@@ -45,13 +56,14 @@ export function checkWithSdk(model, validateSchema) {
     while (pointer && !byPointer.has(pointer)) pointer = pointer.slice(0, pointer.lastIndexOf('/'));
     return byPointer.get(pointer) ?? model.root.id;
   };
-  const issues = (result.schemaIssues ?? []).map((issue) => ({
+  const issues = (withoutDocumentWarning(result).schemaIssues ?? []).map((issue) => ({
     code: `sdk-${issue.reason}`,
-    severity: 'error',
+    // The SDK's warnings leave the schema valid: they show, but don't block Save.
+    severity: issue.severity === 'warning' ? 'warning' : 'error',
     message: issue.message,
     nodeId: nodeFor(issue.schemaPath),
     schemaPath: issue.schemaPath ?? '',
     source: 'sdk',
   }));
-  return { valid: result.valid && !issues.length, issues };
+  return { valid: result.valid && !issues.some((i) => i.severity === 'error'), issues };
 }
