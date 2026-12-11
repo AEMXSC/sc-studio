@@ -14,20 +14,16 @@
  * limitations under the License.
  */
 /*
- * The live form (form source "live"): SC Studio draws the record's form itself, on
- * DA's structured content SDK, so it has the draft on every keystroke and can send it
- * to the channel as you type. Adapted from Frescopa Studio (scdemos/demo
- * tools/frescopa-studio, Apache-2.0) by Kunwar Saluja.
+ * SC Editor's form: SC Studio draws the record's form itself, on Experience Workspace's
+ * structured content SDK, so it has the draft on every keystroke and can send it to the
+ * channels as you type. Adapted from Frescopa Studio (scdemos/demo tools/frescopa-studio,
+ * Apache-2.0) by Kunwar Saluja.
  *
- * - The SDK engine owns state, validation and the storage format; form.js draws inputs.
- * - Changes autosave to DA source, one request at a time, so a slow save never
- *   overwrites newer typing.
- * - If someone else changed the record in DA while Studio was in the background,
- *   Studio reloads it rather than overwrite their change.
- * - Preview and Publish go through the AEM admin API, after a successful save, and
- *   only for a valid record.
+ * The record's state lives in its store (core/session/store.js): saving, undo, Preview and
+ * Publish. This view draws the form (form.js), the state line and the buttons from the store's
+ * bus, and sends the author's clicks to the store.
  */
-import { createEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
+import { createEngine } from './tools/deps/da-sc-sdk/dist/index.js';
 import { renderForm, showErrors } from './form.js';
 import { addPickers } from './picker.js';
 import { fragmentFields } from './core/model/fragments.js';
@@ -35,30 +31,12 @@ import { annotateForm } from './annotations.js';
 import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { busy as showBusy, toast } from './notify.js';
-import versionApi, { isSourceBus } from './adapters/version-api.js';
-import { aemAdminUrl } from './core/model/record-helpers.js';
-import { dataSchemaOf } from './core/model/metadata-schema.js';
+import { RecordStore } from './core/session/store.js';
+import { createRecordRepository } from './adapters/record-repository.js';
 import { studioRecordUrl } from './adapters/shell.js';
 
-const DA_ADMIN = 'https://admin.da.live';
-
-const when = (date) => new Date(date).toLocaleString([], {
-  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-});
-const time = (date) => (date ? new Date(date).getTime() : 0);
-
-// Models read in the last few seconds, so clicking from record to record on a page doesn't
-// fetch the same model each time. Short, so a model just changed in SC Model Editor shows soon.
-const SCHEMA_MS = 30000;
-const schemas = new Map(); // org/site/name -> { at, load: Promise }
-function cachedSchema(key, load) {
-  const hit = schemas.get(key);
-  if (hit && Date.now() - hit.at < SCHEMA_MS) return hit.load;
-  const entry = { at: Date.now(), load: load() };
-  entry.load.catch(() => schemas.delete(key)); // a failed read is retried next time
-  schemas.set(key, entry);
-  return entry.load;
-}
+const PREVIEW = [['preview', 'Previewing']];
+const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
 export async function startLiveForm({
   doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
@@ -68,7 +46,18 @@ export async function startLiveForm({
   // governance records: saved to source only, never previewed or published
   sourceOnly = false,
 }) {
-  const { org, site, path } = doc;
+  const store = new RecordStore({
+    repository: createRecordRepository({ ...doc, daFetch, token }),
+    createEngine,
+    sourceOnly,
+  });
+  const { bus } = store;
+  // close() removes these, so page mode can switch records without stacking listeners
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const offs = [];
+  signal.addEventListener('abort', () => offs.forEach((off) => off()));
+
   // the JSON view (optional): every record opens on its form
   const showView = (view) => {
     if (!els.json) return;
@@ -80,165 +69,32 @@ export async function startLiveForm({
     });
   };
   showView('form');
-  const setStatus = (text) => { els.status.textContent = text; };
-  const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
-  // AEM's admin API (api.aem.live for Source Bus sites) needs the content source token as well
-  const admin = async (route, method = 'POST') => daFetch(aemAdminUrl(route, { org, site, path }, await isSourceBus(daFetch, org, site)), {
-    method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
-  });
+  offs.push(bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
 
-  async function loadDocument() {
-    const resp = await read(`/source/${org}/${site}${path}.html`);
-    if (resp.status === 404) throw new Error(`${path} isn't in Experience Workspace yet. Create it in the form editor first.`);
-    if (!resp.ok) throw new Error(`Couldn't load the record (${resp.status}).`);
-    const { json, error } = convertHtmlToJson({ html: await resp.text() });
-    if (error) throw new Error(error);
-    return json;
+  try {
+    await store.load();
+  } catch (error) {
+    listeners.abort(); // the caller shows the error
+    throw error;
   }
+  const { engine, schema, schemaName } = store;
 
-  async function loadSchema(name) {
-    // Helix 6: the standard keeps the model as `{name}.json` on the source bus (Engineering's
-    // Schema Editor and SC Model Editor save it there); an older model is a `.html` document
-    if (await isSourceBus(daFetch, org, site)) {
-      const json = await daFetch(`https://api.aem.live/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
-      if (json?.ok) return dataSchemaOf(await json.json());
-    }
-    const resp = await read(`/source/${org}/${site}/.da/forms/schemas/${name}.html`);
-    if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
-    const code = new DOMParser().parseFromString(await resp.text(), 'text/html').querySelector('code');
-    if (!code) throw new Error(`The "${name}" schema is empty.`);
-    // a model in the Structured Content standard (a document schema) is read as its data schema
-    return dataSchemaOf(JSON.parse(code.textContent));
-  }
-
-  /** When DA last saved the record, from DA's list of its folder. */
-  async function lastEdited() {
-    const folder = path.slice(0, path.lastIndexOf('/'));
-    const resp = await read(`/list/${org}/${site}${folder}`);
-    if (!resp.ok) return 0;
-    const name = path.slice(folder.length + 1);
-    return (await resp.json()).find((i) => i.name === name && i.ext === 'html')?.lastModified ?? 0;
-  }
-
-  /**
-   * Saves a version of the record (best effort; DA or the Source Bus), then takes its new last-saved time as
-   * Studio's own, so the change watcher doesn't reload the record for it.
-   */
-  async function createVersion(label) {
-    const ok = await versionApi({
-      org, site, path, daFetch,
-    }).create(label);
-    known = await lastEdited().catch(() => known);
-    return ok;
-  }
-
-  async function showPublishState() {
-    if (sourceOnly) return setStatus('Saved to EW source only: governance is never published');
-    const [resp, edited] = await Promise.all([admin('status', 'GET'), lastEdited()]);
-    if (!resp.ok) return setStatus(`Couldn't check the publish status (${resp.status}).`);
-    const { preview, live } = await resp.json();
-    const [previewed, published] = [preview, live].map((s) => time(s?.lastModified));
-    if (!previewed || edited > previewed) return setStatus('Saved, not previewed yet');
-    if (!published || previewed > published) return setStatus(`Previewed ${when(preview.lastModified)}, not published`);
-    return setStatus(`Published ${when(live.lastModified)}`);
-  }
-
-  const [loadedRevision, json] = await Promise.all([lastEdited(), loadDocument()]);
-  const { schemaName } = json.metadata ?? {};
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
-  const schema = structuredClone(await cachedSchema(`${org}/${site}/${schemaName}`, () => loadSchema(schemaName)));
-
-  let engine;
-  let lastDocument;
-  let busy = false; // a Preview, Publish or freshness check is running
-  // a warning (a model that isn't a document schema yet, say) doesn't block, as in EW's own form
-  const errorCount = () => Object.keys(engine.getState().validation.errors).length
-    + Number((engine.getState().schemaIssues ?? []).some((issue) => issue.severity !== 'warning'));
-  const checkErrors = () => {
-    const errors = errorCount();
-    els.preview.disabled = sourceOnly || busy || errors > 0;
-    els.publish.disabled = sourceOnly || busy || errors > 0;
-    // a governance record is never previewed or published: it only needs filling in
-    if (errors) setStatus(`${sourceOnly ? 'Fill in' : 'Fix'} ${errors} ${errors === 1 ? 'field' : 'fields'}${sourceOnly ? '' : ' before you preview or publish'}.`);
-    return errors;
+  // Preview and Publish wait for a valid record, and for nothing else to run
+  const showButtons = () => {
+    const blocked = sourceOnly || store.busy || store.errors > 0;
+    els.preview.disabled = blocked;
+    els.publish.disabled = blocked;
   };
+  offs.push(bus.busyState.subscribe(({ busy }) => {
+    els.form.inert = busy;
+    showButtons();
+  }));
 
-  async function saveDocument() {
-    const { document: record, model } = engine.getState();
-    const body = new FormData();
-    body.append('data', new Blob([convertJsonToHtml({ json: record, model }).html], { type: 'text/html' }));
-    return daFetch(`${DA_ADMIN}/source/${org}/${site}${path}.html`, { method: 'POST', body });
-  }
-
-  let known = loadedRevision;
-  let saving = null;
-  let again = false;
-  let lastOk = true;
-  const runSave = async () => {
-    setStatus('Saving…');
-    let ok = false;
-    try {
-      do {
-        again = false;
-        ok = (await saveDocument()).ok;
-        // eslint-disable-next-line no-await-in-loop
-        if (ok && !again) known = await lastEdited().catch(() => known);
-      } while (again && ok);
-    } catch {
-      ok = false; // offline or blocked: the next change tries again
-    } finally {
-      saving = null;
-    }
-    lastOk = ok;
-    if (!ok) setStatus("Couldn't save. Your changes are kept here; edit any field to try again.");
-    else if (!checkErrors()) setStatus(sourceOnly ? 'Saved to EW source only: governance is never published' : 'Saved, not previewed yet');
-    return ok;
-  };
-  const save = {
-    changed() { if (saving) again = true; else saving = runSave(); },
-    done: () => saving ?? Promise.resolve(lastOk),
-  };
-
-  // Undo and redo: snapshots of the record's data. A burst of typing is one step.
-  const UNDO_GAP_MS = 800;
-  const history = {
-    past: [], future: [], at: 0, restoring: false,
-  };
-  const remember = (before) => {
-    if (history.restoring) return;
-    const now = Date.now();
-    if (now - history.at > UNDO_GAP_MS) history.past.push(before.data);
-    history.at = now;
-    history.future = [];
-    onHistory();
-  };
-
-  engine = createEngine({
-    schema,
-    document: json,
-    onChange: () => {
-      const { document: next } = engine.getState();
-      if (next === lastDocument) return;
-      remember(lastDocument);
-      lastDocument = next;
-      showErrors(els.form, engine);
-      checkErrors();
-      save.changed();
-      showJson();
-      onDraft(next.data);
-    },
-  });
-  lastDocument = engine.getState().document;
-
-  // close() removes these, so page mode can switch records without stacking listeners
-  const listeners = new AbortController();
-  const { signal } = listeners;
-
-  // JSON: the record as DA stores it ({ metadata, data }), read-only, coloured as SC Model
-  // Editor colours its Schema view (same tokenizer)
+  // JSON: the record as Experience Workspace stores it ({ metadata, data }), read-only,
+  // coloured as SC Model Editor colours its Schema view (same tokenizer)
   function showJson() {
     if (!els.json || els.json.hidden) return;
-    els.json.replaceChildren(...jsonTokens(JSON.stringify(engine.getState().document, null, 2))
+    els.json.replaceChildren(...jsonTokens(JSON.stringify(store.document, null, 2))
       .map(({ text, type }) => {
         if (!type) return document.createTextNode(text);
         return Object.assign(document.createElement('span'), { className: `tok-${type}`, textContent: text });
@@ -254,74 +110,34 @@ export async function startLiveForm({
     }, { signal });
   }
 
-  // Changed elsewhere (e.g. DA's form editor) while Studio was in the background: reload.
+  offs.push(bus.recordState.subscribe(showButtons));
+  offs.push(bus.historyState.subscribe(() => onHistory()));
+  offs.push(bus.draftEvent.subscribe((data) => {
+    showErrors(els.form, engine);
+    showJson();
+    onDraft(data);
+  }));
+  offs.push(bus.publishedEvent.subscribe((tiers) => onPublished(tiers)));
+
+  // Changed elsewhere (e.g. EW's form editor) while Studio was in the background: reload.
   // On the tab becoming visible, not on window focus: focus also returns from the channel
   // frame on every click there, and the check's inert form would swallow the next click.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden || busy) return;
-    busy = true;
-    els.form.inert = true;
-    (async () => {
-      if (!await save.done()) return;
-      if (await lastEdited() > known) window.location.reload();
-    })().catch(() => {}).finally(() => {
-      busy = false;
-      els.form.inert = false;
-      checkErrors();
-    });
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && await store.changedElsewhere()) window.location.reload();
   }, { signal });
 
   const publish = async (steps) => {
-    if (busy) return;
-    busy = true;
-    els.form.inert = true;
-    checkErrors();
-    const live = steps.some(([route]) => route === 'live');
+    if (store.busy) return;
+    const live = steps === PUBLISH;
     const done = showBusy(live ? els.publish : els.preview, live ? 'Publishing…' : 'Previewing…');
-    let failure = '';
-    const fail = (text) => { failure = text; setStatus(text); };
-    try {
-      if (!await save.done()) {
-        fail("Couldn't save. Your changes are kept here; edit any field to try again.");
-        return;
-      }
-      if (checkErrors()) {
-        failure = `Fix ${errorCount()} ${errorCount() === 1 ? 'field' : 'fields'} before you ${live ? 'publish' : 'preview'}.`;
-        return;
-      }
-      // as in the Content Fragment editor, publishing keeps a version to compare and restore.
-      // First: a DA version moves the record's last-saved time, which must stay before the
-      // preview and live times, or the record would read as changed since it was published.
-      if (live) {
-        setStatus('Saving a version…');
-        await createVersion('Published');
-      }
-      // eslint-disable-next-line no-restricted-syntax
-      for (const [route, label] of steps) {
-        setStatus(`${label}…`);
-        // eslint-disable-next-line no-await-in-loop
-        const resp = await admin(route);
-        if (!resp.ok) {
-          fail(`${label} failed (${resp.status}).`);
-          return;
-        }
-      }
-      onPublished(steps.map(([route]) => route));
-      await showPublishState();
-    } catch {
-      fail(`${steps.at(-1)[1]} failed (network error).`);
-    } finally {
-      busy = false;
-      els.form.inert = false;
-      checkErrors();
-      done(!failure, live ? '✓ Published' : '✓ Previewed');
-      if (failure) toast(failure, 'error');
-      else toast(live ? 'Published to Live' : 'Sent to Preview', 'success');
-    }
+    const { ok, error } = await store.publish(steps);
+    done(ok, live ? '✓ Published' : '✓ Previewed');
+    if (!ok) toast(error, 'error');
+    else toast(live ? 'Published to Live' : 'Sent to Preview', 'success');
   };
   els.form.addEventListener('submit', (e) => e.preventDefault(), { signal }); // fields save as you type
-  els.preview.addEventListener('click', () => publish([['preview', 'Previewing']]), { signal });
-  els.publish.addEventListener('click', () => publish([['preview', 'Previewing'], ['live', 'Publishing']]), { signal });
+  els.preview.addEventListener('click', () => publish(PREVIEW), { signal });
+  els.publish.addEventListener('click', () => publish(PUBLISH), { signal });
 
   const pickers = addPickers(engine, fragmentFields(schema), doc, token);
   const annotations = annotateForm(engine, annotatedFields(schema), {
@@ -331,72 +147,45 @@ export async function startLiveForm({
     decorate: (form) => {
       pickers(form);
       annotations(form); // before decorate: it marks asset fields for the image cards
-      decorate?.(form, (pointer, value) => engine.setField(pointer, value));
+      decorate?.(form, (pointer, value) => store.setField(pointer, value));
     },
   });
-
-  /** Puts the record back to an earlier snapshot, field by field, then redraws the form. */
-  const restore = (data) => {
-    const now = engine.getState().document.data;
-    history.restoring = true;
-    try {
-      new Set([...Object.keys(now), ...Object.keys(data)]).forEach((key) => {
-        if (JSON.stringify(now[key]) !== JSON.stringify(data[key])) engine.setField(`/data/${key}`, data[key] ?? '');
-      });
-    } finally {
-      history.restoring = false;
-      history.at = 0;
-    }
-    draw();
-    onHistory();
-  };
-  const step = (from, to) => {
-    if (!from.length) return;
-    to.push(engine.getState().document.data);
-    restore(from.pop());
+  // undo and redo change fields the form doesn't watch: draw it again
+  const step = (move) => {
+    if (move()) draw();
   };
 
   draw();
-  if (!checkErrors()) await showPublishState();
+  await store.showPublishState();
   return {
-    undo: () => step(history.past, history.future),
-    redo: () => step(history.future, history.past),
-    canUndo: () => history.past.length > 0,
-    canRedo: () => history.future.length > 0,
+    store,
+    undo: () => step(() => store.undo()),
+    redo: () => step(() => store.redo()),
+    canUndo: () => store.canUndo,
+    canRedo: () => store.canRedo,
     schemaName,
     schema,
-    title: json.metadata?.title ?? '',
-    draft: () => engine.getState().document.data,
+    title: store.title,
+    draft: () => store.draft,
     /** The record's metadata ({ schemaName, title, … the model's delivered metadata fields }). */
-    metadata: () => engine.getState().document.metadata ?? {},
-    /**
-     * Sets one of the model's delivered metadata fields in the record's own metadata. It goes
-     * through the engine, so it's saved with the record like any edit. schemaName stays as it is.
-     */
-    setMetadata(key, value) {
-      if (key === 'schemaName' || !/^[A-Za-z][A-Za-z0-9-]*$/.test(key)) return false;
-      engine.setField(`/metadata/${key}`, value);
-      // an SDK that edits only `data` leaves it unchanged: say so rather than lose the value
-      return engine.getState().document.metadata?.[key] === value;
-    },
+    metadata: () => store.metadata,
+    /** Sets one of the model's delivered metadata fields; false if the SDK didn't keep it. */
+    setMetadata: (key, value) => store.setMetadata(key, value),
     /** A value typed outside the form (page mode's inline editing); the SDK validates it. */
-    setField: (pointer, value) => engine.setField(pointer, value),
-    /** For page mode's Publish: wait for the last save, count errors, redraw the state line. */
-    saved: () => save.done(),
-    /** Saves a DA version once the last save is done (Versions' Save version and Restore). */
-    createVersion: async (label) => (await save.done()) && createVersion(label),
-    errors: () => errorCount(),
+    setField: (pointer, value) => store.setField(pointer, value),
+    /** For page mode's Publish: wait for the last save. */
+    saved: () => store.saved(),
+    /** Saves a version once the last save is done (Versions' Save version and Restore). */
+    createVersion: (label) => store.createVersion(label),
+    errors: () => store.errors,
     /** The fields with a validation error, as pointers (/data/sections/2/heading). */
-    errorPointers: () => Object.keys(engine.getState().validation.errors),
-    /** After page mode's Publish, which saved a version: take its last-saved time, redraw the state. */
-    refresh: async () => {
-      known = await lastEdited().catch(() => known);
-      await showPublishState().catch(() => {});
-    },
+    errorPointers: () => store.errorPointers,
+    /** After page mode's Publish, which saved a version: take its saved time, redraw the state. */
+    refresh: () => store.refresh(),
     /** Stop listening, then wait for the last save, before another record opens. */
     close: () => {
       listeners.abort();
-      return save.done();
+      return store.close();
     },
   };
 }
