@@ -70,9 +70,14 @@ function taxonomyLoader({ org, site }, daFetch) {
 /** A record's name for a picker: its first short text field. */
 const nameOf = (rec) => Object.values(rec.data).find((v) => typeof v === 'string' && v && v.length < 120 && !v.startsWith('/') && !v.startsWith('http')) ?? rec.path;
 
-/** The site's published records by path, each with its name (as the pickers name them). */
+const TITLE_KEYS = ['title', 'headline', 'heading', 'name'];
+/** A record's title: a title-like field, else its picker name. */
+const titleOf = (rec) => TITLE_KEYS.map((k) => rec.data[k]).find((v) => typeof v === 'string' && v.trim())?.trim()
+  ?? nameOf(rec);
+
+/** The site's published records by path, each with its title. */
 export const recordNames = (doc) => recordIndex(doc)()
-  .then((records) => new Map(records.map((rec) => [rec.path, nameOf(rec)])));
+  .then((records) => new Map(records.map((rec) => [rec.path, titleOf(rec)])));
 
 function referencePicker(input, field, records, openRecord) {
   const select = el('select', { id: input.id, className: input.className });
