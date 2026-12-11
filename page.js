@@ -188,11 +188,14 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   /** Point at the field in the form; focus it when the app can't edit it in place. */
   function showField(field, inline) {
     document.querySelectorAll('.field.is-target').forEach((f) => f.classList.remove('is-target'));
-    const input = field && els.form.querySelector(`[data-pointer="${CSS.escape(`/data/${field}`)}"]`);
+    const at = (pointer) => els.form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`);
+    // a standard image ({ src, alt }) is a group: its src is the field, drawn as an image card
+    const input = field && (at(`/data/${field}`) ?? at(`/data/${field}/src`));
     if (!input) return;
     input.closest('.field')?.classList.add('is-target');
-    input.scrollIntoView({ block: 'nearest' });
-    if (!inline) input.focus();
+    // an image card hides its URL input: scroll to the card
+    (input.hidden ? input.closest('.field') ?? input : input).scrollIntoView({ block: 'nearest' });
+    if (!inline && !input.hidden) input.focus();
   }
 
   async function openRecord(path) {

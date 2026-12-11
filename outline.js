@@ -14,7 +14,8 @@ const resolve = (schema, node) => {
 /** A field's kind, for its icon: text, long text, image, list, reference, choice, yes/no, group. */
 export function fieldKind(node) {
   const semantic = node?.['x-semantic-type'];
-  if (['image', 'asset'].includes(semantic) || node?.['x-asset']) return 'media';
+  // the Structured Content standard's image: the shared Image schema, { src, alt }
+  if (['image', 'asset'].includes(semantic) || node?.['x-asset'] || /\/schemas\/shared\/image\//.test(node?.$ref ?? '')) return 'media';
   if (['long-text', 'rich-text', 'richtext', 'html'].includes(semantic) || node?.format === 'html') return 'richtext';
   if (semantic === 'tags' || node?.['x-taxonomy']) return 'tags';
   if (node?.['x-reference'] || semantic === 'reference') return 'reference';
