@@ -140,6 +140,16 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     checkbox) to choose which to send. Tests 72/72. Smoke-tested on WKND: a real Preview &
     Publish of one record (record mode); page mode's cards, list, filters and selection, and
     the nested editor's Send (the referenced record's own status and URL), without sending.
+  - [x] Browse: `sc-browse`, as EW's file explorer (da-live `canvas/ew-file-explorer`): the
+    site as the tree's root, the folders on the way to the page in the app opened and that page
+    selected, `nx-search` over the whole site (crawled once, results as they come, each with
+    its folder), Copy URL on each page, EW's treegrid keyboard. A page opens in the app; a
+    record opens in Properties and, where a channel shows it, in the app. Not taken from EW:
+    its type picker (pages, sheets, fragments: page mode lists pages and records only) and New
+    page (Studio doesn't create content). Rules in `core/model/browse.js`. Tests 412/412.
+    Smoke-tested on WKND: tree, current page, folders, search, opening a record.
+  - Naming, as Engineering's schema editor: `ui/<view>/<view>.js` and `.css`, the app's prefix
+    (`sc-`, as its `se-`; EW's own are `ew-`, nx2's `nx-`), a guarded define.
 - [ ] **4. Docs and handoff.** `docs/README.md`, `spec.md`, `recipes.md`, diagrams; gate run;
   `review.md` for the PR.
 
