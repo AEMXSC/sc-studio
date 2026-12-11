@@ -21,11 +21,6 @@
  */
 import './ui/outline/outline.js';
 
-const find = (form, pointer) => form.querySelector(`[data-item="${CSS.escape(pointer)}"]`)
-  ?? form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`)
-  ?? form.querySelector(`[data-add="${CSS.escape(pointer)}"]`)?.closest('fieldset')
-  ?? form.querySelector(`[data-pointer^="${CSS.escape(`${pointer}/`)}"]`);
-
 /**
  * @param {object} o
  * @param {HTMLElement} o.el the <sc-outline>
@@ -40,30 +35,10 @@ export default function startOutline({
 }) {
   // a section that references a record is named by it once the names arrive
   names?.then((byPath) => { el.recordName = (path) => byPath.get(path); });
-  el.addEventListener('jump', ({ detail: { pointer } }) => {
-    // Experience Workspace's form (ui/form) goes to a field itself, as from EW's Outline
-    const ew = form.querySelector('sc-form');
-    if (ew) {
-      ew.select(pointer);
-      return;
-    }
-    const target = find(form, pointer);
-    if (!target) return;
-    const item = target.matches('[data-item]');
-    // a section opens at its top; a field is centred
-    target.scrollIntoView({ block: item ? 'start' : 'center', behavior: 'smooth' });
-    const box = item ? target : target.closest('.field, fieldset');
-    box?.classList.add('outline-flash');
-    setTimeout(() => box?.classList.remove('outline-flash'), 1200);
-    const input = item ? target.querySelector('input, textarea, select, [contenteditable="true"]') : target;
-    if (input?.matches('input, textarea, select, [contenteditable]')) input.focus({ preventScroll: true });
-  });
+  // Experience Workspace's form (ui/form) goes to a field itself, as from EW's Outline
+  el.addEventListener('jump', ({ detail: { pointer } }) => form.querySelector('sc-form')?.select(pointer));
   // the field being edited is the outline's current row (EW's form says which, as `select`)
   form.addEventListener('select', (e) => { el.current = e.detail.pointer; });
-  form.addEventListener('focusin', (e) => {
-    const pointer = e.target.closest('[data-pointer]')?.dataset.pointer;
-    if (pointer) el.current = pointer;
-  });
   el.hidden = false;
 
   const refresh = () => {

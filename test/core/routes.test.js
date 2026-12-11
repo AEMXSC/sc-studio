@@ -39,8 +39,6 @@ test('View on page opens the app in page mode with the record in the rail', () =
     'https://author.aem.live/app/aemxsc/sc-studio/studio?ref=feat-x&app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F&record=%2Fwknd-next%2Falerts%2Fa',
   );
   assert.ok(!studioPageUrl('https://a.example/', '/x', 'localhost').includes('#'), 'no record hash: Studio opens in page mode');
-  assert.match(studioPageUrl('https://a.example/', '/x', 'localhost', 'https://da.live', { form: 'ew' }), /[?&]form=ew&app=/, 'a form being tried carries over');
-  assert.match(studioRecordUrl('o', 's', '/x', 'localhost', { ew: 'https://da.live', form: 'ew' }), /[?&]form=ew#\/o\/s\/x$/);
 });
 
 test('Links go back to the Experience Workspace host that frames Studio', () => {

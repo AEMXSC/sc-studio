@@ -37,13 +37,11 @@
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
-import { renderForm } from './form.js';
 import {
   changedMetadata, metadataFieldsOf, metadataValues, splitMetadata,
 } from './core/model/metadata-schema.js';
 import { startLiveForm } from './live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
-import { imageCards } from './assets.js';
 import { repositoryConfig } from './adapters/assets.js';
 import startPageMode from './page.js';
 import { servedUrl } from './core/routes.js';
@@ -51,6 +49,7 @@ import startNested from './nested.js';
 import startSwitcher, { recordTitle } from './switcher.js';
 import startOutline from './outline.js';
 import { recordNames } from './annotations.js';
+import { annotatedFields } from './core/model/annotations.js';
 import startInfo from './info.js';
 import startVersions from './versions.js';
 import imsEmail from './adapters/ims.js';
@@ -294,7 +293,7 @@ async function ensureRecord(daFetch, doc, schemaName) {
  * The Info panel's Metadata tab: the model's governance record (x-governance), saved to DA
  * source only, never previewed, published or delivered. Null when the model names none.
  */
-function governanceForm(sdk, doc, schema, decorate) {
+function governanceForm(sdk, doc, schema) {
   const schemaName = schema?.['x-governance'];
   if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return null;
   return async (container) => {
@@ -315,7 +314,6 @@ function governanceForm(sdk, doc, schema, decorate) {
       },
       onDraft: () => {},
       onPublished: () => {},
-      decorate,
     });
   };
 }
@@ -326,11 +324,11 @@ function governanceForm(sdk, doc, schema, decorate) {
  * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
  * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
  */
-function metadataTab(sdk, doc, live, decorate) {
+function metadataTab(sdk, doc, live) {
   const own = metadataFieldsOf(live.schema);
-  const governance = governanceForm(sdk, doc, live.schema, decorate);
+  const governance = governanceForm(sdk, doc, live.schema);
   return async (container) => {
-    if (own) await ownMetadataForm(sdk, doc, live, own, container, decorate);
+    if (own) await ownMetadataForm(sdk, doc, live, own, container);
     if (governance) await governance(container);
     if (!own && !governance) {
       container.append(Object.assign(document.createElement('p'), {
@@ -344,7 +342,7 @@ function metadataTab(sdk, doc, live, decorate) {
 const INTERNAL_SAVE_MS = 600;
 
 /** The model's own metadata fields as a form; each change is saved where its field is kept. */
-async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
+async function ownMetadataForm(sdk, doc, live, own, container) {
   const daFetch = daFetchFor(sdk);
   const internalUrl = `${DA_ADMIN}/source/${doc.org}/${doc.site}/.metadata${doc.path}.html`;
   let internalData = {};
@@ -371,10 +369,12 @@ async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
     }, INTERNAL_SAVE_MS);
   };
 
+  let metaForm = null; // <sc-form>, EW's form (ui/form)
   const engine = sdkEngine({
     schema: own.schema,
     document: { metadata: { schemaName: live.schemaName }, data: metadataValues(own.fields, live.metadata(), internalData) },
     onChange: () => {
+      metaForm?.refresh();
       const { delivered, internal } = splitMetadata(own.fields, engine.getState().document.data);
       const lost = changedMetadata(delivered, live.metadata())
         .filter((key) => !live.setMetadata(key, delivered[key]));
@@ -386,7 +386,10 @@ async function ownMetadataForm(sdk, doc, live, own, container, decorate) {
       }
     },
   });
-  renderForm(form, engine, { decorate });
+  metaForm = Object.assign(document.createElement('sc-form'), {
+    engine, doc, fields: annotatedFields(own.schema),
+  });
+  form.replaceChildren(metaForm);
 }
 
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
@@ -413,11 +416,8 @@ function undoRedo(active) {
 async function liveForm(sdk, doc, config) {
   $('live').hidden = false;
   const daFetch = daFetchFor(sdk);
-  // image cards for image and asset fields, as page mode has them
+  // the site's AEM Assets repository, for image fields
   const repoConfig = repositoryConfig(config, await loadSiteConfig({ org: doc.org, site: '' }, sdk.token));
-  const decorate = (form, setField) => imageCards(form, {
-    setField, repoConfig, token: sdk.token, status: (text) => { $('live-status').textContent = text; }, doc, daFetch,
-  });
   // a reference's Open: the referenced record in this rail, over the page's form
   const nested = startNested({
     els: {
@@ -431,7 +431,6 @@ async function liveForm(sdk, doc, config) {
     doc,
     daFetch,
     token: sdk.token,
-    decorate,
     repoConfig,
     onDraft: (path, data) => {
       sharedDrafts.set(path, data);
@@ -452,10 +451,6 @@ async function liveForm(sdk, doc, config) {
       daFetch,
       openRecord: (path) => nested.open(path),
       repoConfig,
-      decorate: (form, setField) => {
-        decorate(form, setField);
-        if (form === $('live-form')) outline?.refresh();
-      },
       token: sdk.token,
       els: {
         form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
@@ -518,7 +513,7 @@ async function liveForm(sdk, doc, config) {
         const { schemaName = live.schemaName, title = '' } = live.metadata();
         return { schemaName, title };
       },
-      governance: metadataTab(sdk, doc, live, decorate),
+      governance: metadataTab(sdk, doc, live),
       views: {
         versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
         references: { title: 'References', render: (el) => references.render(el) },

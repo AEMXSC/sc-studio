@@ -174,13 +174,14 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
     link to open it in the page editor. Not taken: add and delete (a headless app builds its
     head in code). Rules in `core/model/page-metadata.js`. Tests 417/417. Smoke-tested on WKND
     (Patagonia landing page): title, description and robots read-only; the "From" line.
-  - [ ] Form pane: `sc-form` mounts EW's own form, da-live's `<ew-form-fields>`
+  - [x] Form pane: `sc-form` mounts EW's own form, da-live's `<ew-form-fields>`
     (`blocks/form/views/editor.js`), loaded from da.live as Studio loads nx2, on the record's
     SDK engine (0.9.0), wired as EW's `<ew-form-editor>` wires it (state after every change,
-    `nav`, `onSelect`, asset sources, preview origin); saving stays Studio's store. Being tried
-    behind `?form=ew`, in record mode, the nested editor and page mode; the flag carries over
-    Open in visual editor and Open in SC Editor. Studio's fields come in through
-    `<sc-form-fields>`, EW's element extended by its field renderer (`_renderPrimitive`):
+    `nav`, `onSelect`, asset sources, preview origin); saving stays Studio's store. It is the
+    form everywhere: record mode, the nested editor, page mode and the Info panel's Metadata.
+    Studio's old form (`form.js`), its decorators and their CSS are gone. Studio's fields come
+    in through `<sc-form-fields>`, EW's element extended by its renderers (`_renderPrimitive`,
+    `_renderArray`); neither SDK 0.9.0 nor EW's form (da-live 1.45.1) ships these:
     - References (`x-reference`): EW's own picker over the site's records of the schemas it
       allows, with Open (the nested editor). EW's picker takes its options once, so it is
       drawn again when the records load.
@@ -191,12 +192,20 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
       EW's own sources sign in through nx2's IMS, which has no session in Studio's frame.
     - Images in plain URL fields (older models, such as WKND's "Image URL"): Studio's image
       card (`ui/form/image-field.js`), until those models move to the shared Image.
+    - Tags (`x-taxonomy`): the site's taxonomy sheet (in the field's category) as EW's
+      switches; a tag the sheet no longer lists stays, so it can be removed.
+    - `x-unique`: a warning under the field when another published record of the model holds
+      the value (the site's live index). `x-translatable`: a Translatable badge.
+    - `"format": "fragment"`: Choose beside EW's text field, the AEM Apps fragment picker.
+    - Page mode: a click in the app selects its field in EW's form (scrolled to and marked).
     Smoke-tested: WKND landing page without typing (form, Outline both ways, references and
     Open; nothing saved); a throwaway model and record (`aemxsc/sc-studio-test`, shared Image
     and File): EW's asset field with Upload and AEM Assets, the selector opening on Studio's
     token, cancel, and an upload saved to the record. Limit: a DA upload (`content.da.live`)
     doesn't preview in Studio's frame (neither did Studio's card): its sign-in cookie can't be
-    set from there. To do before it is the default: tags, unique checks, fragment pickers.
+    set from there. Tags, Translatable and Choose tested on a throwaway model
+    (`aemxsc/sc-studio-test/annotations`) and read-only on hls-structured (drugs/corvanta);
+    the uniqueness rule by unit tests (the throwaway has no published records to clash with).
     **Asks for Engineering:**
     - A public way to render a field (by annotation or pointer) in `<ew-form-fields>`,
       instead of overriding `_renderPrimitive`.

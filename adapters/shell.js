@@ -18,8 +18,6 @@
 import * as routes from '../core/routes.js';
 
 const host = () => window.location.hostname;
-// a form being tried (?form=ew) stays on when the author switches modes
-const form = () => new URLSearchParams(window.location.search).get('form') ?? '';
 
 /** The Experience Workspace origin framing Studio (author.aem.live or da.live). */
 export const ewOrigin = () => routes.ewOrigin(
@@ -33,17 +31,11 @@ export const studioRecordUrl = (org, site, path, { from = '' } = {}) => routes.s
   site,
   path,
   host(),
-  { from, ew: ewOrigin(), form: form() },
+  { from, ew: ewOrigin() },
 );
 
 /** An app page in Studio's page mode, with `record` open in the rail. */
-export const studioPageUrl = (app, record) => routes.studioPageUrl(
-  app,
-  record,
-  host(),
-  ewOrigin(),
-  { form: form() },
-);
+export const studioPageUrl = (app, record) => routes.studioPageUrl(app, record, host(), ewOrigin());
 
 /** A record's model in Experience Workspace's schema editor (see core/routes.js). */
 export const schemaEditorUrl = (org, site, name) => routes.schemaEditorUrl(

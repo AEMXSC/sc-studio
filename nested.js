@@ -41,14 +41,13 @@ function nameOf(handle, path) {
  * @param {object} o.doc the page's record { org, site, path }
  * @param {Function} o.daFetch
  * @param {string} o.token
- * @param {Function} o.decorate the form decorator the page's form uses (image cards)
  * @param {(path: string, data: object) => void} o.onDraft
  * @param {(path: string, tiers: string[]) => void} o.onPublished
  * @param {(open: boolean) => void} o.onToggle the rail switched between the page and a record
  * @param {() => void} o.onHistory undo/redo availability changed
  */
 export default function startNested({
-  els, doc, daFetch, token, decorate, repoConfig, onDraft, onPublished, onToggle, onHistory,
+  els, doc, daFetch, token, repoConfig, onDraft, onPublished, onToggle, onHistory,
 }) {
   const stack = []; // [{ path, name }]: the open records, the last one live
   let current = null; // its live form
@@ -90,7 +89,6 @@ export default function startNested({
         doc: { ...doc, path },
         daFetch,
         token,
-        decorate,
         repoConfig,
         els: {
           form: els.form, status: els.status, send: els.send,
@@ -106,7 +104,6 @@ export default function startNested({
       });
       stack[index].name = nameOf(current, path);
       drawCrumbs();
-      els.form.querySelector('input, select, textarea, .rich')?.focus();
     } catch (error) {
       els.status.textContent = error.message;
     }

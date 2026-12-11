@@ -23,7 +23,6 @@
 import { convertHtmlToJson } from './tools/deps/da-sc-sdk/dist/index.js';
 import { startLiveForm } from './live.js';
 import { ewOrigin, studioRecordUrl, schemaEditorUrl } from './adapters/shell.js';
-import { imageCards } from './assets.js';
 import { repositoryConfig } from './adapters/assets.js';
 import wirePublish from './publish.js';
 import { recordTitle } from './core/model/record-helpers.js';
@@ -178,14 +177,9 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     header.canRedo = Boolean(state.live?.canRedo());
   }
 
-  /** Point at the field in the form; focus it when the app can't edit it in place. */
-  function showField(field, inline) {
-    document.querySelectorAll('.field.is-target').forEach((f) => f.classList.remove('is-target'));
-    const input = field && els.form.querySelector(`[data-pointer="${CSS.escape(`/data/${field}`)}"]`);
-    if (!input) return;
-    input.closest('.field')?.classList.add('is-target');
-    input.scrollIntoView({ block: 'nearest' });
-    if (!inline) input.focus();
+  /** Point at the field in the form: EW's form scrolls to it and marks it (ui/form). */
+  function showField(field) {
+    if (field) els.form.querySelector('sc-form')?.select(`/data/${field}`);
   }
 
   async function openRecord(path) {
@@ -213,14 +207,6 @@ export default function startPageMode({ connected, loadSiteConfig }) {
         onDraft: sendDraft,
         onPublished: () => {},
         onHistory: showHistory,
-        decorate: (form, setField) => imageCards(form, {
-          setField,
-          repoConfig: state.repo,
-          token: sdk.token,
-          status: (text) => { els.status.textContent = text; },
-          doc: { org: state.org, site: state.site, path },
-          daFetch,
-        }),
       });
       showHistory();
       // its history, for the Versions panel: the same view as record mode's
@@ -260,7 +246,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
   }
 
   function onSelect({
-    path, field, label, inline, kind,
+    path, field, label, kind,
   }) {
     if (!state.allowed || typeof path !== 'string' || !path.startsWith('/')) return;
     const name = typeof field === 'string' && FIELD.test(field) ? field : null;
@@ -270,7 +256,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
     state.opening = state.opening.then(async () => {
       await openRecord(path);
       if (state.path !== path || !state.live) return;
-      showField(name, inline === true);
+      showField(name);
       post('sc:record', { path, data: state.live.draft() });
     });
   }
@@ -283,10 +269,7 @@ export default function startPageMode({ connected, loadSiteConfig }) {
       state.live.setField(pointer, value);
     } catch {
       els.status.textContent = `"${field}" isn't a field of this record's schema, so the change wasn't kept.`;
-      return;
     }
-    const input = els.form.querySelector(`[data-pointer="${CSS.escape(pointer)}"]`);
-    if (input && document.activeElement !== input) input.value = value;
   }
 
   window.addEventListener('message', (e) => {

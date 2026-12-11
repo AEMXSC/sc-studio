@@ -37,7 +37,7 @@ function fragmentPath(html, { org, site }) {
 }
 
 /** Opens the picker in a dialog. Resolves with the chosen fragment's path, or null. */
-export function chooseFragment(title, doc, token) {
+export default function chooseFragment(title, doc, token) {
   return new Promise((resolve) => {
     const frame = document.createElement('iframe');
     // no allow-top-navigation: the picker can't move the DA tab elsewhere
@@ -72,25 +72,5 @@ export function chooseFragment(title, doc, token) {
 
     document.body.append(dialog);
     dialog.showModal();
-  });
-}
-
-/** A form decorator that adds a Choose button next to each fragment field. */
-export function addPickers(engine, patterns, doc, token) {
-  return (form) => form.querySelectorAll('input[data-pointer]').forEach((input) => {
-    const { pointer, label } = input.dataset;
-    if (!patterns.some((pattern) => pattern.test(pointer))) return;
-    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost', textContent: 'Choose' });
-    button.setAttribute('aria-label', `Choose: ${label}`);
-    button.addEventListener('click', async () => {
-      const path = await chooseFragment(`Choose a fragment: ${label}`, doc, token);
-      if (!path) return;
-      input.value = path;
-      engine.setField(pointer, path);
-      input.focus();
-    });
-    const row = Object.assign(document.createElement('div'), { className: 'field-row' });
-    input.replaceWith(row);
-    row.append(input, button);
   });
 }

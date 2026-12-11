@@ -14,33 +14,33 @@
  * limitations under the License.
  */
 /*
- * SC Editor's form: SC Studio draws the record's form itself, on Experience Workspace's
- * structured content SDK, so it has the draft on every keystroke and can send it to the
- * channels as you type. Adapted from Frescopa Studio (scdemos/demo tools/frescopa-studio,
- * Apache-2.0) by Kunwar Saluja.
+ * SC Editor's form: the record's form is Experience Workspace's own (<ew-form-fields>, in
+ * ui/form), on Studio's structured content SDK engine, so Studio has the draft on every
+ * keystroke and can send it to the channels as you type. Adapted from Frescopa Studio
+ * (scdemos/demo tools/frescopa-studio, Apache-2.0) by Kunwar Saluja.
  *
  * The record's state lives in its store (core/session/store.js): saving, undo, Preview and
- * Publish. This view draws the form (form.js), the state line and Send (ui/send) from the
+ * Publish. This view draws the form (ui/form), the state line and Send (ui/send) from the
  * store's bus, and sends the author's clicks to the store.
  */
 import { createEngine } from './tools/deps/da-sc-sdk/dist/index.js';
-import { renderForm, showErrors } from './form.js';
-import { addPickers, chooseFragment } from './picker.js';
+import chooseFragment from './picker.js';
 import { fragmentFields } from './core/model/fragments.js';
-import { annotateForm, taxonomySheet } from './annotations.js';
-import { imageSource } from './assets.js';
+import { taxonomySheet } from './annotations.js';
+import imageSource from './assets.js';
 import { annotatedFields } from './core/model/annotations.js';
 import { jsonTokens } from './tools/apps/model-editor/ui/shared/json-tokens.js';
 import { RecordStore } from './core/session/store.js';
 import { createRecordRepository } from './adapters/record-repository.js';
 import { studioRecordUrl } from './adapters/shell.js';
 import './ui/send/send.js';
+import './ui/form/form.js';
 
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
 export async function startLiveForm({
-  doc, daFetch, token, els, onDraft, onPublished, decorate, onHistory = () => {},
+  doc, daFetch, token, els, onDraft, onPublished, onHistory = () => {},
   // a reference's Open button: the record in Studio, in a new tab, so this one stays open.
   // (Studio runs in EW's frame on another origin: it can't change the EW page's own URL.)
   openRecord = (path) => { window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener'); },
@@ -81,11 +81,7 @@ export async function startLiveForm({
     throw error;
   }
   const { engine, schema, schemaName } = store;
-  // ?form=ew: the form is Experience Workspace's own (ui/form, <ew-form-fields>), on this
-  // record's engine, with Studio's fields for the model's annotations (ui/form). Being tried.
-  const ewForm = new URLSearchParams(window.location.search).get('form') === 'ew';
-  let scForm = null;
-  if (ewForm) await import('./ui/form/form.js');
+  let scForm = null; // <sc-form> (ui/form), drawn once the record has loaded
 
   // Send waits for a valid record, and for nothing else to run
   const showButtons = () => {
@@ -119,8 +115,7 @@ export async function startLiveForm({
   offs.push(bus.recordState.subscribe(showButtons));
   offs.push(bus.historyState.subscribe(() => onHistory()));
   offs.push(bus.draftEvent.subscribe((data) => {
-    if (scForm) scForm.refresh(); // EW's form draws its own errors
-    else showErrors(els.form, engine);
+    scForm?.refresh(); // EW's form draws its own errors
     showJson();
     onDraft(data);
   }));
@@ -146,11 +141,7 @@ export async function startLiveForm({
     },
   };
 
-  const pickers = addPickers(engine, fragmentFields(schema), doc, token);
-  const annotations = annotateForm(engine, annotatedFields(schema), {
-    doc, schemaName, openRecord, daFetch,
-  });
-  const drawEw = () => {
+  const draw = () => {
     if (scForm) {
       scForm.refresh();
       return;
@@ -169,15 +160,7 @@ export async function startLiveForm({
       chooseFragment: (label) => chooseFragment(`Choose a fragment: ${label}`, doc, token),
     });
     els.form.replaceChildren(scForm);
-    decorate?.(els.form, (pointer, value) => store.setField(pointer, value));
   };
-  const draw = ewForm ? drawEw : () => renderForm(els.form, engine, {
-    decorate: (form) => {
-      pickers(form);
-      annotations(form); // before decorate: it marks asset fields for the image cards
-      decorate?.(form, (pointer, value) => store.setField(pointer, value));
-    },
-  });
   // undo and redo change fields the form doesn't watch: draw it again
   const step = (move) => {
     if (move()) draw();

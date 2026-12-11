@@ -297,7 +297,7 @@ Fields can be changed later in SC Model Editor like any model. WKND uses `wknd-m
 ## How it works
 
 - **Visual editor:** `page.js` frames the app, and `bridge.js` (loaded by the app) reports its records and the author's clicks and edits.
-- **SC Editor:** `live.js` loads the record and its schema from Experience Workspace (`admin.da.live`), runs the SDK engine, autosaves, and previews and publishes with the AEM admin API. `form.js` draws the inputs, and `picker.js` adds fragment pickers. `switcher.js`, `outline.js`, `info.js`, `versions.js` and `references.js` are the header menu, Fields list and side panels.
+- **SC Editor:** `live.js` loads the record and its schema from Experience Workspace (`admin.da.live`), runs the SDK engine, autosaves, and previews and publishes with the AEM admin API. The form is Experience Workspace's own (`ui/form/`), with Studio's fields for references, images, tags and fragments (`picker.js`). `switcher.js`, `outline.js`, `info.js`, `versions.js` and `references.js` are the header menu, Fields list and side panels.
 - **Embedded forms:** Studio hosts the stock form in an iframe and passes the author's token and the record path to it.
 - **Watching:** every 4 seconds Studio reads the record from `da-sc` for the selected tier. When the record changes (a Preview, a Send or a publish), it reindexes that path in the Structured Content API and reloads the channel.
 - **Cache-busting:** the channel URL gets a `studio=<timestamp>` value on each reload.

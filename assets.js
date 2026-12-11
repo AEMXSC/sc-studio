@@ -14,13 +14,11 @@
  * limitations under the License.
  */
 /*
- * Image fields in page mode, like Universal Editor's: a card with the image's thumbnail
- * and name, and ✕ to remove it. "+ Add" offers the same two sources as EW's form:
- * - Upload from computer, into the record's own DA media folder;
+ * Image sources for the record's form (ui/form), signed in with Studio's token:
+ * - Upload from computer, into the record's own DA media folder (or the site's media bus);
  * - AEM Assets: Adobe's Assets Selector, the one EW and Universal Editor open (Content
  *   Advisor included), on the site's repository (aem.repositoryId in its DA config).
  *   A pick stores the delivery URL resolved by da.live's own helpers, as EW does.
- * Clicking the card reopens AEM Assets in the image's folder, as Universal Editor does.
  */
 // eslint-disable-next-line import/no-unresolved
 import { resolveAssetSelection } from 'https://da.live/nx2/utils/aem-assets/selection.js';
@@ -28,7 +26,6 @@ import { resolveAssetSelection } from 'https://da.live/nx2/utils/aem-assets/sele
 import { buildAssetSelectorProps } from 'https://da.live/nx2/utils/aem-assets/selector-props.js';
 // eslint-disable-next-line import/no-unresolved
 import { createImagesOnlyFilterSchema } from 'https://da.live/nx2/utils/aem-assets/filter-schema.js';
-import { isImageField, damFolder, fileName } from './core/model/assets.js';
 import { isSourceBus } from './adapters/version-api.js';
 
 const DA_ADMIN = 'https://admin.da.live';
@@ -110,12 +107,6 @@ async function chooseImage(repoConfig, token, folder, { imagesOnly = true } = {}
   });
 }
 
-const button = (className, text, label) => {
-  const b = Object.assign(document.createElement('button'), { type: 'button', className, textContent: text });
-  if (label) b.setAttribute('aria-label', label);
-  return b;
-};
-
 /**
  * The image sources for a record, signed in with Studio's token, for Experience Workspace's
  * form (ui/form): `upload(file)` into the record's media, `aem(folder, { imagesOnly })` (AEM
@@ -123,7 +114,7 @@ const button = (className, text, label) => {
  * uploader makes (a DA source path, /org/site/…). The choosers resolve with { href, alt },
  * { error } or null.
  */
-export function imageSource({
+export default function imageSource({
   repoConfig, token, doc, daFetch,
 }) {
   return {
@@ -148,90 +139,4 @@ export function imageSource({
       return daFetch(`${DA_ADMIN}/source${fullPath}`, { method: 'POST', body });
     },
   };
-}
-
-let cardCount = 0;
-
-/**
- * Turns each image field of a freshly drawn form into a card, as in Universal Editor and
- * EW's form: "+ Add" offers Upload (into the record's DA media) and AEM Assets (Content
- * Advisor); clicking the card reopens AEM Assets where the image lives.
- * `setField(pointer, value)` changes the record; `status(text)` reports a problem.
- */
-export function imageCards(form, {
-  setField, repoConfig, token, status, doc, daFetch,
-}) {
-  form.querySelectorAll('input[data-pointer]').forEach((input) => {
-    const key = input.dataset.pointer.split('/').pop();
-    // by name ("image", "photo"…), or marked an asset by the schema (annotations.js)
-    if (!(isImageField(key) || input.dataset.asset === 'true') || input.type === 'checkbox' || input.closest('.field')?.querySelector('.asset-card')) return;
-    cardCount += 1;
-    const card = Object.assign(document.createElement('div'), { className: 'asset-card' });
-    const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
-    const menu = Object.assign(document.createElement('div'), { className: 'menu' });
-    menu.popover = 'auto';
-    menu.style.setProperty('position-anchor', `--asset-${cardCount}`);
-    card.style.setProperty('anchor-name', `--asset-${cardCount}`);
-
-    const set = (pick) => {
-      input.value = pick.href;
-      setField(input.dataset.pointer, pick.href);
-      // the alt text beside it: imageAlt for image, or alt inside David's Image object (src, alt)
-      const siblingAlt = input.dataset.pointer.endsWith('/src') ? `${input.dataset.pointer.slice(0, -4)}/alt` : null;
-      const alt = form.querySelector(`[data-pointer="${CSS.escape(`${input.dataset.pointer}Alt`)}"]`)
-        ?? (siblingAlt && form.querySelector(`[data-pointer="${CSS.escape(siblingAlt)}"]`));
-      if (alt && !alt.value && pick.alt) {
-        alt.value = pick.alt;
-        setField(alt.dataset.pointer, pick.alt);
-      }
-      draw(); // eslint-disable-line no-use-before-define
-    };
-    const take = async (choose) => {
-      try {
-        const pick = await choose();
-        if (pick?.error) status(pick.error);
-        if (pick?.href) set(pick);
-      } catch (error) {
-        status(error.message);
-      }
-    };
-    const fromAem = () => take(() => chooseImage(repoConfig, token, damFolder(input.value)));
-    file.addEventListener('change', () => {
-      const [chosen] = file.files;
-      file.value = '';
-      if (chosen) take(() => uploadImage({ file: chosen, doc, daFetch }));
-    });
-
-    const upload = button('', 'Upload from computer');
-    upload.addEventListener('click', () => { menu.hidePopover(); file.click(); });
-    const aem = button('', 'AEM Assets');
-    aem.addEventListener('click', () => { menu.hidePopover(); fromAem(); });
-    menu.append(upload, ...(repoConfig ? [aem] : []));
-
-    function draw() {
-      const url = input.value.trim();
-      card.replaceChildren(file, menu);
-      if (!url) {
-        const plus = button('asset-add', '+ Add');
-        plus.addEventListener('click', () => menu.showPopover());
-        card.append(plus);
-        return;
-      }
-      // clicking the image, like Universal Editor: AEM Assets where it lives, else replace it
-      const open = button('asset-open', '', `Change the image ${fileName(url)}`);
-      open.append(
-        Object.assign(document.createElement('img'), { className: 'asset-thumb', alt: '', src: url }),
-        Object.assign(document.createElement('span'), { className: 'asset-name', textContent: fileName(url), title: url }),
-      );
-      open.addEventListener('click', () => (repoConfig ? fromAem() : menu.showPopover()));
-      const remove = button('icon', '✕', `Remove ${fileName(url)}`);
-      remove.title = 'Remove the image';
-      remove.addEventListener('click', () => set({ href: '' }));
-      card.append(open, remove);
-    }
-    input.hidden = true; // the card shows the value; the URL input stays the form's source of truth
-    input.addEventListener('input', draw);
-    input.before(card);
-    draw();
-  });
 }
