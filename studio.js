@@ -45,7 +45,10 @@ import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
 import { loadSiteConfig } from './adapters/site-config.js';
 import startPageMode from './ui/page/page.js';
-import { SC_API, servedUrl } from './core/routes.js';
+import { SC_API } from './core/routes.js';
+import {
+  DEVICES, channelsFor, fillChannel, resolveDoc,
+} from './core/model/channels.js';
 import startNested from './ui/form/nested.js';
 import startSwitcher, { recordTitle } from './ui/switcher/switcher.js';
 import startOutline from './ui/outline/controller.js';
@@ -60,13 +63,6 @@ import './ui/canvas-header/canvas-header.js';
 
 const DA_ADMIN = 'https://admin.da.live';
 const DA_SC = 'https://da-sc.adobeaem.workers.dev';
-const DEVICES = {
-  phone: { w: 390, h: 844 },
-  tablet: { w: 820, h: 1180 },
-  desktop: { w: 1280, h: 800 },
-  kiosk: { w: 1080, h: 1920 },
-  car: { w: 1280, h: 480 },
-};
 // Studio served by `aem up` (?ref=local): http://localhost channels are allowed too.
 const LOCAL = window.location.hostname === 'localhost';
 
@@ -83,49 +79,6 @@ let outline = null; // record mode's Outline (ui/outline/controller.js)
 let tools = null;
 // its Versions view (ui/versions/controller.js): Preview & Publish saves a version
 let versions = null;
-
-/**
- * The record: Studio's own hash when it names one (the record switcher reloads Studio on a new
- * hash; DA's shell ignores hash changes), else DA's context, else whatever the hash has.
- */
-function resolveDoc(context) {
-  const fromHash = window.location.hash.replace(/^#/, '');
-  const own = fromHash.split('/').filter(Boolean).length >= 3 ? fromHash : '';
-  const full = own || (context?.path && context.path.split('/').length > 3
-    ? context.path : fromHash || context?.path || '');
-  const [, org, site, ...rest] = full.replace(/\.html$/, '').split('/');
-  return {
-    org: org || context?.org, site: site || context?.repo, path: `/${rest.join('/')}`,
-  };
-}
-
-function fill(template, doc, t) {
-  const slug = doc.path.split('/').pop();
-  return servedUrl(template
-    .replaceAll('{tier}', t)
-    .replaceAll('{tld}', t === 'live' ? 'live' : 'page')
-    .replaceAll('{path}', doc.path)
-    .replaceAll('{slug}', slug)
-    .replaceAll('{org}', doc.org)
-    .replaceAll('{site}', doc.site));
-}
-
-/** https, or http://localhost while Studio itself runs locally. */
-function allowedUrl(url) {
-  return /^https:\/\//.test(url || '') || (LOCAL && /^http:\/\/localhost[:/]/.test(url || ''));
-}
-
-/** Channel rows: the "channels" sheet (as Frescopa Studio names it), else "previews". */
-function channelsFor(config, schema) {
-  const rows = (config?.channels ?? config?.previews)?.data ?? [];
-  const all = rows
-    .map((r) => ({ ...r, device: (r.device || 'phone').trim().toLowerCase() }))
-    .filter((r) => r.label && allowedUrl(r.url) && DEVICES[r.device])
-    // while developing, local apps first: they have your code changes
-    .sort((a, b) => Number(/^http:/.test(b.url)) - Number(/^http:/.test(a.url)));
-  const mine = all.filter((r) => !r.schema || !schema || r.schema === schema);
-  return mine.length ? mine : all;
-}
 
 function setStatus(text, kind = '') {
   Object.assign($('header'), { status: text, statusKind: kind });
@@ -152,14 +105,14 @@ function pageLink() {
   const ch = channels[$('header').channel];
   let app = '';
   if (/^https?:\/\//.test(from)) app = from;
-  else if (ch) app = fill(ch.url, ctx.doc, 'preview');
+  else if (ch) app = fillChannel(ch.url, ctx.doc, 'preview');
   switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
 }
 
 function render() {
   const ch = channels[$('header').channel];
   if (!ch) return;
-  const src = fill(ch.url, ctx.doc, tier);
+  const src = fillChannel(ch.url, ctx.doc, tier);
   $('header').openHref = src;
   // Cache-bust so a refresh after Send never shows a stale page.
   const url = new URL(src);
@@ -543,7 +496,7 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   }
   const sdk = await DA_SDK;
   const { token } = sdk;
-  const doc = resolveDoc(sdk.context);
+  const doc = resolveDoc(sdk.context, window.location.hash);
   ctx = { doc, token };
   wire();
   // Page mode: an app URL (?app=, or typed into Studio), not one record
@@ -558,7 +511,7 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
     return {};
   });
   const schema = await liveForm(sdk, doc, config);
-  channels = channelsFor(config, schema);
+  channels = channelsFor(config, schema, LOCAL);
   Object.assign($('header'), { channels: channels.map((c) => c.label), channel: 0 });
   if (!channels.length) {
     setStatus(configError || 'No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
