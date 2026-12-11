@@ -392,10 +392,6 @@ select {
   cursor: default;
 }
 
-.record-field .icon { anchor-name: --record;
-  margin-left: auto;
-  font-weight: 400; }
-
 /* image fields: a card like Universal Editor's (thumbnail, name, remove) or "+ Add" */
 
 .picker-body {
@@ -444,7 +440,6 @@ select {
   color: var(--muted);
   font-size: 12px;
 }
-#record-menu { position-anchor: --record; }
 
 .page-mode .device[data-size="tablet"],
 .page-mode .device[data-size="phone"] {
@@ -474,81 +469,6 @@ select {
   order: -1;
   padding: 0 20px 8px;
   border-bottom: 1px solid var(--line);
-}
-
-.record-bar {
-  display: flex;
-  order: -3;
-  gap: 12px;
-  align-items: baseline;
-  padding: 16px 20px 4px;
-}
-
-.record-bar[hidden] {
-  display: none;
-}
-
-.open-record {
-  display: inline-flex;
-  flex: none;
-  gap: 4px;
-  align-items: center;
-  font-size: 13px;
-  text-decoration: none;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.open-record[hidden] {
-  display: none;
-}
-
-.open-record:hover {
-  text-decoration: underline;
-}
-
-.open-record svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.record-label {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.record-label::after {
-  content: " ›";
-}
-
-.record-field {
-  display: flex;
-  order: -2;
-  gap: 10px;
-  align-items: center;
-  margin: 0;
-  padding: 8px 20px;
-  font-weight: 600;
-}
-
-.field-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font: 600 16px/1 Georgia, serif;
 }
 
 /* fragment picker plugin, in a dialog */

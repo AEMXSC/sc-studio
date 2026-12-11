@@ -129,6 +129,7 @@ svg.icon {
     padding: 8px 12px;
     border-radius: 6px;
     color: var(--ink);
+    text-align: left;
     text-decoration: none;
 
     &:hover {
