@@ -57,9 +57,7 @@ describe('aemStatus', () => {
   });
 
   it('says unauthorized for a 401 or 403, and not for another refusal', async () => {
-    const refusals = await Promise.all([401, 403].map((code) => aemStatus(
-      createFakeFetch([[/status/, status(code)]]).fetch, 't', doc('s'), asked,
-    )));
+    const refusals = await Promise.all([401, 403].map((code) => aemStatus(createFakeFetch([[/status/, status(code)]]).fetch, 't', doc('s'), asked)));
     assert.deepEqual(refusals, [{ unauthorized: true }, { unauthorized: true }]);
     const broken = createFakeFetch([[/status/, status(500)]]);
     assert.deepEqual(await aemStatus(broken.fetch, 't', doc('s'), asked), { unauthorized: false });
