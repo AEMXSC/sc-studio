@@ -4,7 +4,8 @@
   align-items: flex-end;
   gap: var(--s2-spacing-100, 8px);
 
-  ew-form-picker {
+  ew-form-picker,
+  .sc-loading {
     flex: 1;
     min-width: 0;
   }

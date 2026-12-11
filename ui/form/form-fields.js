@@ -55,25 +55,30 @@ class ScFormFields extends EwFormFields {
     if (!field) return super._renderPrimitive(node, options);
     const hideLabel = options.hideLabel ?? false;
     const value = this._primitiveValue(node) || '';
-    const choices = this.choices?.get(field) ?? [];
-    const known = choices.some((c) => c.value === value);
+    const choices = this.choices?.get(field);
     const prompt = field.schemas.length ? `Choose a ${field.schemas.join(' or ')}…` : 'Choose a record…';
+    // EW's picker takes its options once, when they arrive (it moves them into its <select>):
+    // so the list keeps one shape (prompt, the value if it isn't a choice, the choices), and a
+    // new picker replaces this one when the choices load
+    const unknown = value && !choices?.some((c) => c.value === value);
+    const picker = (list) => html`
+      <ew-form-picker
+        data-pointer=${node.pointer}
+        .label=${hideLabel ? '' : node.label ?? ''}
+        .required=${!hideLabel && !!node.required}
+        .error=${this._error(node.pointer)}
+        .value=${value}
+        ?disabled=${!!node.readonly}
+        @change=${(event) => this._onSelectInput(node, event)}
+      >
+        <option value="" ?selected=${!value}>${prompt}</option>
+        <option value=${value} ?hidden=${!unknown} ?selected=${unknown}>${value} (not published, or another schema)</option>
+        ${list.map((c) => html`<option value=${c.value} ?selected=${c.value === value}>${c.label}</option>`)}
+      </ew-form-picker>`;
     return html`
       <div class="sc-reference">
         <div class="sc-reference-row">
-          <ew-form-picker
-            data-pointer=${node.pointer}
-            .label=${hideLabel ? '' : node.label ?? ''}
-            .required=${!hideLabel && !!node.required}
-            .error=${this._error(node.pointer)}
-            .value=${value}
-            ?disabled=${!!node.readonly}
-            @change=${(event) => this._onSelectInput(node, event)}
-          >
-            <option value="" ?selected=${!value}>${prompt}</option>
-            ${value && !known ? html`<option value=${value} selected>${value} (not published, or another schema)</option>` : nothing}
-            ${choices.map((c) => html`<option value=${c.value} ?selected=${c.value === value}>${c.label}</option>`)}
-          </ew-form-picker>
+          ${choices ? picker(choices) : html`<div class="sc-loading">${picker([])}</div>`}
           <button type="button" class="sc-open" ?disabled=${!value} title="Open the referenced record"
             @click=${() => this.onOpen?.(value)}>Open</button>
         </div>
