@@ -172,18 +172,6 @@ select {
   border-radius: 18px;
 }
 
-.primary {
-  height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--s2-corner-radius-800, 16px);
-  background: var(--accent);
-  color: #fff;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.13s ease-out;
-}
-
 /* ---- Live form (form source "live"); field styles adapted from Frescopa Studio ---- */
 .live {
   display: flex;
@@ -222,31 +210,6 @@ select {
 
 .page-mode .preview-pane {
   display: contents;
-}
-
-.panel {
-  width: 420px;
-  max-height: 80vh;
-  margin: 8px 0 0;
-  padding: 24px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
-  inset: auto;
-  top: anchor(bottom);
-  right: anchor(right);
-}
-
-.panel h2 {
-  margin: 0 0 18px;
-  font-size: 20px;
-}
-
-.panel h3 {
-  margin: 18px 0 10px;
-  font-size: 16px;
 }
 
 /* the rail before anything is selected, as in Universal Editor */
@@ -532,8 +495,7 @@ body:not(.page-mode) .studio .live-form {
   margin: 12px 16px 0;
 }
 
-.ghost:disabled,
-.primary:disabled {
+.ghost:disabled {
   opacity: 1;
   cursor: default;
   border-color: transparent;
@@ -543,14 +505,9 @@ body:not(.page-mode) .studio .live-form {
 
 /* buttons: accent (main action), secondary outline, rich-text tools as quiet action buttons */
 
-.primary:focus-visible,
 .ghost:focus-visible {
   outline: 2px solid var(--s2-blue-800, #4b75ff);
   outline-offset: 2px;
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--s2-blue-1000, #2c4ff0);
 }
 
 .ghost:hover:not(:disabled) {
@@ -574,24 +531,6 @@ body:not(.page-mode) .studio .live-form {
   background: currentcolor;
   mask: var(--m) center / 20px 20px no-repeat;
 }
-
-.i-undo { --m: url("icons/undo.svg"); }
-
-.i-chevronright {
-  --m: url("icons/chevrondown.svg");
-
-  rotate: -90deg;
-}
-.i-redo { --m: url("icons/redo.svg"); }
-.i-send { --m: url("icons/send.svg"); }
-.i-splitright { --m: url("icons/splitright.svg"); }
-.i-chevronup { --m: url("icons/chevronup.svg"); }
-.i-chevrondown { --m: url("icons/chevrondown.svg"); }
-.i-delete { --m: url("icons/delete.svg"); }
-.i-edit { --m: url("icons/edit.svg"); }
-.i-play { --m: url("icons/play.svg"); }
-.i-devicedesktop { --m: url("icons/devicedesktop.svg"); }
-.i-openin { --m: url("icons/openin.svg"); }
 .i-refresh { --m: url("icons/refresh.svg"); }
 
 /* list items: move and remove as quiet icon buttons */
@@ -649,13 +588,6 @@ body:not(.page-mode) .studio .live-form {
   width: 16px;
   height: 16px;
   mask-size: 16px 16px;
-}
-
-.panel-title {
-  margin: 0;
-  padding: 16px 16px 4px;
-  font-size: 15px;
-  font-weight: 700;
 }
 
 .panel-placeholder {
