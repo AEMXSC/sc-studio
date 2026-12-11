@@ -15,6 +15,15 @@
   white-space: nowrap;
 }
 
+/*
+ * compact: the plain fields a size up, as Universal Editor's panel has them. EW's fields have fixed
+ * sizes and no hook for it, so they are zoomed. Only these four: nx-popover (the rich-text menus,
+ * the asset menu) places itself in unzoomed pixels, so a zoomed popover opens beside its button.
+ */
+:host([compact]) :is(ew-form-input, ew-form-textarea, ew-form-picker, ew-form-number) {
+  zoom: 1.15;
+}
+
 .sc-row {
   display: flex;
   align-items: flex-end;
