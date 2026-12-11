@@ -22,6 +22,7 @@
  * Selector as EW does, images only for an image field.
  */
 import { DA } from './ew.js';
+import { damFolder } from '../../core/model/assets.js';
 
 const [
   { uploadFile },
@@ -61,9 +62,10 @@ export default function assetSources(doc, images) {
   const aem = images.aem && {
     id: 'aem-assets',
     label: SOURCE_LABELS.aemAssets,
-    select: async ({ assetType }) => {
+    // `value`: the field's image now (the form adds it), so the selector opens in its folder
+    select: async ({ assetType, value }) => {
       const imagesOnly = findAssetType(assetType)?.aemSelectsImagesOnly ?? false;
-      return (await images.aem('', { imagesOnly })) ?? CANCELLED;
+      return (await images.aem(damFolder(value) ?? '', { imagesOnly })) ?? CANCELLED;
     },
   };
   return [upload, aem].filter(Boolean);

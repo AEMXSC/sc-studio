@@ -18,4 +18,18 @@ const IMAGE_FIELD = /image|photo|picture|banner|thumbnail/i;
 /** An image field: "image", "heroImage", "bannerImage"… but not "imageAlt". */
 const isImageField = (key) => key === 'src' || (IMAGE_FIELD.test(key) && !/alt/i.test(key));
 
+/**
+ * The AEM folder an image URL points into (…/content/dam/<folder>/<file>.jpg…), so the Assets
+ * Selector can open there with the current image in view, as Universal Editor does. Null for
+ * anything else.
+ */
+export function damFolder(url) {
+  try {
+    const { pathname } = new URL(url);
+    return /^(\/content\/dam\/.*?)\/[^/]+\.(?:jpe?g|png|gif|webp|avif|svg|tiff?)(?:\/|$)/i.exec(pathname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default isImageField;

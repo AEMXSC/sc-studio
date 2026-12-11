@@ -93,6 +93,25 @@ class ScFormFields extends EwFormFields {
     });
   }
 
+  /**
+   * The asset sources for one field: EW's, told the field's image as it is when one is chosen
+   * from (EW's own request carries only the asset type). Kept per field, so the widget isn't
+   * given new sources on every draw.
+   */
+  sourcesFor(pointer) {
+    if (this._sourcesOf?.base !== this.assetSources) {
+      this._sourcesOf = { base: this.assetSources, byField: new Map() };
+    }
+    const { base, byField } = this._sourcesOf;
+    if (!byField.has(pointer)) {
+      byField.set(pointer, base?.map((source) => ({
+        ...source,
+        select: (request) => source.select({ ...request, value: this.valueAt(pointer) }),
+      })));
+    }
+    return byField.get(pointer);
+  }
+
   /** An image URL field (an older model's): EW's own asset field, as the shared Image has it. */
   renderImage(node, hideLabel) {
     const altPointer = this.altPointer(node.pointer);
@@ -106,7 +125,7 @@ class ScFormFields extends EwFormFields {
       .altText=${altPointer ? this.valueAt(altPointer) ?? '' : ''}
       .assetType=${'image'}
       .acceptsAltText=${!!altPointer}
-      .sources=${this.assetSources}
+      .sources=${this.sourcesFor(node.pointer)}
       .previewOrigin=${this.previewOrigin}
       ?disabled=${!!node.readonly}
       @change=${(e) => this.onImage(node, e.target, altPointer)}
@@ -126,13 +145,16 @@ class ScFormFields extends EwFormFields {
   /* eslint-disable no-underscore-dangle */
   _renderArray(node) {
     const field = this.annotation(node, (f) => f.kind === 'tags');
-    return field ? this.renderTags(node, field) : super._renderArray(node);
+    if (!field) return super._renderArray(node);
+    return this.annotate(node, this.renderTags(node, field), false);
   }
 
   _renderPrimitive(node, options = {}) {
     const text = node?.kind === 'string' && !node.enumValues;
     const hideLabel = options.hideLabel ?? false;
-    if (text && this.images && this.isImage(node)) return this.renderImage(node, hideLabel);
+    if (text && this.images && this.isImage(node)) {
+      return this.annotate(node, this.renderImage(node, hideLabel), hideLabel);
+    }
     const reference = text ? this.reference(node) : null;
     const fragment = text && this.fragments?.some((p) => p.test(node.pointer));
     let out;
@@ -151,7 +173,7 @@ class ScFormFields extends EwFormFields {
     const translatable = !hideLabel && this.annotation(node, (f) => f.translatable);
     if (!unique && !translatable) return out;
     const value = this._primitiveValue(node);
-    const clash = unique && this.records ? uniqueClash(this.records, {
+    const clash = unique && this.records && typeof value === 'string' ? uniqueClash(this.records, {
       schemaName: this.schemaName, path: this.path, key: unique.key, value,
     }) : null;
     const warning = clash
