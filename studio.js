@@ -229,19 +229,21 @@ function undoRedo(active) {
   showHistory();
 }
 
-async function liveForm(sdk, doc, config) {
-  $('live').hidden = false;
-  const daFetch = daFetchFor(sdk);
-  // the site's AEM Assets repository, for image fields
-  // an org config that can't be read only leaves AEM Assets off the image fields
-  const orgConfig = await loadSiteConfig({ org: doc.org, site: '' }, sdk.token).catch((error) => {
+/** The site's AEM Assets repository, for image fields (off if the org config can't be read). */
+async function assetsRepository(token, doc, config) {
+  const orgConfig = await loadSiteConfig({ org: doc.org, site: '' }, token).catch((error) => {
     // eslint-disable-next-line no-console
     console.warn('AEM Assets for image fields is off:', error.message);
     return {};
   });
-  const repoConfig = repositoryConfig(config, orgConfig);
-  // a reference's Open: the referenced record in this rail, over the page's form
-  const nested = startNested({
+  return repositoryConfig(config, orgConfig);
+}
+
+/** A reference's Open: the referenced record in this rail, over the page's form. */
+function startRail({
+  doc, daFetch, token, repoConfig,
+}) {
+  return startNested({
     els: {
       pane: $('nested'),
       form: $('nested-form'),
@@ -251,7 +253,7 @@ async function liveForm(sdk, doc, config) {
     },
     doc,
     daFetch,
-    token: sdk.token,
+    token,
     repoConfig,
     onDraft: (path, data) => {
       sharedDrafts.set(path, data);
@@ -266,36 +268,100 @@ async function liveForm(sdk, doc, config) {
     onToggle: (open) => $('live').classList.toggle('nested-open', open),
     onHistory: () => showHistory(),
   });
+}
+
+/** The record's live form, drafts going to the channel and every published tier reindexed. */
+function startForm({
+  doc, daFetch, token, repoConfig, nested,
+}) {
+  return startLiveForm({
+    doc,
+    daFetch,
+    openRecord: (path) => nested.open(path),
+    repoConfig,
+    token,
+    els: {
+      form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
+    },
+    onDraft: () => {
+      queueDraft();
+      outline?.refresh();
+    },
+    // every tier just published is reindexed, not only the one on screen: published on Draft,
+    // the Live view and live queries must have it too
+    onPublished: (tiers) => {
+      tiers.forEach((t) => reindex(t).catch((error) => {
+        // eslint-disable-next-line no-console
+        console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
+      }));
+      watch(); // picks up the new version now, not on the next tick
+      tools?.refresh(); // the live form saved a version first, for Live
+    },
+    onHistory: () => showHistory(),
+  });
+}
+
+const nameOf = (live, doc) => recordTitle(
+  { metadata: { title: live.title }, data: live.draft() },
+  doc.path.split('/').pop(),
+);
+
+/** The tool panel on the right: Info, with the record's Versions and References. */
+function startToolPanel(sdk, daFetch, doc, live) {
+  versions = startVersions({
+    doc,
+    daFetch,
+    draft: () => live.draft(),
+    saved: () => live.saved(),
+    labelFor: (key) => live.schema.properties?.[key]?.title || key,
+    createVersion: (label) => live.createVersion(label),
+  });
+  // who is signed in, for Versions' "Only me"
+  let email = '';
+  imsEmail(sdk.token).then((e) => { email = e; });
+  const references = startReferences({ doc, draft: () => live.draft() });
+  const info = startInfo({
+    doc,
+    daFetch,
+    token: sdk.token,
+    model: {
+      name: live.schemaName,
+      title: live.schema.title || live.schemaName,
+      url: schemaEditorUrl(doc.org, doc.site, live.schemaName),
+    },
+    title: () => nameOf(live, doc),
+    metadata: () => {
+      const { schemaName = live.schemaName, title = '' } = live.metadata();
+      return { schemaName, title };
+    },
+    governance: metadataTab({ daFetch, token: sdk.token }, doc, live),
+    views: {
+      versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
+      references: { title: 'References', render: (el) => references.render(el) },
+    },
+  });
+  tools = startTools({
+    panel: $('tools'),
+    header: $('header'),
+    views: info,
+  });
+}
+
+async function liveForm(sdk, doc, config) {
+  $('live').hidden = false;
+  const daFetch = daFetchFor(sdk);
+  const repoConfig = await assetsRepository(sdk.token, doc, config);
+  const nested = startRail({
+    doc, daFetch, token: sdk.token, repoConfig,
+  });
   try {
-    const live = await startLiveForm({
-      doc,
-      daFetch,
-      openRecord: (path) => nested.open(path),
-      repoConfig,
-      token: sdk.token,
-      els: {
-        form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
-      },
-      onDraft: () => {
-        queueDraft();
-        outline?.refresh();
-      },
-      // every tier just published is reindexed, not only the one on screen: published on Draft,
-      // the Live view and live queries must have it too
-      onPublished: (tiers) => {
-        tiers.forEach((t) => reindex(t).catch((error) => {
-          // eslint-disable-next-line no-console
-          console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
-        }));
-        watch(); // picks up the new version now, not on the next tick
-        tools?.refresh(); // the live form saved a version first, for Live
-      },
-      onHistory: () => showHistory(),
+    const live = await startForm({
+      doc, daFetch, token: sdk.token, repoConfig, nested,
     });
     draft = live.draft;
     // back to the folder, the record's title and the folder's other records
     switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
-    switcher.setTitle(recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()));
+    switcher.setTitle(nameOf(live, doc));
     pageLink();
     undoRedo(() => nested.current() ?? live);
     $('live-toolbar').editHref = schemaEditorUrl(doc.org, doc.site, live.schemaName);
@@ -308,44 +374,7 @@ async function liveForm(sdk, doc, config) {
       errors: () => live.errorPointers?.() ?? [],
       names: recordNames(doc),
     });
-    const fieldTitle = (key) => live.schema.properties?.[key]?.title || key;
-    versions = startVersions({
-      doc,
-      daFetch,
-      draft: () => live.draft(),
-      saved: () => live.saved(),
-      labelFor: fieldTitle,
-      createVersion: (label) => live.createVersion(label),
-    });
-    // who is signed in, for Versions' "Only me"
-    let email = '';
-    imsEmail(sdk.token).then((e) => { email = e; });
-    const references = startReferences({ doc, draft: () => live.draft() });
-    const info = startInfo({
-      doc,
-      daFetch,
-      token: sdk.token,
-      model: {
-        name: live.schemaName,
-        title: live.schema.title || live.schemaName,
-        url: schemaEditorUrl(doc.org, doc.site, live.schemaName),
-      },
-      title: () => recordTitle({ metadata: { title: live.title }, data: live.draft() }, doc.path.split('/').pop()),
-      metadata: () => {
-        const { schemaName = live.schemaName, title = '' } = live.metadata();
-        return { schemaName, title };
-      },
-      governance: metadataTab({ daFetch, token: sdk.token }, doc, live),
-      views: {
-        versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
-        references: { title: 'References', render: (el) => references.render(el) },
-      },
-    });
-    tools = startTools({
-      panel: $('tools'),
-      header: $('header'),
-      views: info,
-    });
+    startToolPanel(sdk, daFetch, doc, live);
     return live.schemaName;
   } catch (error) {
     $('live-status').textContent = error.message;
