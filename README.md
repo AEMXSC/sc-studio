@@ -191,7 +191,7 @@ Studio opens the app with `tier=preview` added to its address, so the app shows 
 
 - **Where to put them.** Next.js: in `app/layout.tsx`. Astro: in your layout's `<head>`. React/Vite: in `index.html`.
 - **Field names.** `data-aue-prop` is the record's field name. If your markup uses other names (an app built for Content Fragments), map them with `<script type="application/json" id="sc-bridge-config">{"props":{"heroImage":"image"}}</script>`.
-- **Types.** `text` is one line. `richtext` is long text: a blank line starts a paragraph. `media` is an image URL.
+- **Types.** `text` is one line. `richtext` is long text: a blank line starts a paragraph. `media` is an image: the shared Image (`{ src, alt }`) or, in an older model, a URL. Don't mark formatted text (`rich-text`) or dates: authors edit those in the panel, and in-place editing would turn rich text into plain text.
 - **Computed content.** To re-render something computed from a field, listen for `window.addEventListener('sc:draft', (e) => …)`. `e.detail` is `{ path, data }`.
 
 **Who can edit.** The app's origin must match a `url` in the site's `channels` sheet. Apps on `localhost` can always edit. Other apps open read-only, with a message.

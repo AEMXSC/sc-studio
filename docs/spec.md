@@ -26,7 +26,7 @@ page runs on, so a link keeps the branch.
 | What | Where (in the site's EW source) | Written by |
 |---|---|---|
 | A record | `/<path>.html`: the SDK's HTML (`convertJsonToHtml`) of `{ metadata, data }` | `adapters/record-repository.js` |
-| Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor) | n/a |
+| Its model | `/.da/forms/schemas/<name>.html`, or `<name>.json` on the source bus of a Helix 6 site (read only; edited in EW's schema editor) | n/a |
 | Internal metadata (`x-internal` fields) | `/.metadata/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
 | Governance (the model's `x-governance` form) | `/.governance/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
 | Uploaded images | Helix 6 sites: the media bus, kept as `./media_…`; others: where EW's uploader puts them, beside the record | `ui/form/image-source.js` (`postMedia`) |
@@ -82,7 +82,7 @@ with no dependencies, inert unless Studio frames the page. Its markup is Univers
 </article>
 ```
 
-`data-aue-type` is `text`, `richtext` or `media`. When the app's names differ from the
+`data-aue-type` is `text`, `richtext` or `media`. `richtext` is plain paragraphs (a blank line starts one); `media` is the shared Image `{ src, alt }` or an older model's URL. Don't mark an `x-semantic-type: rich-text` field: the bridge shows and sends in-place text as plain paragraphs, so its HTML would show as tags and an edit would drop the formatting. When the app's names differ from the
 record's fields: `<script type="application/json" id="sc-bridge-config">{"props":{"appName":"field"}}</script>`.
 
 Messages, all with `v: 1`, by `postMessage` between the app's frame and Studio:

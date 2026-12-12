@@ -6,7 +6,7 @@ Instructions for coding agents (Claude Code, GitHub Copilot, Cursor, Codex and o
 - **[Make a site's records visual](#task-make-a-sites-records-visual).** The user says something like *"Use AEMXSC/sc-studio to make the records on acme/offers look like real content"*, or their records' preview pages show `x-schema-name`, `title` and the other fields as a list of headings.
 - **[Change SC Studio itself](#changing-sc-studio-itself).**
 
-Vocabulary: **Experience Workspace** (EW) is the authoring app at da.live. Call it that when talking to the user; the APIs keep their `da` names (`admin.da.live`, `DA_TOKEN`). A **record** is one structured content item (JSON). A **model** is its JSON Schema, stored at `/.da/forms/schemas/<name>.html`.
+Vocabulary: **Experience Workspace** (EW) is the authoring app at da.live. Call it that when talking to the user; the APIs keep their `da` names (`admin.da.live`, `DA_TOKEN`). A **record** is one structured content item (JSON). A **model** is its JSON Schema, stored at `/.da/forms/schemas/<name>.html` (`<name>.json` on a Helix 6 site, where the source bus keeps JSON).
 
 ---
 
@@ -55,7 +55,7 @@ On the element rendered from one record, add `data-content-path`. On each elemen
 
 - `data-content-path` is the record's site-relative path, starting with `/`, with no extension.
 - `data-aue-prop` is the field name in the record's `data`. If the app's names differ from the record's, map them once instead of renaming: `<script type="application/json" id="sc-bridge-config">{"props":{"appName":"recordField"}}</script>`.
-- Types: `text` (one line, editable in place), `richtext` (long text, editable in place), `media` (an image URL, edited in Studio's panel). Leave other fields unmarked; authors edit them in the panel.
+- Types: `text` (one line, editable in place), `richtext` (long text, editable in place), `media` (an image, edited in Studio's panel). Leave other fields unmarked, including formatted text (`x-semantic-type: rich-text`) and dates: authors edit those in the panel. The bridge writes and reads in-place text as plain paragraphs, so marking a rich-text field would show its HTML tags and an edit would replace its formatting with plain text.
 - The same record may appear in several places on a page. Mark each one: they all update together.
 - **Images.** Mark the `<img>` itself with `data-aue-type="media"`, so a click selects the image field. A field on the SDK's shared Image stores `{ "src", "alt" }`; an older model's field stores just the URL. Read both, and put `alt` on the `<img>`:
   - `src` is an https URL (AEM Assets or any host) or, for an image uploaded in Studio on a Helix 6 site, a path relative to the site, `./media_1a2b….png`. Resolve a relative one against the site's origin on the tier you read: `https://main--<site>--<org>.aem.page/` for `?tier=preview`, `…aem.live/` for live. Accept https only.
@@ -155,12 +155,12 @@ export default function decorate(block) {
 }
 ```
 
-- **Values** are strings (numbers and booleans too), lists are arrays, objects are objects, and an image is its URL. A link to a block that isn't there is `null`. Rich text keeps its text only.
+- **Values** are strings (numbers and booleans too), lists are arrays, objects are objects, and a field on the SDK's shared Image is `{ src, alt }` (`src` is the picture's own `src`, relative to the page, such as `./media_1a2b….webp?width=750&format=webp&optimize=medium`; an older model's image field is just a URL). A link to a block that isn't there is `null`. Rich text keeps its text only.
 - **Draw it as its channel shows it.** A website model reuses the site's look. An email model is a 600px column on a plain background, with its subject and preheader on top if the model has them (don't make them up from other fields). An app model is a phone-width screen. The page is a preview of the channel, so make it look like that channel. Leave the site's header and footer unless the user asks to hide them.
 - **Sections:** if the record lists its own sections (for example an `order` list naming groups of fields), draw them in that order. The record's `title` is the editor's label for it; it becomes the browser title, not page content.
 - **Show what the channel shows; skip bookkeeping** fields such as `sourcePage`, `channel` or `governanceRules`.
 - **No fetch:** the record is already on the page.
-- Images: render this site's media (`/media_<hash>.jpg` on its own `aem.page`/`aem.live` host) with `createOptimizedPicture` from `scripts/aem.js`, passing the path; any other `https://` URL, including another site's media, as a plain `<img>`. Skip a value that isn't `https://`. Links: `http(s)://` or a site path only.
+- Images: render this site's media (`/media_<hash>.jpg` on its own `aem.page`/`aem.live` host) with `createOptimizedPicture` from `scripts/aem.js`, passing the path; any other `https://` URL, including another site's media, as a plain `<img>`. A shared Image's `src` is relative to the page (`./media_….webp?…`), so it is this site's media: pass its path as above. Skip any other value that isn't `https://`. Links: `http(s)://` or a site path only.
 - `import … from '../da-form/sc-record.js'` is allowed even where the repo says blocks don't import each other; keep the block's other helpers in the block.
 - Follow the repo's conventions (CSS scoped to the block class). Lint the files you add; on a Windows checkout without `.gitattributes`, repo-wide lint may fail on line endings (CRLF), which isn't from your change.
 
