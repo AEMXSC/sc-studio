@@ -40,6 +40,32 @@ const aemEnv = (env) => (env?.lastModified
   ? { at: env.lastModified, by: shortNames([env.lastModifiedBy]), url: env.url ?? '' }
   : null);
 
+/** What AEM, the record's history and its folder say of it, as the Info view's details. */
+async function readDetails({ doc, daFetch, token }) {
+  const { org, site, path } = doc;
+  const folder = path.slice(0, path.lastIndexOf('/'));
+  const [status, versions, listing] = await Promise.all([
+    // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
+    aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
+    versionApi({
+      org, site, path, daFetch,
+    }).list().catch(() => null),
+    readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
+  ]);
+  const edited = lastModifiedOf(listing, path) ?? null;
+  const counts = fileDetails(versions);
+  return {
+    status: publishState(status, edited ?? 0),
+    version: counts?.version ?? '—',
+    modifiedBy: counts?.modifiedBy ?? '—',
+    first: versionSpan(versions)?.first ?? null,
+    edited,
+    preview: aemEnv(status?.preview),
+    live: aemEnv(status?.live),
+    unauthorized: Boolean(status?.unauthorized),
+  };
+}
+
 /**
  * @param {object} o
  * @param {{ org: string, site: string, path: string }} o.doc
@@ -75,28 +101,7 @@ export default function startInfo({
       title: title(), location: `/${org}/${site}${path}`, model, metadata: metadata(),
     };
     info.details = info.details ? { ...info.details, ...known } : known;
-    const folder = path.slice(0, path.lastIndexOf('/'));
-    const [status, versions, listing] = await Promise.all([
-      // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
-      aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
-      versionApi({
-        org, site, path, daFetch,
-      }).list().catch(() => null),
-      readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
-    ]);
-    const edited = lastModifiedOf(listing, path) ?? null;
-    const counts = fileDetails(versions);
-    info.details = {
-      ...known,
-      status: publishState(status, edited ?? 0),
-      version: counts?.version ?? '—',
-      modifiedBy: counts?.modifiedBy ?? '—',
-      first: versionSpan(versions)?.first ?? null,
-      edited,
-      preview: aemEnv(status?.preview),
-      live: aemEnv(status?.live),
-      unauthorized: Boolean(status?.unauthorized),
-    };
+    info.details = { ...known, ...await readDetails({ doc, daFetch, token }) };
   }
 
   return [

@@ -25,6 +25,49 @@ import { changedFields, versionRows } from '../../core/model/record-helpers.js';
 import versionApi from '../../adapters/version-api.js';
 import './versions.js';
 
+async function versionData(api, url) {
+  const { json, error } = convertHtmlToJson({ html: await api.read(url) });
+  if (error) throw new Error(error);
+  return json;
+}
+
+const fieldChanges = (labelFor, then, now) => changedFields(then, now)
+  .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
+
+/** @returns {import('./versions.js').VersionSource} the history, and what each version changed */
+function createSource({
+  api, draft, labelFor, create, onRestored,
+}) {
+  return {
+    list: async () => {
+      const list = await api.list();
+      return list && versionRows(list);
+    },
+    create,
+    async compare(row) {
+      const { data } = await versionData(api, row.url);
+      return fieldChanges(labelFor, data, draft());
+    },
+    async changes(before, after) {
+      const [then, now] = await Promise.all([
+        versionData(api, before.url).then((j) => j.data),
+        after ? versionData(api, after.url).then((j) => j.data) : draft(),
+      ]);
+      return fieldChanges(labelFor, then, now);
+    },
+    async restore(row) {
+      const html = await api.read(row.url);
+      if (!await create('Before restore')) throw new Error('Couldn\'t save the current record first, so nothing was restored.');
+      // to the store the site reads: Experience Workspace's, or the Source Bus for Helix 6 sites
+      const r = await api.write(html);
+      if (!r.ok) throw new Error(`Couldn't restore (${r.status}).`);
+      // the caller redraws its views from the restored record; else Studio reloads from it
+      if (onRestored) await onRestored();
+      else window.location.reload();
+    },
+  };
+}
+
 /**
  * @param {object} o
  * @param {{ org: string, site: string, path: string }} o.doc
@@ -48,44 +91,9 @@ export default function startVersions({
     return api.create(label);
   }
 
-  async function versionData(url) {
-    const { json, error } = convertHtmlToJson({ html: await api.read(url) });
-    if (error) throw new Error(error);
-    return json;
-  }
-
-  const fieldChanges = (then, now) => changedFields(then, now)
-    .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
-
-  /** @type {import('./versions.js').VersionSource} */
-  const source = {
-    list: async () => {
-      const list = await api.list();
-      return list && versionRows(list);
-    },
-    create,
-    async compare(row) {
-      const { data } = await versionData(row.url);
-      return fieldChanges(data, draft());
-    },
-    async changes(before, after) {
-      const [then, now] = await Promise.all([
-        versionData(before.url).then((j) => j.data),
-        after ? versionData(after.url).then((j) => j.data) : draft(),
-      ]);
-      return fieldChanges(then, now);
-    },
-    async restore(row) {
-      const html = await api.read(row.url);
-      if (!await create('Before restore')) throw new Error('Couldn\'t save the current record first, so nothing was restored.');
-      // to the store the site reads: Experience Workspace's, or the Source Bus for Helix 6 sites
-      const r = await api.write(html);
-      if (!r.ok) throw new Error(`Couldn't restore (${r.status}).`);
-      // the caller redraws its views from the restored record; else Studio reloads from it
-      if (onRestored) await onRestored();
-      else window.location.reload();
-    },
-  };
+  const source = createSource({
+    api, draft, labelFor, create, onRestored,
+  });
 
   /** Draws the view in a container, or reads the history again if it's already there. */
   function render(container, { email = '' } = {}) {

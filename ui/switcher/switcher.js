@@ -82,6 +82,82 @@ class ScRecordSwitch extends LitElement {
 if (!customElements.get('sc-record-switch')) customElements.define('sc-record-switch', ScRecordSwitch);
 
 /**
+ * A click on another record's link: the link updates da.live's address, and Studio reloads itself
+ * on the record (a modified click opens a new tab as usual).
+ */
+function pickRecord({ org, site, path }) {
+  return (item, e) => {
+    const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+    if (e.button !== 0 || modified || item.path === path) return;
+    const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
+    // a hash-only change doesn't reload this frame either: set it, then reload
+    setTimeout(() => {
+      window.history.replaceState(null, '', next);
+      window.location.reload();
+    }, 0);
+  };
+}
+
+/** Back to the folder, the record's name, and no menu yet. */
+function showHeader(el, doc) {
+  const { org, site, path } = doc;
+  const folder = path.slice(0, path.lastIndexOf('/'));
+  Object.assign(el, {
+    back: {
+      href: `${ewOrigin()}/#/${org}/${site}${folder}`,
+      label: folder.split('/').pop() || site,
+      title: `Back to ${folder || '/'} in Experience Workspace`,
+    },
+    heading: path.slice(folder.length + 1),
+    headingTitle: path,
+    pageHref: '',
+    items: null,
+    note: '',
+    onPick: pickRecord(doc),
+  });
+  el.hidden = false;
+}
+
+/** The record's title, read once its row is shown; a record that can't be read keeps its name. */
+async function readTitle(el, daFetch, { org, site }, items, found, i) {
+  const source = await readSource(daFetch, { org, site }, `${found[i].path}.html`);
+  if (!source.ok) return;
+  try {
+    const { json } = convertHtmlToJson({ html: source.text });
+    items[i] = { ...items[i], name: recordTitle(json, found[i].name) };
+    el.items = [...items];
+  } catch {
+    // not a record the codec reads: keeps the file name
+  }
+}
+
+/**
+ * The folder's records in the menu, then their titles in parallel.
+ * @returns {Promise<boolean>} whether the folder could be listed
+ */
+async function fillMenu(el, doc, daFetch) {
+  const { org, site, path } = doc;
+  const folder = path.slice(0, path.lastIndexOf('/'));
+  el.note = 'Loading…';
+  const listing = await readListing(daFetch, { org, site }, folder);
+  if (!listing.ok) {
+    el.note = `Couldn't list this folder (${listing.status ?? 'network'}).`;
+    return false;
+  }
+  const found = siblings(listing.body, folder);
+  const items = found.map((item) => ({
+    path: item.path,
+    href: studioRecordUrl(org, site, item.path),
+    name: item.name,
+    current: item.path === path,
+  }));
+  el.note = 'No other records here.';
+  el.items = items;
+  found.slice(0, MAX_TITLES).forEach((item, i) => readTitle(el, daFetch, doc, items, found, i));
+  return true;
+}
+
+/**
  * @param {object} o
  * @param {HTMLElement} o.el the header (<sc-record-switch>)
  * @param {{ org: string, site: string, path: string }} o.doc the record open now
@@ -89,70 +165,13 @@ if (!customElements.get('sc-record-switch')) customElements.define('sc-record-sw
  * @returns {{ setTitle: (title: string) => void, setPageLink: (href: string) => void }}
  */
 export default function startSwitcher({ el, doc, daFetch }) {
-  const { org, site, path } = doc;
-  const folder = path.slice(0, path.lastIndexOf('/'));
-  const slug = path.slice(folder.length + 1);
-  Object.assign(el, {
-    back: {
-      href: `${ewOrigin()}/#/${org}/${site}${folder}`,
-      label: folder.split('/').pop() || site,
-      title: `Back to ${folder || '/'} in Experience Workspace`,
-    },
-    heading: slug,
-    headingTitle: path,
-    pageHref: '',
-    items: null,
-    note: '',
-    // the link updates da.live's address; Studio reloads itself on the record (a modified click
-    // opens a new tab as usual)
-    onPick: (item, e) => {
-      const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
-      if (e.button !== 0 || modified || item.path === path) return;
-      const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
-      // a hash-only change doesn't reload this frame either: set it, then reload
-      setTimeout(() => {
-        window.history.replaceState(null, '', next);
-        window.location.reload();
-      }, 0);
-    },
-  });
-  el.hidden = false;
-
+  showHeader(el, doc);
   let loaded = false;
-  async function fill() {
+  el.addEventListener('menu-open', async () => {
     if (loaded) return;
     loaded = true;
-    el.note = 'Loading…';
-    const listing = await readListing(daFetch, { org, site }, folder);
-    if (!listing.ok) {
-      loaded = false;
-      el.note = `Couldn't list this folder (${listing.status ?? 'network'}).`;
-      return;
-    }
-    const found = siblings(listing.body, folder);
-    const items = found.map((item) => ({
-      path: item.path,
-      href: studioRecordUrl(org, site, item.path),
-      name: item.name,
-      current: item.path === path,
-    }));
-    el.note = 'No other records here.';
-    el.items = items;
-    // titles, read in parallel; a record that can't be read keeps its file name
-    found.slice(0, MAX_TITLES).forEach(async (item, i) => {
-      const source = await readSource(daFetch, { org, site }, `${item.path}.html`);
-      if (!source.ok) return; // keeps the file name
-      try {
-        const { json } = convertHtmlToJson({ html: source.text });
-        items[i] = { ...items[i], name: recordTitle(json, item.name) };
-        el.items = [...items];
-      } catch {
-        // not a record the codec reads: keeps the file name
-      }
-    });
-  }
-  el.addEventListener('menu-open', fill);
-
+    loaded = await fillMenu(el, doc, daFetch);
+  });
   return {
     setTitle: (text) => { if (text) el.heading = text; },
     setPageLink: (href) => { el.pageHref = href || ''; },

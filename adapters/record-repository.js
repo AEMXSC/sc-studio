@@ -40,27 +40,30 @@ function cachedSchema(key, load) {
   return entry.load;
 }
 
+/**
+ * A model by name, as its data schema. Helix 6: the standard keeps the model as `{name}.json` on
+ * the source bus (Engineering's Schema Editor and SC Model Editor save it there); an older model
+ * is a `.html` document.
+ */
+async function readSchema(daFetch, { org, site }, name) {
+  if (await isSourceBus(daFetch, org, site)) {
+    const json = await daFetch(`https://api.aem.live/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
+    if (json?.ok) return dataSchemaOf(await json.json());
+  }
+  const resp = await daFetch(`${DA_ADMIN}/source/${org}/${site}/.da/forms/schemas/${name}.html`, { cache: 'no-store' });
+  if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
+  const code = codeBlockText(await resp.text());
+  if (!code.trim()) throw new Error(`The "${name}" schema is empty.`);
+  // a model in the Structured Content standard (a document schema) is read as its data schema
+  return dataSchemaOf(JSON.parse(code));
+}
+
 // eslint-disable-next-line import/prefer-default-export
 export function createRecordRepository({
   org, site, path, daFetch, token,
 }) {
   const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
   const admin = (route, method = 'POST') => aemAdminRequest(daFetch, token, route, { org, site, path }, { method });
-
-  async function readSchema(name) {
-    // Helix 6: the standard keeps the model as `{name}.json` on the source bus (Engineering's
-    // Schema Editor and SC Model Editor save it there); an older model is a `.html` document
-    if (await isSourceBus(daFetch, org, site)) {
-      const json = await daFetch(`https://api.aem.live/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
-      if (json?.ok) return dataSchemaOf(await json.json());
-    }
-    const resp = await read(`/source/${org}/${site}/.da/forms/schemas/${name}.html`);
-    if (!resp.ok) throw new Error(`Couldn't read the "${name}" schema (${resp.status}).`);
-    const code = codeBlockText(await resp.text());
-    if (!code.trim()) throw new Error(`The "${name}" schema is empty.`);
-    // a model in the Structured Content standard (a document schema) is read as its data schema
-    return dataSchemaOf(JSON.parse(code));
-  }
 
   return {
     /** The record ({ metadata, data }); throws, with a message for the author, if it can't. */
@@ -75,7 +78,7 @@ export function createRecordRepository({
 
     /** The record's model, as its data schema; a copy, so the engine may keep it. */
     async loadSchema(name) {
-      return structuredClone(await cachedSchema(`${org}/${site}/${name}`, () => readSchema(name)));
+      return structuredClone(await cachedSchema(`${org}/${site}/${name}`, () => readSchema(daFetch, { org, site }, name)));
     },
 
     /**
