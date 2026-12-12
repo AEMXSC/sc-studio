@@ -5,6 +5,8 @@ can do and how a site is set up. These pages explain how Studio works.
 
 | Page | Read it when you |
 |---|---|
+| [handoff.md](handoff.md) | are taking Studio over: what v1 is built on, how it follows EW's specs, what is left for GA |
+| [review.md](review.md) | want the gate's review: every finding, and whether it is fixed or open |
 | [spec.md](spec.md) | change what Studio reads, writes or sends: records, config sheets, URLs, the bridge |
 | [recipes.md](recipes.md) | add a tool panel view, a field annotation, a bridge message or a bus channel |
 
