@@ -34,107 +34,106 @@ function nameOf(handle, path) {
   return name?.trim() || path.split('/').pop();
 }
 
+/** The trail the pane draws: ← Page, then each open record. */
+function drawCrumbs(r) {
+  r.els.pane.trail = r.stack.map(({ name }) => ({ name }));
+}
+
 /**
- * @param {object} o
- * @param {{ pane, form, status, send, newTab }} o.els the rail; `pane` is an `sc-nested-pane`,
- * `send` an `sc-send`
- * @param {object} o.doc the page's record { org, site, path }
- * @param {Function} o.daFetch
- * @param {string} o.token
- * @param {(path: string, data: object) => void} o.onDraft
- * @param {(path: string, tiers: string[]) => void} o.onPublished
- * @param {(open: boolean) => void} o.onToggle the rail switched between the page and a record
- * @param {() => void} o.onHistory undo/redo availability changed
+ * Closes the live level (after its last save), then opens stack[index] live. A reference it
+ * opens goes one level deeper.
  */
-export default function startNested({
-  els, doc, daFetch, token, repoConfig, onDraft, onPublished, onToggle, onHistory,
-}) {
-  const stack = []; // [{ path, name }]: the open records, the last one live
-  let current = null; // its live form
-  let opening = Promise.resolve();
-
-  /** The trail the pane draws: ← Page, then each open record. */
-  function drawCrumbs() {
-    els.pane.trail = stack.map(({ name }) => ({ name }));
-  }
-
-  /**
-   * Closes the live level (after its last save), then opens stack[index] live. `openNext` opens
-   * a record its references point to, one level deeper.
-   */
-  async function show(index, openNext) {
-    stack.length = index + 1;
-    await current?.close();
-    current = null;
-    const { path } = stack[index];
-    els.form.replaceChildren();
-    els.status.textContent = 'Loading…';
-    els.send.disabled = true;
-    els.newTab.onclick = () => window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener');
-    drawCrumbs();
-    try {
-      current = await startLiveForm({
-        doc: { ...doc, path },
-        daFetch,
-        token,
-        repoConfig,
-        els: {
-          form: els.form, status: els.status, send: els.send,
-        },
-        onDraft: (data) => {
-          onDraft(path, data);
-          stack[index].name = nameOf(current, path);
-          drawCrumbs();
-        },
-        onPublished: (tiers) => onPublished(path, tiers),
-        onHistory,
-        openRecord: openNext,
-      });
-      stack[index].name = nameOf(current, path);
-      drawCrumbs();
-    } catch (error) {
-      els.status.textContent = error.message;
-    }
-    onHistory();
-  }
-
-  /** Opens a referenced record in the rail, one level deeper. */
-  function open(path) {
-    if (typeof path !== 'string' || !path.startsWith('/')) return opening;
-    opening = opening.then(async () => {
-      if (stack.at(-1)?.path === path) return;
-      stack.push({ path, name: path.split('/').pop() });
-      els.pane.hidden = false;
-      onToggle(true);
-      await show(stack.length - 1, open);
+async function showLevel(r, index) {
+  const { els, doc, stack } = r;
+  stack.length = index + 1;
+  await r.current?.close();
+  r.current = null;
+  const { path } = stack[index];
+  els.form.replaceChildren();
+  els.status.textContent = 'Loading…';
+  els.send.disabled = true;
+  els.newTab.onclick = () => window.open(studioRecordUrl(doc.org, doc.site, path), '_blank', 'noopener');
+  drawCrumbs(r);
+  try {
+    r.current = await startLiveForm({
+      doc: { ...doc, path },
+      daFetch: r.daFetch,
+      token: r.token,
+      repoConfig: r.repoConfig,
+      els: {
+        form: els.form, status: els.status, send: els.send,
+      },
+      onDraft: (data) => {
+        r.onDraft(path, data);
+        stack[index].name = nameOf(r.current, path);
+        drawCrumbs(r);
+      },
+      onPublished: (tiers) => r.onPublished(path, tiers),
+      onHistory: r.onHistory,
+      openRecord: r.openNext,
     });
-    return opening;
+    stack[index].name = nameOf(r.current, path);
+    drawCrumbs(r);
+  } catch (error) {
+    els.status.textContent = error.message;
   }
+  r.onHistory();
+}
 
-  /** Back to the page: the open record saves first. */
-  function closeAll() {
-    if (!stack.length) return opening;
-    opening = opening.then(async () => {
-      stack.length = 0;
-      await current?.close();
-      current = null;
-      els.pane.hidden = true;
-      onToggle(false);
-      onHistory();
-    });
-    return opening;
-  }
-
-  els.pane.addEventListener('crumb-select', ({ detail: { level } }) => {
-    if (level === -1) closeAll();
-    else opening = opening.then(() => show(level, open));
+/** Opens a referenced record in the rail, one level deeper. */
+function openRecord(r, path) {
+  if (typeof path !== 'string' || !path.startsWith('/')) return r.opening;
+  r.opening = r.opening.then(async () => {
+    if (r.stack.at(-1)?.path === path) return;
+    r.stack.push({ path, name: path.split('/').pop() });
+    r.els.pane.hidden = false;
+    r.onToggle(true);
+    await showLevel(r, r.stack.length - 1);
   });
+  return r.opening;
+}
 
+/** Back to the page: the open record saves first. */
+function closeAll(r) {
+  if (!r.stack.length) return r.opening;
+  r.opening = r.opening.then(async () => {
+    r.stack.length = 0;
+    await r.current?.close();
+    r.current = null;
+    r.els.pane.hidden = true;
+    r.onToggle(false);
+    r.onHistory();
+  });
+  return r.opening;
+}
+
+/**
+ * @param {object} options
+ * @param {{ pane, form, status, send, newTab }} options.els the rail; `pane` is an
+ *   `sc-nested-pane`, `send` an `sc-send`
+ * @param {object} options.doc the page's record { org, site, path }
+ * @param {Function} options.daFetch
+ * @param {string} options.token
+ * @param {(path: string, data: object) => void} options.onDraft
+ * @param {(path: string, tiers: string[]) => void} options.onPublished
+ * @param {(open: boolean) => void} options.onToggle the rail went to a record, or back to the page
+ * @param {() => void} options.onHistory undo/redo availability changed
+ */
+export default function startNested(options) {
+  // the open records ([{ path, name }], the last one live), its live form, and the queue
+  const r = {
+    ...options, stack: [], current: null, opening: Promise.resolve(),
+  };
+  r.openNext = (path) => openRecord(r, path); // a reference inside an open record
+  r.els.pane.addEventListener('crumb-select', ({ detail: { level } }) => {
+    if (level === -1) closeAll(r);
+    else r.opening = r.opening.then(() => showLevel(r, level));
+  });
   return {
-    open,
-    closeAll,
+    open: (path) => openRecord(r, path),
+    closeAll: () => closeAll(r),
     /** The live form of the open record, or null when the rail shows the page. */
-    current: () => current,
-    isOpen: () => stack.length > 0,
+    current: () => r.current,
+    isOpen: () => r.stack.length > 0,
   };
 }

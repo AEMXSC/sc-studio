@@ -33,152 +33,149 @@ const $ = (id) => document.getElementById(id);
 const WATCH_MS = 4000;
 const DRAFT_MS = 250;
 
+const channelOnScreen = (v) => v.channels[$('header').channel];
+
+function setStatus(text, kind = '') {
+  Object.assign($('header'), { status: text, statusKind: kind });
+}
+
+function fitDevice(v) {
+  const ch = channelOnScreen(v);
+  if (!ch) return;
+  const { device } = ch; // each channel row names its device
+  const wrap = $('device-wrap').getBoundingClientRect();
+  const el = $('device');
+  const { w, h } = DEVICES[device];
+  const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
+  el.style.width = `${w}px`;
+  el.style.height = `${h}px`;
+  el.style.transform = `scale(${scale})`;
+  el.dataset.device = device;
+}
+
+/** Open in visual editor: the app page the record was opened from, else the channel on screen. */
+function pageLink(v) {
+  if (!v.switcher) return;
+  const from = new URLSearchParams(window.location.search).get('from') ?? '';
+  const ch = channelOnScreen(v);
+  let app = '';
+  if (/^https?:\/\//.test(from)) app = from;
+  else if (ch) app = fillChannel(ch.url, v.doc, 'preview');
+  v.switcher.setPageLink(app ? studioPageUrl(app, v.doc.path) : '');
+}
+
+function render(v) {
+  const ch = channelOnScreen(v);
+  if (!ch) return;
+  const src = fillChannel(ch.url, v.doc, v.tier);
+  $('header').openHref = src;
+  // Cache-bust so a refresh after Send never shows a stale page.
+  const url = new URL(src);
+  url.searchParams.set('studio', Date.now().toString(36));
+  $('preview-frame').src = url.href;
+  fitDevice(v);
+  pageLink(v);
+}
+
+/** A draft message to the channel's frame, only on the Preview tier and to its own origin. */
+function postDraft(v, path, data) {
+  const frame = $('preview-frame');
+  if (v.tier !== 'preview' || !frame.src) return;
+  frame.contentWindow?.postMessage({
+    type: 'structured-content', org: v.doc.org, site: v.doc.site, path, data,
+  }, new URL(frame.src).origin);
+}
+
+function sendDraft(v) {
+  if (v.draft) postDraft(v, v.doc.path, v.draft());
+}
+
+/**
+ * Watch the record: when a preview or publish lands, refresh the channel. Reads the record from
+ * the delivery for the tier on screen. On a change it reindexes that path (so brand-new records
+ * also appear in channel queries) and reloads the preview.
+ */
+async function watch(v) {
+  const t = v.tier;
+  try {
+    const body = await readServed(v.doc, t);
+    const before = v.seen[t];
+    v.seen[t] = body;
+    if (before === undefined || before === body) return;
+    setStatus(`${t === 'live' ? 'Live' : 'Draft'} change detected, updating channel…`);
+    await reindexPath(v.doc, v.token, t, v.doc.path).catch((error) => {
+      // eslint-disable-next-line no-console
+      console.warn('channel preview: reindex failed, channel may lag', error);
+    });
+    render(v);
+    setStatus(`Updated ${new Date().toLocaleTimeString()} · watching for changes`, 'ok');
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('channel preview: watch failed', error);
+  }
+}
+
+/** The header's channel and tier, the app saying it is ready for drafts, and the frame's size. */
+function wire(v) {
+  const header = $('header');
+  header.addEventListener('channel', () => render(v));
+  header.addEventListener('reload', () => render(v));
+  header.addEventListener('tier', (e) => {
+    v.tier = e.detail.tier;
+    render(v);
+  });
+  window.addEventListener('message', (e) => {
+    if (e.source !== $('preview-frame').contentWindow) return;
+    if (e.data?.type === 'structured-content-ready') {
+      sendDraft(v);
+      v.shared.forEach((data, path) => postDraft(v, path, data));
+    }
+  });
+  new ResizeObserver(() => fitDevice(v)).observe($('device-wrap'));
+}
+
 /**
  * @param {{ doc: { org: string, site: string, path: string }, token: string }} ctx the record
  */
 export default function createChannelPreview({ doc, token }) {
-  let channels = [];
-  let tier = 'preview';
-  let draft = null; // () => the live form's current data, once it has started
+  const v = {
+    doc,
+    token,
+    channels: [],
+    tier: 'preview',
+    draft: null, // () => the live form's current data, once it has started
+    switcher: null, // record mode's header (ui/switcher/switcher.js), with the live form
+    shared: new Map(), // referenced records edited in the rail: path -> data
+    seen: { preview: undefined, live: undefined },
+  };
   let draftTimer;
-  let switcher = null; // record mode's header (ui/switcher/switcher.js), with the live form
-  const sharedDrafts = new Map(); // referenced records edited in the rail: path -> data
-  const seen = { preview: undefined, live: undefined };
-
-  const channelOnScreen = () => channels[$('header').channel];
-
-  function setStatus(text, kind = '') {
-    Object.assign($('header'), { status: text, statusKind: kind });
-  }
-
-  function fitDevice() {
-    const ch = channelOnScreen();
-    if (!ch) return;
-    const { device } = ch; // each channel row names its device
-    const wrap = $('device-wrap').getBoundingClientRect();
-    const el = $('device');
-    const { w, h } = DEVICES[device];
-    const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
-    el.style.width = `${w}px`;
-    el.style.height = `${h}px`;
-    el.style.transform = `scale(${scale})`;
-    el.dataset.device = device;
-  }
-
-  /** Open in visual editor: the app page the record was opened from, else the channel on screen. */
-  function pageLink() {
-    if (!switcher) return;
-    const from = new URLSearchParams(window.location.search).get('from') ?? '';
-    const ch = channelOnScreen();
-    let app = '';
-    if (/^https?:\/\//.test(from)) app = from;
-    else if (ch) app = fillChannel(ch.url, doc, 'preview');
-    switcher.setPageLink(app ? studioPageUrl(app, doc.path) : '');
-  }
-
-  function render() {
-    const ch = channelOnScreen();
-    if (!ch) return;
-    const src = fillChannel(ch.url, doc, tier);
-    $('header').openHref = src;
-    // Cache-bust so a refresh after Send never shows a stale page.
-    const url = new URL(src);
-    url.searchParams.set('studio', Date.now().toString(36));
-    $('preview-frame').src = url.href;
-    fitDevice();
-    pageLink();
-  }
-
-  /** A draft message to the channel's frame, only on the Preview tier and to its own origin. */
-  function postDraft(path, data) {
-    const frame = $('preview-frame');
-    if (tier !== 'preview' || !frame.src) return;
-    frame.contentWindow?.postMessage({
-      type: 'structured-content', org: doc.org, site: doc.site, path, data,
-    }, new URL(frame.src).origin);
-  }
-
-  function sendDraft() {
-    if (draft) postDraft(doc.path, draft());
-  }
-
-  function queueDraft() {
-    clearTimeout(draftTimer);
-    draftTimer = setTimeout(sendDraft, DRAFT_MS);
-  }
-
-  /** A referenced record edited in the rail: the channel shows it as it is typed. */
-  function sharedDraft(path, data) {
-    sharedDrafts.set(path, data);
-    postDraft(path, data);
-  }
-
-  const reindex = (t, path = doc.path) => reindexPath(doc, token, t, path);
-
-  /**
-   * Watch the record: when a preview or publish lands, refresh the channel. Reads the record
-   * from the delivery for the tier on screen. On a change it reindexes that path (so brand-new
-   * records also appear in channel queries) and reloads the preview.
-   */
-  async function watch() {
-    const t = tier;
-    try {
-      const body = await readServed(doc, t);
-      const before = seen[t];
-      seen[t] = body;
-      if (before === undefined || before === body) return;
-      setStatus(`${t === 'live' ? 'Live' : 'Draft'} change detected, updating channel…`);
-      await reindex(t).catch((error) => {
-        // eslint-disable-next-line no-console
-        console.warn('channel preview: reindex failed, channel may lag', error);
-      });
-      render();
-      setStatus(`Updated ${new Date().toLocaleTimeString()} · watching for changes`, 'ok');
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.warn('channel preview: watch failed', error);
-    }
-  }
-
-  /** The header's channel and tier, the app saying it is ready for drafts, and the frame's size. */
-  function wire() {
-    const header = $('header');
-    header.addEventListener('channel', render);
-    header.addEventListener('reload', render);
-    header.addEventListener('tier', (e) => {
-      tier = e.detail.tier;
-      render();
-    });
-    window.addEventListener('message', (e) => {
-      if (e.source !== $('preview-frame').contentWindow) return;
-      if (e.data?.type === 'structured-content-ready') {
-        sendDraft();
-        sharedDrafts.forEach((data, path) => postDraft(path, data));
-      }
-    });
-    new ResizeObserver(fitDevice).observe($('device-wrap'));
-  }
-
   return {
-    wire,
+    wire: () => wire(v),
     setStatus,
-    queueDraft,
-    sharedDraft,
-    reindex,
-    watch,
-    pageLink,
-    setDraft: (read) => { draft = read; },
-    setSwitcher: (header) => { switcher = header; },
+    watch: () => watch(v),
+    pageLink: () => pageLink(v),
+    reindex: (t, path = doc.path) => reindexPath(doc, token, t, path),
+    setDraft: (read) => { v.draft = read; },
+    setSwitcher: (header) => { v.switcher = header; },
+    queueDraft() {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => sendDraft(v), DRAFT_MS);
+    },
+    /** A referenced record edited in the rail: the channel shows it as it is typed. */
+    sharedDraft(path, data) {
+      v.shared.set(path, data);
+      postDraft(v, path, data);
+    },
     /** The channels the sheet gives this record, shown in the header, the first on screen. */
     setChannels(list) {
-      channels = list;
+      v.channels = list;
       Object.assign($('header'), { channels: list.map((c) => c.label), channel: 0 });
     },
     /** Shows the channel and keeps watching the record for a Preview or Publish. */
     start() {
-      render();
-      watch();
-      setInterval(watch, WATCH_MS);
+      render(v);
+      watch(v);
+      setInterval(() => watch(v), WATCH_MS);
     },
   };
 }
