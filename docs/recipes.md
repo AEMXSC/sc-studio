@@ -56,7 +56,7 @@ a message or a field.
 
 ## Add a channel URL token
 
-1. **Fill it** in `fill` (`studio.js`).
+1. **Fill it** in `fillChannel` (`core/model/channels.js`), with a test in `test/core/model/channels.test.js`.
 2. **Document it** in [spec.md](spec.md#site-config) and in the repo README's channels table.
 
 ## Before you commit

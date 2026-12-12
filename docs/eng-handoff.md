@@ -254,9 +254,15 @@ Each phase leaves the app working and `npm test` green, and ends with the gate r
   - [x] Gate run (aem-apps `a2f59e1`): eslint, stylelint, node-test and license PASS on Studio
     at `tools/apps/sc-studio`. The PR also changes two files outside it: the shared SDK bundle
     exports the engine and HTML codecs, and `.eslintrc.js` gets sc-studio's core and Lit blocks.
-  - [ ] Review findings to fix (`review.md`): the root's wiring modules into `ui/` and
-    `adapters/` and `studio.css` into its views; tests for `adapters/` and `ui/`; one Structured
-    Content API host. Not run yet: the production-bug and spec reviews.
+  - [x] Review findings (`review.md`), fixed: the wiring modules are in `ui/` and `adapters/`; no
+    network call is left in `ui/` (listings, sources, AEM admin, the index and media are adapter
+    functions with tests); no function in the app is over 50 lines (page mode is `address`,
+    `records`, `bridge` and `chrome` around one context; `studio.js` is routing and record-mode
+    wiring, with the channel preview in `ui/channel`); the tests mirror the tree; the hosts are
+    named once in `core/routes.js`; `studio.css` is the page shell (the rest is in the views).
+  - [x] Production-bug and spec reviews run; their findings fixed (AEM Assets' folder,
+    Translatable and unique marks on image and tag fields, a failed ping kept for the session, a
+    failed check read as "nothing changed").
 
 ## Smoke test after each phase (in Experience Workspace)
 
