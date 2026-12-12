@@ -5,6 +5,7 @@ can do and how a site is set up. These pages explain how Studio works.
 
 | Page | Read it when you |
 |---|---|
+| [pickup.md](pickup.md) | are picking the work up mid-stream: where things stand, what is next, the rules that aren't in the code |
 | [handoff.md](handoff.md) | are taking Studio over: what v1 is built on, how it follows EW's specs, what is left for GA |
 | [review.md](review.md) | want the gate's review: every finding, and whether it is fixed or open |
 | [spec.md](spec.md) | change what Studio reads, writes or sends: records, config sheets, URLs, the bridge |
