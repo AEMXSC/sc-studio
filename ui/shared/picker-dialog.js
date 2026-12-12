@@ -16,6 +16,10 @@
 /*
  * A large modal for a picker that brings its own UI (the fragment picker's page in an iframe,
  * the AEM Assets selector): Experience Workspace's own `nx-dialog`, sized for the content.
+ *
+ * Closed by a Close button in its actions row, Escape or a click on the backdrop. Not by the
+ * dialog's own `closable` X: its icon is an SVG `<use>` from da.live, which can't load across
+ * origins into Studio's frame (as ui/shared/icons.js keeps its own copies for).
  */
 import getNx2 from './nx.js';
 import { loadStyle } from './styles.js';
@@ -25,7 +29,7 @@ await import(`${getNx2()}/blocks/shared/dialog/dialog.js`);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, await loadStyle(import.meta.url)];
 
 /**
- * Opens `content` in the modal, with a Close button, Escape and the backdrop to dismiss it.
+ * Opens `content` in the modal.
  * @param {object} o
  * @param {string} o.title
  * @param {HTMLElement} o.content an iframe, or the element the picker renders into
@@ -34,8 +38,12 @@ document.adoptedStyleSheets = [...document.adoptedStyleSheets, await loadStyle(i
  */
 // eslint-disable-next-line import/prefer-default-export
 export function openPicker({ title, content, onClose }) {
-  const dialog = Object.assign(document.createElement('nx-dialog'), { title, closable: true, className: 'picker' });
-  dialog.append(content);
+  const dialog = Object.assign(document.createElement('nx-dialog'), { title, className: 'picker' });
+  const close = Object.assign(document.createElement('button'), {
+    type: 'button', className: 'nx-form-btn-secondary', textContent: 'Close', slot: 'actions',
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.append(content, close);
   dialog.addEventListener('close', () => {
     dialog.remove();
     onClose();
