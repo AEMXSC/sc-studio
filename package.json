@@ -5,7 +5,7 @@
   "description": "SC Studio and SC Model Editor: da.live apps for Structured Content",
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
-    "lint:js": "eslint *.js core adapters ui test/*.test.js test/core test/adapters test/ui",
+    "lint:js": "eslint *.js core adapters ui test/core test/adapters test/ui test/scripts test/templates",
     "lint:css": "stylelint \"*.css\" \"ui/**/*.css\"",
     "lint": "npm run lint:js && npm run lint:css",
     "lint:fix": "npm run lint:js -- --fix && npm run lint:css -- --fix",

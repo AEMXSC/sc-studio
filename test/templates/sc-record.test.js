@@ -17,7 +17,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
-import { readRecord, linkedBlocks, formValue } from '../templates/blocks/da-form/sc-record.js';
+import { readRecord, linkedBlocks, formValue } from '../../templates/blocks/da-form/sc-record.js';
 
 const row = (key, value) => `<div><div><h3>${key}</h3></div><div>${value}</div></div>`;
 const list = (...items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;

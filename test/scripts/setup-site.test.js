@@ -17,7 +17,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STUDIO, addEditorPaths, addSiteSettings, asMultiSheet, except, folderPath, parseChannel,
-} from '../scripts/setup-site.mjs';
+} from '../../scripts/setup-site.mjs';
 
 const multi = (sheets) => ({ ...Object.fromEntries(Object.entries(sheets).map(([k, rows]) => [k, { total: rows.length, data: rows }])), ':names': Object.keys(sheets), ':type': 'multi-sheet' });
 

@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modelFromHtml, modelToHtml, modelsToChange } from '../scripts/add-metadata.mjs';
+import { modelFromHtml, modelToHtml, modelsToChange } from '../../scripts/add-metadata.mjs';
 
 test('a model survives the DA page round trip, markup in its text included', () => {
   const model = { title: 'Drug <ISI> & "label"', properties: { a: { type: 'string', pattern: '^[a-z]+$' } } };
