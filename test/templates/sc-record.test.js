@@ -83,6 +83,24 @@ test('an image cell gives its src; a link to a missing block gives null; a self-
   assert.equal(data.me?.me ?? null, null);
 });
 
+// The standard Image (SDK shared schema) is an object field: the record's row links to a block
+// of its own with src (a picture, as aem.page renders an upload) and alt rows. This is the page
+// of aemxsc/wknd-adventures, wknd-next/adventures/patagonia-w-trek.
+test('the standard Image reads as { src, alt }, its src relative to the page', () => {
+  const doc = load(`<main><div>
+    <div class="wknd-adventure">${row('headline', 'Walk the W')}${row('image', 'self://#image-1')}</div>
+    <div class="image image-1">
+      ${row('src', `<picture><source srcset="./media_abc.webp?width=2000">
+        <img alt="a.jpg" src="./media_abc.webp?width=750&format=webp"></picture>`)}
+      ${row('alt', 'A hiker at sunrise')}
+    </div>
+  </div></main>`);
+  assert.deepEqual(readRecord(doc.querySelector('.wknd-adventure')), {
+    headline: 'Walk the W',
+    image: { src: './media_abc.webp?width=750&format=webp', alt: 'A hiker at sunrise' },
+  });
+});
+
 test('formValue reads the da-form rows', () => {
   const doc = load(APP);
   const form = doc.querySelector('.da-form');

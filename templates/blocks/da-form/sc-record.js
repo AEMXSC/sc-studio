@@ -13,7 +13,8 @@
  *
  * readRecord(block) turns that back into the record's data, as plain JSON:
  *   { headline: 'Spring sale', cta: { label, url }, tags: ['new'], items: [{ … }] }
- * Values are strings (numbers and booleans too); an image is its URL. Rich text keeps its text.
+ * Values are strings (numbers and booleans too). An image is its src, or { src, alt } for the SDK's
+ * standard Image, whose src is relative to the page. Rich text keeps its text.
  *
  * From AEMXSC/sc-studio templates/blocks/da-form. Copy the folder as it is.
  */
