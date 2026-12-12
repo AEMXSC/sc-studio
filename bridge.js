@@ -212,11 +212,24 @@
     }));
   }
 
+  /** An image's https address; a path relative to the site (./media_…) is served from its origin */
+  function imageSrc(src) {
+    if (typeof src !== 'string') return '';
+    const [org, site] = (document.querySelector('meta[name="sc:site"]')?.content ?? '').split('/');
+    try {
+      const url = new URL(src, org && site ? `https://main--${site}--${org}.aem.page/` : undefined);
+      return url.protocol === 'https:' ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
   function show(el, value) {
     const type = typeOf(el);
     if (type === 'media') {
-      const src = typeof value === 'string' ? value : value?.src;
-      if (typeof src === 'string' && src.startsWith('https://')) el.setAttribute('src', src);
+      const src = imageSrc(typeof value === 'string' ? value : value?.src);
+      if (src) el.setAttribute('src', src);
+      if (typeof value?.alt === 'string' && el.hasAttribute('alt')) el.setAttribute('alt', value.alt);
     } else if (typeof value === 'string') {
       if (type === 'richtext') paragraphs(el, value);
       else el.textContent = value;
