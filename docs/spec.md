@@ -1,0 +1,113 @@
+# SC Studio: spec
+
+What Studio reads, writes and sends. Records are Structured Content: their schema subset,
+validation and storage format are the SC SDK's
+([schema spec](https://github.com/adobe/da-sc-sdk/blob/main/docs/schema-spec.md)); this page
+doesn't repeat them. Everything here is a contract: other apps (EW's form, content delivery,
+customer apps) read the same data and messages.
+
+## URLs
+
+`studio.html` stays at the repo root, so `https://da.live/app/aemxsc/sc-studio/studio` loads it.
+
+| URL | Opens |
+|---|---|
+| `…/studio#/<org>/<site>/<path>` | record mode: that record (`<path>` without `.html`) |
+| `…/studio?app=<url>` | page mode: the app at `<url>` |
+| `…/studio?app=<url>&record=<path>` | page mode, with that record open in Properties |
+| `…&from=<url>` (record mode) | the app page "Open in visual editor" goes back to |
+| `…?ref=<branch>` | Studio's code from a branch (`/` becomes `-`); `ref=local` from `aem up` |
+
+The URLs are built in `core/routes.js` (`studioRecordUrl`, `studioPageUrl`), with the ref the
+page runs on, so a link keeps the branch.
+
+## Records
+
+| What | Where (in the site's EW source) | Written by |
+|---|---|---|
+| A record | `/<path>.html`: the SDK's HTML (`convertJsonToHtml`) of `{ metadata, data }` | `adapters/record-repository.js` |
+| Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor) | n/a |
+| Internal metadata (`x-internal` fields) | `/.metadata/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
+| Governance (the model's `x-governance` form) | `/.governance/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
+| Uploaded images | Helix 6 sites: the media bus, kept as `./media_…`; others: where EW's uploader puts them, beside the record | `ui/form/image-source.js` (`postMedia`) |
+
+`metadata` holds `schemaName`, `title` and the model's delivered metadata fields
+(`x-metadata`, see `core/model/metadata-schema.js`).
+
+**Preview and Publish** call AEM's admin API (`https://admin.hlx.page`) with
+`x-content-source-authorization`. Publishing first saves a version (EW's version API), then
+asks the Structured Content API to reindex that record's path on each tier it went to
+(`POST …/<tier>/<org>/<site>/query.json` with `{ paths: [path] }`).
+
+## Site config
+
+Read from the site's EW config (`https://admin.da.live/config/<org>/<site>`). The org's config is read too, only for the AEM Assets repository image fields use.
+
+**`channels`** sheet (or the older `previews`): one row per place a record shows.
+
+| Column | Meaning |
+|---|---|
+| `schema` | the model it shows; empty means every model |
+| `label` | its name in the channel picker |
+| `url` | its address, with tokens: `{tier}` (`preview` or `live`), `{tld}` (`page` or `live`), `{path}`, `{slug}`, `{org}`, `{site}` |
+| `device` | `phone` (390×844), `tablet` (820×1180), `desktop` (1280×800), `kiosk` (1080×1920) or `car` (1280×480) |
+
+Page mode lets an app edit only when its origin is a channel's `url` origin, or `localhost`.
+
+## Model annotations
+
+Studio reads these from the raw schema; the SDK ignores them (`core/model/annotations.js`,
+`core/model/fragments.js`). They change how a field is edited, never what is stored.
+
+| Annotation | On | In the form |
+|---|---|---|
+| `"x-reference": { "schemas": [...] }` | a string | EW's picker over the site's published records of those models, with Open |
+| `"x-taxonomy": { "path", "category" }` | a list of strings | the taxonomy sheet's tags in that category, as EW's switches |
+| `"x-unique": true` | a string | a warning when another published record of the model has the value |
+| `"x-translatable": true` | a field | a Translatable badge |
+| `"format": "fragment"` | a string | Choose: the AEM Apps fragment picker |
+| `"x-semantic-type": "asset"`, or a name like `image` | a string | EW's asset field, the URL as its value |
+
+Older schemas wrote `"x-semantic-type": "reference"` and `"tags"`; they still read.
+
+## The bridge (page mode)
+
+Customer apps load `https://main--sc-studio--aemxsc.aem.live/bridge.js`. It is a classic script
+with no dependencies, inert unless Studio frames the page. Its markup is Universal Editor's:
+
+```html
+<meta name="sc:site" content="<org>/<site>">
+<article data-content-path="/offers/spring-sale">
+  <h3 data-aue-prop="headline" data-aue-type="text" data-aue-label="Headline">…</h3>
+</article>
+```
+
+`data-aue-type` is `text`, `richtext` or `media`. When the app's names differ from the
+record's fields: `<script type="application/json" id="sc-bridge-config">{"props":{"appName":"field"}}</script>`.
+
+Messages, all with `v: 1`, by `postMessage` between the app's frame and Studio:
+
+| From | Message | Data |
+|---|---|---|
+| app | `sc:ready` | none |
+| app | `sc:page` | `{ site, url, records, labels, outline, head }` |
+| app | `sc:select` | `{ path, field, label, kind, inline }` |
+| app | `sc:edit` | `{ path, field, value }` |
+| Studio | `sc:connect`, `sc:mode` | `{ edit, accepts }` (`accepts`: the app passed the channels check) |
+| Studio | `sc:record`, `sc:draft` | `{ path, data }`; `sc:draft` is also a window `sc:draft` event |
+| Studio | `sc:reveal` | `{ path, field }`: scroll to it and select it |
+
+The bridge accepts messages only from Studio's own hosts (`*--sc-studio--aemxsc` on
+`preview.da.live`, `aem.page`, `aem.live`) and, for local work, `localhost`.
+
+## Live drafts (record mode)
+
+A channel that wants the draft as the author types, the same messages as Frescopa Studio:
+
+| From | Message |
+|---|---|
+| app | `{ type: 'structured-content-ready' }` |
+| Studio | `{ type: 'structured-content', org, site, path, data }` |
+
+Sent only on the Preview tier and only to the channel's own origin. An app that doesn't listen
+updates after Preview.

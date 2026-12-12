@@ -4,6 +4,7 @@
  * stay inside the shapes the checker allows.
  */
 import { describe, it } from 'node:test';
+import { validateSchema as sdkValidate } from '@adobe/da-sc-sdk';
 import { expect } from '../../expect.js';
 import { parseSchema } from '../../../../../../tools/apps/model-editor/core/model/parse.js';
 import { serializeSchema } from '../../../../../../tools/apps/model-editor/core/model/serialize.js';
@@ -12,6 +13,11 @@ import {
 } from '../../../../../../tools/apps/model-editor/core/model/commands.js';
 import { createNode } from '../../../../../../tools/apps/model-editor/core/model/elements.js';
 import { specProblems } from './conformance.js';
+
+/* ---- David Nuescheler's schema features (SC Model Editor) ---- */
+import { validateSchema as davidValidate, createEngine as davidEngine } from '../../../../../../tools/deps/sc-engine/index.js';
+import { hybridValidator } from '../../../../../../tools/apps/model-editor/core/model/hybrid-validate.js';
+import { lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
 
 const DRUG = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -28,12 +34,11 @@ const DRUG = {
     },
     image: { $ref: 'https://headless.adobe.net/schemas/shared/image/versions/1.0.0', title: 'Image', required: ['alt'] },
     safetyInfo: {
-      type: 'string', title: 'ISI', 'x-semantic-type': 'reference', 'x-reference': { schemas: ['safety-info'] },
+      type: 'string', title: 'ISI', 'x-reference': { schemas: ['safety-info'] },
     },
     areas: {
       type: 'array',
       title: 'Areas',
-      'x-semantic-type': 'tags',
       'x-taxonomy': { path: '/taxonomy', category: 'therapeutic-area' },
       items: { type: 'string', title: 'Area' },
     },
@@ -109,8 +114,34 @@ describe('Content Fragment annotations (SC Model Editor)', () => {
     expect(specProblems(out)).to.deep.equal([]);
   });
 
+  it('reads an older Reference and Tags (x-semantic-type) and saves them as the SDK expects', () => {
+    const older = {
+      type: 'object',
+      title: 'T',
+      properties: {
+        isi: {
+          type: 'string', title: 'ISI', 'x-semantic-type': 'reference', 'x-reference': { schemas: ['safety-info'] },
+        },
+        areas: {
+          type: 'array', title: 'Areas', 'x-semantic-type': 'tags', items: { type: 'string', title: 'Area' },
+        },
+      },
+    };
+    const { model } = parseSchema(structuredClone(older));
+    expect(child(model, 'isi')).to.include({ variant: 'reference' });
+    expect(child(model, 'areas')).to.include({ variant: 'tags' });
+    const out = serializeSchema(model);
+    expect(out.properties.isi).to.deep.equal({ type: 'string', title: 'ISI', 'x-reference': { schemas: ['safety-info'] } });
+    expect(out.properties.areas).to.deep.equal({
+      type: 'array', title: 'Areas', items: { type: 'string', title: 'Area' }, 'x-taxonomy': {},
+    });
+    expect(specProblems(out)).to.deep.equal([]);
+  });
+
   it('keeps malformed annotations as they are, as extras', () => {
-    const odd = { type: 'string', title: 'X', 'x-unique': 'yes', 'x-semantic-type': 'reference', 'x-reference': 'drug' };
+    const odd = {
+      type: 'string', title: 'X', 'x-unique': 'yes', 'x-reference': 'drug',
+    };
     const { model } = parseSchema({ type: 'object', title: 'T', properties: { x: odd } });
     expect(child(model, 'x').extras).to.deep.equal({ 'x-unique': 'yes', 'x-reference': 'drug' });
     expect(serializeSchema(model).properties.x).to.deep.equal(odd);
@@ -146,12 +177,6 @@ describe('Content Fragment annotations (SC Model Editor)', () => {
     expect(specProblems(serializeSchema(model))).to.deep.equal([]);
   });
 });
-
-/* ---- David Nuescheler's schema features (SC Model Editor) ---- */
-import { validateSchema as sdkValidate } from '@adobe/da-sc-sdk';
-import { validateSchema as davidValidate, createEngine as davidEngine } from '../../../../../../tools/deps/sc-engine/index.js';
-import { hybridValidator } from '../../../../../../tools/apps/model-editor/core/model/hybrid-validate.js';
-import { lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
 
 const PAGE = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',

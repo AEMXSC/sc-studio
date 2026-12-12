@@ -1,0 +1,166 @@
+# SC Studio v1: handoff to Experience Workspace engineering
+
+SC Studio edits one structured content record for every channel that shows it (a website, an
+email, a React or Next.js app, a phone app), inside Experience Workspace (EW). **Record mode**
+(SC Editor) is the record's form beside a live preview of each channel. **Page mode** (the visual
+editor) opens any app, lets the author click its content and edit it in place or in the form,
+like Universal Editor for structured content.
+
+v1 is the version we built to hand over. This page says what it is built on, how it follows
+your specs, what we checked, and what is left for you. It is written for the engineers who will
+take it to GA: where we deviated or fell short, we say so.
+
+For the plan and phase log, see [eng-handoff.md](eng-handoff.md). The contracts Studio reads,
+writes and sends are in [spec.md](spec.md); the mental model and layering rules are in
+[README.md](README.md); how to extend it is in [recipes.md](recipes.md).
+
+## The bar we built to
+
+The reference is [schema-editor](https://github.com/adobe-rnd/aem-apps/tree/main/tools/apps/schema-editor)
+in `adobe-rnd/aem-apps`, plus that repo's `AGENTS.md`. We copied its architecture, its tooling
+and its way of using EW's components, and we ran a gate that checks it (aem-apps `a2f59e1`,
+profile `aem-apps`, app at `tools/apps/sc-studio`):
+
+| Check | Result |
+|---|---|
+| Build of the shared SDK bundle (`build:da-sc-sdk`) | pass |
+| ESLint, aem-apps' Airbnb config, plus its core-purity rule | pass (313 findings at the start) |
+| stylelint, aem-apps' config | pass (78 at the start) |
+| `node --test` (515 tests, mirroring the tree) | pass |
+| License headers (`license:check`) | pass |
+
+[review.md](review.md) is the gate's review (standards, simplicity, production bugs, spec
+fidelity), with every finding and whether it is fixed or still open. It was filled in by a read
+of the code paths that write data, plus a standards review and a spec review by separate
+reviewer agents; the bugs they found are fixed and listed there.
+
+## How the code is laid out
+
+Same layers as schema-editor, enforced by lint where lint can:
+
+| Folder | Rule |
+|---|---|
+| `core/` | Pure: no DOM, no network, no Lit. The lint rule `core purity` fails an import of anything else. Record model, metadata schema, versions, routes, channels, page-session rules, the record store and its bus. All of it unit-tested under `node --test`. |
+| `adapters/` | The only I/O: DA admin, AEM admin, the Source Bus, the SC API, media, config, the SDK. Each is a small function taking `daFetch`, tested against a fake fetch. `ui/` has no `fetch`. |
+| `ui/<view>/` | One Lit element per view, `<view>.js` and `<view>.css`, prefixed `sc-` (EW's are `ew-`, nx2's `nx-`), with a guarded `customElements.define`. Its CSS is in its shadow root. |
+| `test/` | Mirrors the tree: `core`, `adapters`, `ui`, `scripts`, `templates`. |
+| root | `studio.html`, `studio.js` (routing and record-mode wiring, 283 lines), `studio.css` (the page shell), `bridge.js` (runs in customers' apps). |
+
+State is schema-editor's store plus bus: one `RecordStore` per open record (draft, history, save,
+busy, publish), with I/O injected, so views never save or publish; they call the store and
+listen to the bus. No function in the app is over 50 lines.
+
+## What we reused from EW
+
+Studio looks like the rest of EW because it uses EW's own pieces wherever EW has one, loaded from
+da.live as nx2 loads them (`ui/shared/nx.js`), not copies:
+
+- **The form.** `sc-form` mounts da-live's `<ew-form-fields>` (`blocks/form/views/editor.js`) on
+  the record's SDK engine (`@adobe/da-sc-sdk` 0.9.0, bundled), wired as EW's `<ew-form-editor>`
+  wires it. Studio's own fields come in through `<sc-form-fields>`, EW's element extended by its
+  renderers: references, tags, `x-unique`, Translatable, the fragment picker. Images are EW's
+  `<ew-form-asset>`, with EW-shaped sources signed in with Studio's token.
+- **nx2 components.** `nx-dialog`, `nx-segmented-btn`, `nx-search`, `nx-popover`, `nx-menu`, the
+  toast (`showToast`), the treegrid keyboard (`treegrid-nav.js`), nx2's AEM Assets helpers
+  (`utils/aem-assets/*`) and its S2 stylesheets (`buttons`, `form`, `spinner`).
+- **Views rebuilt after EW's own.** Versions after `ew-canvas-versions`, Info after
+  `da-file-item`, Send after `ew-actions`, Browse after `ew-file-explorer`, the record Outline
+  after `ew-form-outline`, the page Outline after `ew-page-outline`, Page after
+  `ew-page-metadata`, the header after `ew-canvas-header`, the tool panel after `da-tool-panel`.
+  Each is a Lit element drawn as EW's is (same markup and S2 values), not a port of Studio's old
+  UI.
+- **Spectrum 2.** Every colour, size and radius reads `--s2-*` tokens (from nx2's `styles.css`),
+  with the old values as fallbacks. Icons are S2 icons, loaded from Studio's own origin so an SVG
+  `<use>` can read them.
+
+## Lit and CSS
+
+- 19 elements (`sc-form`, `sc-form-fields`, `sc-form-toolbar`, `sc-json-view`, `sc-nested-pane`,
+  `sc-record-head`, `sc-record-switch`, `sc-rail-panel`, `sc-empty-state`, `sc-info`,
+  `sc-versions`, `sc-references`, `sc-send`, `sc-browse`, `sc-outline`, `sc-page-outline`,
+  `sc-page-metadata`, `sc-canvas-header`, `sc-tool-panel`), each with its own shadow CSS adopted
+  as a constructable stylesheet (`loadStyle(import.meta.url)`), as nx2's own elements do.
+- `studio.css` went from about 1,400 lines to 427 and is now the page shell only: tokens and
+  resets, the grid and its record-mode and page-mode placement, the device frame, the slotted
+  forms' grid, and a few shared buttons. Each element's rules were moved out only after its
+  computed styles matched the markup it replaced, node by node, in the deployed page.
+- Where EW's components have no hook for what the rail needs, we added the smallest rule we
+  could and said why in a comment (see the asks below).
+
+## What we checked
+
+- **Unit tests:** 515, over `core/`, `adapters/`, and the source-level checks in `test/ui/`.
+- **Signed-in browser pass** on the WKND demo (`aemxsc/wknd-adventures`, app
+  `https://wknd-next-sc.vercel.app/`) and on a throwaway site (`aemxsc/sc-studio-test`):
+  - record mode: the form, the Editor | JSON switch, the Outline's jump, the record switcher,
+    Info, Metadata (with internal fields), Versions, References, the annotated fields,
+    the fragment picker, typing, autosave and Undo;
+  - page mode: selecting content in the app, Properties, Outline, Files, Page, Versions, and
+    the Send panel's list and statuses (nothing was sent).
+- **Reviews** of the whole branch (a production-bug pass over what writes data, and a standards
+  and spec pass by separate reviewer agents). The bugs they found are fixed. Studio's own regressions found by hand during the
+  work (page mode's channel check, the picker dialog's close button) are fixed and tested.
+- **Demo safety:** nothing was sent, previewed, published, restored or re-saved on a demo record
+  during testing.
+
+## Beyond EW, on purpose
+
+- Versions: opening "N changes" shows what those edits changed, and comparisons mark only the
+  changed text.
+- Page mode's Send lists the page's records (Modified or All), with a state and a checkbox each,
+  so the author chooses which to send. EW's Send sends one document.
+- Page mode's Outline folds records and selects a field in the app; the Page tab shows which
+  fields on the page show each head value and links to the page editor.
+- Info's Metadata tab: the model's own metadata fields (`x-metadata`), delivered with the record
+  or kept internal, and the model's governance record.
+
+## What is left for you, and what we ask of you
+
+We tried to leave you fine-tuning, not refactoring. These are the real gaps:
+
+1. **`studio.css` still exists.** schema-editor has no document-level CSS; Studio owns its whole
+   page (the shell and two modes of grid placement), so we kept a page stylesheet. Making the
+   frame one element is possible; we judged it the same rules in a shadow root.
+2. **A public way to render a field in `<ew-form-fields>`** (by annotation or pointer). We
+   override `_renderPrimitive` and `_renderArray`, which are EW's private names.
+3. **Size hooks for EW's form fields.** Their inputs have fixed sizes and no CSS variables or
+   parts. In page mode's narrow rail we scale four plain fields with `zoom: 1.15`, and only those
+   four, because `nx-popover` positions itself in unzoomed pixels and would open beside its
+   button. Two variables (input height, textarea minimum height) would replace the workaround.
+4. **`nx-dialog`'s `closable` close icon** is an SVG `<use>` from da.live, which can't load
+   across origins into Studio's frame, so the X is invisible there. Studio's pickers use a Close
+   button in the actions row instead.
+5. **`gimme_cookie`** on `content.da.live` and `preview.da.live` answers CORS with `*`, so an
+   app in EW's frame (another origin) can't sign in to show a site's media; a DA upload doesn't
+   preview in Studio's frame for that reason.
+6. **The SC API is experimental** (`sc-api.adobeaem.workers.dev`, and `da-sc` for the delivery).
+   Studio reads its index for references and uniqueness and asks it to reindex a path.
+7. **The model editor** (`tools/apps/model-editor`, vendored here) writes `x-reference` and
+   `x-taxonomy` for references and tags, not `x-semantic-type`. Older models still read and
+   save. Models saved by it can't be read by the old Studio, which matters only until this ships.
+8. **Setting Studio up in aem-apps** also changes two files outside the app: the shared SDK
+   bundle (`tools/deps/da-sc-sdk`) exports the engine and the HTML codecs, and `.eslintrc.js`
+   gets Studio's core and Lit blocks. Both are in the gate's overlay.
+9. **Known rough edges:**
+   - A channel URL that puts `{path}` straight after the host
+     (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app
+     (`core/model/page-session.js`, behaviour inherited from `main`). App channels are unaffected.
+   - Two desktop-first media queries; aem-apps asks for mobile-first. Studio is a desktop tool,
+     as schema-editor is.
+   - `adapters/shell.js` and `adapters/assets.js` have no unit test (a browser, and a module
+     loaded from da.live).
+
+**Not exercised in the final browser pass:** the nested record rail (a reference's Open) and the
+AEM Assets selector inside the picker dialog (both were tested earlier, before the last
+refactor, and are covered by unit tests of their logic), selecting a record's standard
+`{ src, alt }` image from the app, and anything that sends, previews or publishes.
+
+## Try it
+
+- Record mode: `https://da.live/app/aemxsc/sc-studio/studio#/aemxsc/wknd-adventures/wknd-next/adventures/patagonia-w-trek`
+- Page mode: `https://da.live/app/aemxsc/sc-studio/studio?app=https%3A%2F%2Fwknd-next-sc.vercel.app%2F%3Ftier%3Dpreview`
+- To try a branch: push it and add `?ref=<branch>` (`/` in the name becomes `-`).
+- No build step: AEM Code Sync serves `main` as it is. `npm test`, `npm run lint` and
+  `npm run license:check` before a commit.
+- WKND records autosave, so edit the throwaway site (`aemxsc/sc-studio-test`) when you try
+  typing.

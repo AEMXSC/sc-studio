@@ -1,0 +1,46 @@
+/*
+ * Copyright 2026 Adobe Systems Incorporated
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { recordTitle, siblings } from '../../../core/model/record-helpers.js';
+
+test('a record is named by its title, name or headline, else its file name', () => {
+  assert.equal(recordTitle({ metadata: { title: ' Leave No Trace ' }, data: { title: 'x' } }, 'f'), 'Leave No Trace');
+  assert.equal(recordTitle({ metadata: {}, data: { title: 'Fire ban' } }, 'f'), 'Fire ban');
+  assert.equal(recordTitle({ data: { name: 'Corvanta' } }, 'f'), 'Corvanta');
+  assert.equal(recordTitle({ data: { headline: 'Go' } }, 'f'), 'Go');
+  assert.equal(recordTitle({ data: { title: '  ' } }, 'leave-no-trace'), 'leave-no-trace');
+  assert.equal(recordTitle(undefined, 'f'), 'f');
+  // DA titles a record it created by its file name: the fields name it better
+  assert.equal(recordTitle({ metadata: { title: 'citizens-checking' }, data: { headline: 'Welcome to simplified checking' } }, 'citizens-checking'), 'Welcome to simplified checking');
+  assert.equal(recordTitle({ metadata: { title: 'citizens-checking' }, data: {} }, 'citizens-checking'), 'citizens-checking');
+  assert.equal(recordTitle({ data: { heading: 'Go' } }, 'f'), 'Go');
+});
+
+test('the folder\'s records: HTML documents only, by name, with their paths', () => {
+  const listing = [
+    { name: 'torres', ext: 'html' },
+    { name: 'images', path: '/x/images' }, // a folder
+    { name: 'leave-no-trace', ext: 'html' },
+    { name: 'map', ext: 'png' },
+    { ext: 'html' },
+  ];
+  assert.deepEqual(siblings(listing, '/wknd-next/alerts'), [
+    { name: 'leave-no-trace', path: '/wknd-next/alerts/leave-no-trace' },
+    { name: 'torres', path: '/wknd-next/alerts/torres' },
+  ]);
+  assert.deepEqual(siblings(null, '/x'), []);
+});

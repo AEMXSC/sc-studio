@@ -1,3 +1,18 @@
+<!--
+ Copyright 2026 Adobe Systems Incorporated
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,218 +22,77 @@
   <!-- Spectrum 2 tokens and Adobe Clean, as Experience Workspace (da.live) itself uses them -->
   <link rel="stylesheet" href="https://da.live/nx2/styles/styles.css">
   <link rel="stylesheet" href="/studio.css">
+  <!-- Lit for Studio's views and Experience Workspace's nx2 components, one copy for both; ProseMirror for
+       EW's rich-text field (ui/form), from da.live as EW itself maps it -->
+  <script type="importmap">{ "imports": { "da-lit": "/tools/deps/lit/dist/index.js", "da-y-wrapper": "https://da.live/deps/da-y-wrapper/dist/index.js" } }</script>
   <script src="/studio.js" type="module"></script>
 </head>
 <body class="loading">
   <main class="studio">
-    <!-- compose layout only (a page built from sections): the page's outline -->
-    <aside class="pane layers-pane" id="layers" aria-label="Layers" hidden></aside>
-    <div class="divider" id="divider-layers" hidden></div>
-    <div class="divider" id="divider-rail" hidden></div>
     <section class="pane form-pane" aria-label="Content form">
-      <iframe id="form-frame" title="Structured content form" hidden></iframe>
-      <!-- page mode: the rail's panels, as Experience Workspace's page editor has them (panels.js) -->
-      <div class="page-panel-tabs" id="rail-tabs" role="tablist" aria-label="Panels" hidden>
-        <button type="button" role="tab" data-tab="properties" class="is-selected" aria-selected="true">Properties</button>
-        <button type="button" role="tab" data-tab="outline" aria-selected="false">Outline</button>
-        <button type="button" role="tab" data-tab="browse" aria-selected="false">Browse</button>
-        <button type="button" role="tab" data-tab="page" aria-selected="false">Page</button>
-        <button type="button" role="tab" data-tab="versions" aria-selected="false">Versions</button>
-      </div>
-      <section class="rail-panel" id="panel-browse" aria-label="Browse" hidden>
-        <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
-        <div class="panel-bar">
-          <button type="button" class="icon" id="browse-refresh" title="Refresh" aria-label="Refresh the file list"><i class="i i-refresh" aria-hidden="true"></i></button>
-        </div>
-        <label class="browse-filter"><i class="i i-search" aria-hidden="true"></i><input type="search" id="browse-filter" placeholder="Filter files" aria-label="Filter files"></label>
-        <ul class="tree" id="browse-tree-root">
-          <li>
-            <button type="button" class="tree-row is-folder" id="browse-root" aria-expanded="true" style="--depth: 0"><i class="i i-folder" aria-hidden="true"></i><span id="browse-site">Files</span></button>
-            <ul id="browse-tree"></ul>
-          </li>
-        </ul>
-        <p class="panel-note" id="browse-status" role="status"></p>
-      </section>
-      <section class="rail-panel" id="panel-outline" aria-label="Outline" hidden>
-        <div class="outline-list" id="outline-list"></div>
-      </section>
-      <section class="rail-panel" id="panel-versions" aria-label="Versions" hidden>
-        <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
-        <div class="panel-bar">
-          <button type="button" class="icon" id="versions-refresh" title="Refresh" aria-label="Refresh version history"><i class="i i-refresh" aria-hidden="true"></i></button>
-          <span class="panel-bar-label" id="versions-title"></span>
-        </div>
+      <!-- page mode: the tool panel's views (ui/page/panels.js), moved into it when page mode starts -->
+      <!-- laid out as Experience Workspace's Browse: refresh, then the filter, then the site as the tree's root -->
+      <sc-rail-panel id="panel-browse" role="region" aria-label="Browse" bar refreshable refresh-label="Refresh the file list" hidden>
+        <sc-browse id="browse"></sc-browse>
+      </sc-rail-panel>
+      <sc-rail-panel id="panel-outline" role="region" aria-label="Outline" hidden>
+        <sc-page-outline id="page-outline"></sc-page-outline>
+      </sc-rail-panel>
+      <!-- laid out as Experience Workspace's Versions: refresh, then the history of the open record -->
+      <sc-rail-panel id="panel-versions" role="region" aria-label="Versions" bar refresh-label="Refresh version history" hidden>
         <div class="versions-body" id="versions-body"></div>
-      </section>
-      <section class="rail-panel" id="panel-page" aria-label="Page" hidden>
-        <div class="pm-header"><h3>Page Metadata</h3></div>
-        <div class="pm-fields" id="page-meta"></div>
-      </section>
+      </sc-rail-panel>
+      <sc-rail-panel id="panel-page" role="region" aria-label="Page" hidden>
+        <sc-page-metadata id="page-meta"></sc-page-metadata>
+      </sc-rail-panel>
       <div class="live" id="live" hidden>
-        <div class="rail-empty">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M33 19 9 31l12 4 4 12z"/><path d="M41 9v12M35 15h12"/></svg>
-          <p class="rail-empty-title">Nothing selected</p>
-          <p>Select content in the app to edit it in this panel.</p>
-        </div>
-        <!-- record mode: back to the folder, the record's title, the folder's other records (switcher.js) -->
-        <nav class="record-switch" id="record-switch" aria-label="Record" hidden></nav>
-        <!-- record mode: the record's fields, as the Content Fragment editor lists them (outline.js) -->
-        <nav class="fields-outline" id="fields-outline" aria-label="Fields" hidden></nav>
+        <sc-empty-state heading="Nothing selected">Select content in the app to edit it in this panel.</sc-empty-state>
+        <!-- record mode: back to the folder, the record's title, the folder's other records (ui/switcher/switcher.js) -->
+        <sc-record-switch id="record-switch" role="navigation" aria-label="Record" hidden></sc-record-switch>
+        <!-- record mode: the record as Experience Workspace's form outline (ui/outline/controller.js) -->
+        <sc-outline class="fields-outline" id="fields-outline" hidden></sc-outline>
         <!-- the editor's toolbar, as Experience Workspace's page editor: the view switch, where the
              record stands, then "···" (secondary actions) and Send (Preview, or Preview & Publish) -->
-        <div class="live-head">
-          <!-- Editor | JSON preview, as the page editor's Layout | Content -->
-          <div class="segmented" id="live-json-toggle" role="group" aria-label="View" hidden>
-            <button type="button" class="segment is-selected" data-view="form" aria-pressed="true">Editor</button>
-            <button type="button" class="segment" data-view="json" aria-pressed="false" title="The record as JSON, as Experience Workspace stores it (read-only)">JSON preview</button>
-          </div>
-          <span id="live-status" class="status" role="status">Loading…</span>
-          <button type="button" class="icon" id="live-more" popovertarget="live-more-menu" title="More" aria-label="More actions for this record"><i class="i i-more" aria-hidden="true"></i></button>
-          <div class="menu" id="live-more-menu" popover>
-            <a id="edit-schema" target="_blank" rel="noopener" title="Edit this record's model in SC Model Editor, in a new tab" hidden>Edit model</a>
-          </div>
-          <button type="button" class="send" id="live-send" popovertarget="send-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
-          <div class="panel send-panel" id="send-panel" popover>
-            <button type="button" class="send-option" id="live-preview" disabled>Preview</button>
-            <button type="button" class="send-option" id="live-publish" disabled>Preview &amp; Publish</button>
-          </div>
-        </div>
-        <!-- page mode: the record's name and a way to the whole record, as Contentful and Contentstack head their edit panels -->
-        <div class="record-bar" id="record-bar" hidden>
-          <p class="record-label" id="record-label"></p>
-          <a class="open-record" id="open-record" target="_top" title="This record in SC Editor: every field, its channels and JSON (Open in visual editor brings you back)" hidden>Open in SC Editor<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg></a>
-        </div>
-        <div class="record-field" id="record-field" hidden>
-          <span class="field-icon" id="field-icon" aria-hidden="true"></span><span id="field-name"></span>
-          <button type="button" class="icon" popovertarget="record-menu" title="More" aria-label="More for this record">
-            <i class="i i-more" aria-hidden="true"></i>
-          </button>
-          <div class="menu" id="record-menu" popover></div>
-        </div>
+        <sc-form-toolbar id="live-toolbar">
+          <nx-segmented-btn slot="view" id="live-json-toggle" label="View" hidden></nx-segmented-btn>
+          <span slot="status" id="live-status" class="status" role="status">Loading…</span>
+          <sc-send slot="send" id="live-send" disabled></sc-send>
+        </sc-form-toolbar>
+        <!-- page mode: the record's name, a way to the whole record and the selected field, as Contentful and Contentstack head their edit panels -->
+        <sc-record-head id="record-head"></sc-record-head>
         <!-- shown when the record's schema names a governance schema ("x-governance") -->
-        <div class="rail-head" id="rail-head" hidden>
-          <button type="button" class="crumb rail-record" id="rail-record"></button>
-          <h2 class="rail-title" id="rail-title"></h2>
-          <button type="button" class="ghost danger" id="rail-delete" hidden>Delete section</button>
-        </div>
         <form class="live-form" id="live-form" novalidate></form>
-        <pre class="live-json" id="live-json" aria-label="The record as JSON (read-only)" hidden></pre>
+        <sc-json-view id="live-json" hidden></sc-json-view>
         <div class="governance" id="governance" hidden>
           <p class="governance-note">Kept beside the record, never delivered: not in its JSON, pages or index.</p>
           <span id="governance-status" class="status" role="status"></span>
           <form class="live-form" id="governance-form" novalidate></form>
         </div>
         <!-- a referenced record, opened from its picker: edited here, over the page's form -->
-        <div class="nested" id="nested" hidden>
-          <nav class="crumbs" id="crumbs" aria-label="Open records"></nav>
-          <div class="live-head">
-            <span id="nested-status" class="status" role="status"></span>
+        <sc-nested-pane id="nested" hidden>
+          <sc-form-toolbar slot="head">
+            <span slot="status" id="nested-status" class="status" role="status"></span>
             <button type="button" class="ghost" id="nested-newtab" title="Open this record in a new tab" aria-label="Open this record in a new tab">↗</button>
-            <button type="button" class="ghost" id="nested-preview" disabled>Preview</button>
-            <button type="button" class="primary" id="nested-publish" disabled>Publish</button>
-          </div>
-          <p class="shared-note">Shared record: other pages can use it too. Edits save to this record; once published, every page that uses it shows them.</p>
+            <sc-send slot="send" id="nested-send" disabled></sc-send>
+          </sc-form-toolbar>
           <form class="live-form" id="nested-form" novalidate></form>
-        </div>
+        </sc-nested-pane>
       </div>
     </section>
     <section class="pane preview-pane" aria-label="Channel preview">
-      <div class="preview-head">
-        <!-- page mode only (.pm): laid out like Universal Editor's header -->
-        <!-- back to the site's files in Experience Workspace, as record mode's header has it (switcher.js):
-             the workspace's root until the app names its site (page.js) -->
-        <a class="switch-back pm" id="page-back" href="https://author.aem.live/" target="_top" title="Back to Experience Workspace">Files</a>
-        <span class="switch-sep pm" aria-hidden="true">›</span>
-        <button type="button" class="icon pm" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
-          <i class="i i-undo" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="icon pm" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
-          <i class="i i-redo" aria-hidden="true"></i>
-        </button>
-        <form class="address" id="address" hidden>
-          <span class="scheme" id="app-scheme" aria-hidden="true">https</span>
-          <input id="app-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" aria-label="App address" placeholder="Paste your app's address, e.g. my-app.vercel.app" required>
-        </form>
-        <div class="modes pm" id="mode" role="group" aria-label="Edit content or preview the app">
-          <button type="button" class="icon on" data-mode="edit" title="Edit: click content to select it" aria-label="Edit">
-            <i class="i i-edit" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="icon" data-mode="browse" title="Preview: use the app, links and buttons work" aria-label="Preview the app">
-            <i class="i i-play" aria-hidden="true"></i>
-          </button>
-        </div>
-        <button type="button" class="icon pm" id="device-btn" popovertarget="device-menu" title="Device" aria-label="Device size">
-          <i class="i i-devicedesktop" aria-hidden="true"></i>
-        </button>
-        <div class="menu" id="device-menu" popover>
-          <button type="button" data-size="desktop" class="on">Desktop</button>
-          <button type="button" data-size="tablet">Tablet</button>
-          <button type="button" data-size="phone">Phone</button>
-        </div>
-        <a class="icon pm" id="open-app" target="_blank" rel="noopener" title="Open the app in a new tab" aria-label="Open the app in a new tab">
-          <i class="i i-openin" aria-hidden="true"></i>
-        </a>
-        <button type="button" class="send pm" id="publish-btn" popovertarget="publish-panel"><i class="i i-send" aria-hidden="true"></i>Send</button>
-        <div class="panel" id="publish-panel" popover>
-          <div id="publish-main">
-            <h2>Send</h2>
-            <h3>Destination</h3>
-            <div class="dest" role="radiogroup" aria-label="Destination">
-              <label class="dest-card"><input type="radio" name="publish-dest" value="preview"> Preview</label>
-              <label class="dest-card"><input type="radio" name="publish-dest" value="live" checked> Preview &amp; Publish</label>
-            </div>
-            <h3>Items</h3>
-            <div class="items-row">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M7.5 19.5h11a2 2 0 0 0 2-2v-9"/></svg>
-              <span id="publish-count">…</span>
-              <button type="button" class="pill" id="publish-view">View</button>
-            </div>
-            <div class="panel-foot"><button type="button" class="publish" id="publish-go" disabled>Send</button></div>
-          </div>
-          <div id="publish-items" hidden>
-            <div class="items-head">
-              <button type="button" class="icon" id="publish-back" aria-label="Back">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
-              </button>
-              <h2>Items</h2>
-              <button type="button" class="chip" data-publish-filter="modified" id="publish-filter-modified">Modified</button>
-              <button type="button" class="chip" data-publish-filter="all" id="publish-filter-all">All</button>
-              <input type="checkbox" id="publish-all" aria-label="Select all">
-            </div>
-            <ul class="publish-list" id="publish-list"></ul>
-          </div>
-        </div>
-        <button type="button" class="icon pm" id="more-btn" popovertarget="more-menu" title="More" aria-label="More">
-          <i class="i i-more" aria-hidden="true"></i>
-        </button>
-        <div class="menu" id="more-menu" popover>
-          <button type="button" id="reload-app">Reload the app</button>
-          <button type="button" id="change-app">Open another app</button>
-        </div>
-        <select id="channel" aria-label="Channel"></select>
-        <div class="tier" id="tier" role="group" aria-label="Show the draft or the live version">
-          <button type="button" data-tier="preview" class="on" title="Show previewed content (and live drafts)">Draft</button>
-          <button type="button" data-tier="live" title="Show published content">Live</button>
-        </div>
-        <span id="status" class="status" role="status"></span>
-        <a class="icon" id="open" target="_blank" rel="noopener" title="Open this channel in a new tab" aria-label="Open this channel in a new tab"><i class="i i-openin" aria-hidden="true"></i></a>
-        <button type="button" class="icon" id="reload" title="Reload preview" aria-label="Reload preview"><i class="i i-refresh" aria-hidden="true"></i></button>
-        <!-- record mode: shows the details panel (Info, Versions, References) while it is closed -->
-        <button type="button" class="icon" id="info-toggle" title="Show details" aria-label="Show details: info, versions and references" hidden><i class="i i-splitright" aria-hidden="true"></i></button>
-      </div>
+      <!-- the bar over the app or the channel, as Experience Workspace's canvas header (ui/canvas-header) -->
+      <sc-canvas-header class="preview-head" id="header">
+        <sc-send slot="send" id="publish-btn"></sc-send>
+      </sc-canvas-header>
       <div class="device-wrap" id="device-wrap">
         <div class="device" id="device">
           <iframe id="preview-frame" title="Channel preview"></iframe>
         </div>
       </div>
-      <!-- record mode: the details panel, as the page editor's right panel: Info, Versions and References as tabs (info.js) -->
-      <aside class="info-panel" id="info-panel" aria-label="Record info" hidden></aside>
     </section>
+    <!-- the tool panel, as Experience Workspace's (ui/tool-panel/controller.js): page mode's Properties, Outline, Files,
+         Page and Versions; record mode's Outline, Info, Versions and References -->
+    <sc-tool-panel class="tools" id="tools" hidden></sc-tool-panel>
   </main>
-  <div class="toast" id="toast" role="status" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
-    <span id="toast-text"></span>
-    <button type="button" id="toast-close" aria-label="Dismiss">✕</button>
-  </div>
 </body>
 </html>

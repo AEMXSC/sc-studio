@@ -65,7 +65,7 @@ Studio opens the app with `?tier=preview`. When it's there, read records from `â
 
 ### 5. Write the site's config (with this repo's script)
 
-`scripts/setup-site.mjs` adds the `editor.path` rows (org config), the `channels` rows and `sc-studio.form` = `live` (site config). It only adds, backs up both configs first, and checks that nothing else changed. Get the dry run, show it to the user, and run `--apply` only after they say yes.
+`scripts/setup-site.mjs` adds the `editor.path` rows (org config) and the `channels` rows (site config). It only adds, backs up both configs first, and checks that nothing else changed. Get the dry run, show it to the user, and run `--apply` only after they say yes.
 
 ```bash
 git clone --depth 1 https://github.com/AEMXSC/sc-studio   # unless you're already in it
@@ -190,8 +190,9 @@ Add the bridge to the site's `head.html` (see the first task, step 2), and in th
 
 ## Changing SC Studio itself
 
+- Read [docs/handoff.md](docs/handoff.md) for what v1 is built on and what is left, and [docs/README.md](docs/README.md) first for the layering rules, the store and the bus. [docs/spec.md](docs/spec.md) is what Studio reads, writes and sends (a contract); [docs/recipes.md](docs/recipes.md) shows how to extend it. Before you commit: `npm test`, `npm run lint`, `npm run license:check`.
 - No build step. AEM Code Sync serves `main` as-is at `https://main--sc-studio--aemxsc.aem.live/`, and `https://da.live/app/aemxsc/sc-studio/studio` loads it.
-- `npm test` runs the unit tests (`node --test`). Pure helpers live in `record-helpers.js` and `scripts/*.mjs` and are tested in `test/`.
+- `npm test` runs the unit tests (`node --test`). Pure logic lives in `core/` (no DOM, no network) and is tested in `test/core/`; I/O lives in `adapters/`. See [docs/eng-handoff.md](docs/eng-handoff.md) for the layering being adopted from Engineering's schema-editor.
 - To try a branch: push it, then open `https://da.live/app/aemxsc/sc-studio/studio?ref=<branch>`. Merging to `main` updates every site.
-- Main files: `studio.js` (routing, record mode), `page.js` (visual editor), `bridge.js` (runs in apps; keep it a dependency-free classic script), `live.js` and `form.js` (SC Editor's form), and `info.js`, `versions.js`, `references.js`, `switcher.js` and `outline.js` (SC Editor's panels).
+- Main files: `studio.js` (routing, record mode), `ui/page/page.js` (visual editor; it composes `address.js`, `records.js`, `bridge.js` and `chrome.js` beside it), `bridge.js` (runs in apps; keep it a dependency-free classic script), `ui/form/live.js` and `ui/form/` (SC Editor's form: Experience Workspace's own, with Studio's fields), `ui/tool-panel/controller.js` (the tool panel on the right) and `ui/info/controller.js`, `ui/versions/controller.js`, `ui/references/references.js`, `ui/switcher/switcher.js` and `ui/outline/controller.js` (its views).
 - Conventional commits (`feat:`, `fix:`, `docs:` â€¦). Branch off `main`; open a PR.

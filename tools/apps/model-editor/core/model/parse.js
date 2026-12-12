@@ -18,7 +18,7 @@
 // linter's job, so issues have a single source.
 
 import {
-  ANNOTATION_VARIANTS, ARRAY_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS, createId,
+  ANNOTATION_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS, createId,
 } from './elements.js';
 import { sharedSchemaRef } from './shared.js';
 
@@ -59,7 +59,8 @@ function stringVariant(json) {
   // David's form editor writes rich text as long-text + x-content-type: html
   if (json['x-semantic-type'] === 'long-text' && json['x-content-type'] === 'html') return 'rich-text';
   if (SEMANTIC_VARIANTS.includes(json['x-semantic-type'])) return json['x-semantic-type'];
-  if (ANNOTATION_VARIANTS.includes(json['x-semantic-type'])) return json['x-semantic-type'];
+  // a reference is marked by x-reference; older schemas marked it with x-semantic-type
+  if (isPlainObject(json['x-reference']) || ANNOTATION_VARIANTS.includes(json['x-semantic-type'])) return 'reference';
   return 'text';
 }
 
@@ -75,7 +76,7 @@ function annotationKeywords(json, kind, variant) {
   }
   if (variant === 'reference' && (json['x-reference'] === undefined || isStringList(json['x-reference']?.schemas))) keys.push('x-reference');
   if (variant === 'tags') {
-    keys.push('x-semantic-type');
+    if (json['x-semantic-type'] === 'tags') keys.push('x-semantic-type'); // older schemas
     if (json['x-taxonomy'] === undefined || isPlainObject(json['x-taxonomy'])) keys.push('x-taxonomy');
   }
   // a metadata field kept beside the record, never delivered (SC Studio's metadata-schema.js)
@@ -177,7 +178,8 @@ function parseNode(json, ctx) {
   const node = { id: createId(), kind, title: '' };
   if (missingType) node.missingType = true;
   let variant = kind === 'string' ? stringVariant(json) : undefined;
-  if (kind === 'array' && ARRAY_VARIANTS.includes(json['x-semantic-type'])) variant = json['x-semantic-type'];
+  // tags are marked by x-taxonomy; older schemas marked them with x-semantic-type
+  if (kind === 'array' && (isPlainObject(json['x-taxonomy']) || json['x-semantic-type'] === 'tags')) variant = 'tags';
   const mixed = kind === 'array' ? mixedChoices(json.items, ctx) : null;
   if (mixed) variant = 'mixed';
   if (variant) node.variant = variant;

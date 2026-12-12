@@ -280,11 +280,11 @@ export class SchemaStore {
 
   #checkSdk() {
     if (!this.model) return true;
-    const { issues } = checkWithSdk(this.model, this.validateSchema);
+    const { valid, issues } = checkWithSdk(this.model, this.validateSchema);
     this.sdkIssues = issues;
     this.#relint();
     this.#emitModel();
-    return !issues.length;
+    return valid;
   }
 
   async save() {

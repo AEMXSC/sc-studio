@@ -15,7 +15,7 @@
  */
 // Authoring model → JSON Schema. Deterministic, so the string form doubles as the dirty check.
 
-import { ANNOTATION_VARIANTS, FORMAT_VARIANTS, SEMANTIC_VARIANTS } from './elements.js';
+import { FORMAT_VARIANTS, SEMANTIC_VARIANTS } from './elements.js';
 import { encodePointerToken } from './parse.js';
 import { sharedSchemaId } from './shared.js';
 
@@ -38,7 +38,7 @@ function serializeStringKeywords(out, node) {
     out['x-semantic-type'] = 'long-text';
     out['x-content-type'] = 'html';
   }
-  if (ANNOTATION_VARIANTS.includes(variant)) out['x-semantic-type'] = variant;
+  // a reference is a string to the SDK; x-reference marks it (x-semantic-type is the SDK's)
   if (variant === 'reference' && node.refSchemas) out['x-reference'] = { schemas: [...node.refSchemas] };
   if (variant === 'choice') put(out, 'enum', Array.isArray(node.enum) ? [...node.enum] : node.enum);
   put(out, 'minLength', node.minLength);
@@ -61,11 +61,11 @@ function serializeAnnotations(out, node) {
     if (typeof node.unique === 'boolean') out['x-unique'] = node.unique;
   }
   if (node.kind === 'array' && node.variant === 'tags') {
-    out['x-semantic-type'] = 'tags';
+    // a list of strings to the SDK; x-taxonomy, always written, marks it as tags
     const taxonomy = {};
     if (hasText(node.taxonomyPath)) taxonomy.path = node.taxonomyPath;
     if (hasText(node.taxonomyCategory)) taxonomy.category = node.taxonomyCategory;
-    if (Object.keys(taxonomy).length) out['x-taxonomy'] = taxonomy;
+    if (!node.extras || !('x-taxonomy' in node.extras)) out['x-taxonomy'] = taxonomy; // malformed: as-is
   }
   if (node.kind === 'object' && hasText(node.governance)) out['x-governance'] = node.governance;
   if (node.kind === 'object' && hasText(node.metadataFields)) out['x-metadata'] = node.metadataFields;

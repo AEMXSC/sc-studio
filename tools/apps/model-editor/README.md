@@ -15,8 +15,8 @@ SC Model Editor adds, in his structure and with tests:
 
 | Content Fragment model | SC Model Editor | Stored as |
 |---|---|---|
-| Fragment Reference, Model Type | element **Fragment Reference**, allowed models from the site | `x-semantic-type: reference`, `x-reference` |
-| Tags | element **Tags**, taxonomy sheet and category | array, `x-semantic-type: tags`, `x-taxonomy` |
+| Fragment Reference, Model Type | element **Fragment Reference**, allowed models from the site | string, `x-reference` (older: `x-semantic-type: reference`, still read) |
+| Tags | element **Tags**, taxonomy sheet and category | array of strings, `x-taxonomy` (older: `x-semantic-type: tags`, still read) |
 | Translatable, Unique | settings on text and number fields | `x-translatable`, `x-unique` |
 | Asset metadata schema | **Governance model** on the model root | `x-governance` |
 | Metadata fields | **Metadata fields** on the model root: a component whose fields are the model's own metadata; each field **Internal** or delivered | `x-metadata` (root), `x-internal` (field) |

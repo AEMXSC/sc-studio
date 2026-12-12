@@ -183,9 +183,9 @@ In `https://da.live/config#/<org>/<site>/`, add a sheet named **`channels`**, on
 
 Tokens: `{tier}` (`preview` or `live`), `{tld}` (`page` or `live`), `{path}`, `{slug}`, `{org}`, `{site}`. Devices: `phone`, `tablet`, `desktop`, `kiosk`, `car`. An empty **schema** shows the row for every record. The visual editor only lets an app edit when its address matches a `url` here (apps on `localhost` always can).
 
-### 3. Turn on SC Editor (site config)
+### 3. SC Editor (nothing to set)
 
-In the site config's **data** sheet, add `sc-studio.form` = `live`. Without it, records open in the older embedded form. All AEMXSC sites have it. For one visit, `?form=live` on the Studio URL does the same.
+Nothing to do: Studio has one form, SC Editor. Earlier versions read `sc-studio.form` = `live` from the site config's **data** sheet; it is ignored now, so a site that has it can keep it.
 
 ### 4. Add metadata (optional)
 
@@ -226,7 +226,6 @@ Add the site meta tag, the bridge script and Universal Editor-style markup. See 
 |---|---|---|
 | A record opens in the plain form or canvas, not SC Editor | No `editor.path` row for its folder, no trailing `#`, or a different case | Fix the row in the org config (step 1) |
 | Opening a record from **canvas's** Browse panel opens canvas | Canvas's own Browse panel ignores `editor.path` (Experience Workspace design) | Open records from the main browse (`da.live/#/…`), or use **Open in SC Editor** |
-| The old form with **Send**, not SC Editor | The site has no `sc-studio.form` = `live` | Add it (step 3) |
 | Studio opens but records don't load or save | No write access to the site | [Get access](#get-access) |
 | The app opens read-only with "isn't listed in channels" | The app's address isn't in the site's `channels` sheet | Add a row with its address (step 2) |
 | Clicking in the app selects nothing | The app has no bridge, or no `data-content-path` / `data-aue-prop` markup | Step 5 |

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { dataSchemaOf, documentSchemaOf } from '../../../../metadata-schema.js';
+import { dataSchemaOf, documentSchemaOf } from '../../../../core/model/metadata-schema.js';
 
 // Each schema is stored as the DA document `.da/forms/schemas/{name}.html`, with the JSON
 // inside one `<pre><code>` block. The da.live form editor and the GraphQL app read the same

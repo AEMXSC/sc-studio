@@ -81,7 +81,8 @@ const PROPOSED = {
   object: ['x-governance', 'x-metadata', 'x-semantic-type'],
   array: ['x-semantic-type', 'x-taxonomy'],
 };
-const PROPOSED_SEMANTIC = { string: ['reference'], array: ['tags'], object: [] };
+// x-semantic-type is the SDK's (long-text, rich-text); our annotations have keys of their own
+const PROPOSED_SEMANTIC = { string: [], array: [], object: [] };
 const KEY = /^[A-Za-z][A-Za-z0-9-]*$/;
 const RESERVED = ['metadata', 'section-metadata'];
 const DEFS = '#/$defs/';
@@ -95,16 +96,15 @@ function checkAnnotations(node, at, type, problems) {
   if ('x-reference' in node && !(isObject(node['x-reference']) && isTextList(node['x-reference'].schemas ?? []))) {
     problems.push(`${at}: x-reference must be { schemas: [text] }`);
   }
-  if ('x-reference' in node && node['x-semantic-type'] !== 'reference') problems.push(`${at}: x-reference without x-semantic-type reference`);
-  if (type === 'array' && 'x-semantic-type' in node) {
-    if (!PROPOSED_SEMANTIC.array.includes(node['x-semantic-type'])) problems.push(`${at}: x-semantic-type "${node['x-semantic-type']}"`);
-    else if (node.items?.type !== 'string') problems.push(`${at}: tags hold text items`);
+  if ('x-reference' in node && type !== 'string') problems.push(`${at}: x-reference is on text`);
+  if (type === 'array' && 'x-semantic-type' in node && !PROPOSED_SEMANTIC.array.includes(node['x-semantic-type'])) {
+    problems.push(`${at}: x-semantic-type "${node['x-semantic-type']}"`);
   }
   if ('x-taxonomy' in node) {
     const tax = node['x-taxonomy'];
     const ok = isObject(tax) && ['path', 'category'].every((k) => tax[k] === undefined || typeof tax[k] === 'string');
     if (!ok) problems.push(`${at}: x-taxonomy must be { path, category } text`);
-    if (node['x-semantic-type'] !== 'tags') problems.push(`${at}: x-taxonomy without x-semantic-type tags`);
+    if (type !== 'array' || node.items?.type !== 'string') problems.push(`${at}: tags hold text items`);
   }
   if ('x-governance' in node && typeof node['x-governance'] !== 'string') problems.push(`${at}: x-governance must be a schema name`);
   if (type === 'object' && 'x-semantic-type' in node && !PROPOSED_SEMANTIC.object.includes(node['x-semantic-type'])) problems.push(`${at}: x-semantic-type "${node['x-semantic-type']}"`);
