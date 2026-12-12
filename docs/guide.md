@@ -157,7 +157,7 @@ Everything below is configuration in Experience Workspace except step 5, which i
 
 ### 0. Structured content (once per site)
 
-- **Models** are JSON Schema, made in SC Model Editor and stored at `/.da/forms/schemas/<name>.html`.
+- **Models** are JSON Schema, made in SC Model Editor and stored at `/.da/forms/schemas/<name>.html` (`<name>.json` on a Helix 6 site).
 - **Records** live in one folder per type, for example `/wknd-next/alerts/`.
 - **Index:** build the site's query index once per tier (`POST https://sc-api.adobeaem.workers.dev/{preview|live}/<org>/<site>/query.json`). After that, each publish reindexes its record. Apps only ever GET it.
 
