@@ -16,7 +16,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  studioRecordUrl, studioPageUrl, ewOrigin, schemaEditorUrl,
+  channelUrl, ewOrigin, pageUrl, schemaEditorUrl, servedUrl, studioPageUrl, studioRecordUrl,
 } from '../../core/routes.js';
 
 test('Open goes to the record in Studio, on the code Studio runs now, in the live form', () => {
@@ -65,4 +65,40 @@ test('Edit model opens the model in Experience Workspace\'s schema editor, on th
     'https://da.live/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/aemxsc/wknd-adventures/schemas/wknd-hero',
   );
   assert.match(schemaEditorUrl('o', 's', 'a b'), /^https:\/\/author\.aem\.live\/.*#\/o\/s\/schemas\/a%20b$/);
+});
+
+test('a page opens in the app at the same path, index as /', () => {
+  assert.equal(pageUrl('https://app.example', '/index'), 'https://app.example/');
+  assert.equal(pageUrl('https://app.example', '/shop/index'), 'https://app.example/shop/');
+  assert.equal(pageUrl('https://app.example', '/about'), 'https://app.example/about');
+});
+
+test('a record opens on the page its channel names for this app', () => {
+  const rows = [
+    { schema: 'offer', url: 'https://other.example/o/{slug}' },
+    { schema: 'article', url: 'https://app.example/articles/{slug}?tier={tier}' },
+    { schema: '', url: 'https://app.example/all?p={path}' },
+  ];
+  const at = (schema) => channelUrl(rows, {
+    schema, path: '/records/articles/hello', org: 'o', site: 's',
+  }, 'https://app.example');
+  assert.equal(at('article'), 'https://app.example/articles/hello?tier=preview');
+  assert.equal(at('offer'), 'https://app.example/all?p=/records/articles/hello', 'a row with no schema serves any');
+  assert.equal(channelUrl(rows.slice(0, 1), {
+    schema: 'offer', path: '/a', org: 'o', site: 's',
+  }, 'https://app.example'), '', 'no row for this app');
+});
+
+test('an index record previews at its folder, and the query keeps the full path', () => {
+  assert.equal(servedUrl('https://main--s--o.aem.page/omnichannel/email/index'), 'https://main--s--o.aem.page/omnichannel/email/');
+  assert.equal(servedUrl('https://app.example/x/index?p=/x/index#top'), 'https://app.example/x/?p=/x/index#top');
+  assert.equal(servedUrl('https://app.example/all?p=/x/index'), 'https://app.example/all?p=/x/index');
+  assert.equal(servedUrl('https://app.example/indexes'), 'https://app.example/indexes');
+  const rows = [{ schema: 'channel-email', url: 'https://main--{site}--{org}.aem.page{path}' }];
+  assert.equal(
+    channelUrl(rows, {
+      schema: 'channel-email', path: '/omnichannel/email/index', org: 'o', site: 's',
+    }, 'https://main--s--o.aem.page'),
+    'https://main--s--o.aem.page/omnichannel/email/',
+  );
 });

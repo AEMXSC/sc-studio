@@ -4,6 +4,7 @@
  * stay inside the shapes the checker allows.
  */
 import { describe, it } from 'node:test';
+import { validateSchema as sdkValidate } from '@adobe/da-sc-sdk';
 import { expect } from '../../expect.js';
 import { parseSchema } from '../../../../../../tools/apps/model-editor/core/model/parse.js';
 import { serializeSchema } from '../../../../../../tools/apps/model-editor/core/model/serialize.js';
@@ -12,6 +13,11 @@ import {
 } from '../../../../../../tools/apps/model-editor/core/model/commands.js';
 import { createNode } from '../../../../../../tools/apps/model-editor/core/model/elements.js';
 import { specProblems } from './conformance.js';
+
+/* ---- David Nuescheler's schema features (SC Model Editor) ---- */
+import { validateSchema as davidValidate, createEngine as davidEngine } from '../../../../../../tools/deps/sc-engine/index.js';
+import { hybridValidator } from '../../../../../../tools/apps/model-editor/core/model/hybrid-validate.js';
+import { lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
 
 const DRUG = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -171,12 +177,6 @@ describe('Content Fragment annotations (SC Model Editor)', () => {
     expect(specProblems(serializeSchema(model))).to.deep.equal([]);
   });
 });
-
-/* ---- David Nuescheler's schema features (SC Model Editor) ---- */
-import { validateSchema as sdkValidate } from '@adobe/da-sc-sdk';
-import { validateSchema as davidValidate, createEngine as davidEngine } from '../../../../../../tools/deps/sc-engine/index.js';
-import { hybridValidator } from '../../../../../../tools/apps/model-editor/core/model/hybrid-validate.js';
-import { lint } from '../../../../../../tools/apps/model-editor/core/model/lint.js';
 
 const PAGE = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',

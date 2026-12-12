@@ -16,7 +16,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  dateParts, editSpan, fileDetails, shortNames, textChange, timelineItems, timelineKey,
+  dateParts, editSpan, fileDetails, publishState, shortNames, textChange, timelineItems,
+  timelineKey, versionSpan, when,
 } from '../../../core/model/versions.js';
 import { versionRows } from '../../../core/model/record-helpers.js';
 
@@ -103,4 +104,25 @@ test('version count and last modifier as Experience Workspace\'s file details sh
 test('people by the name part of their email, lowercased, as Experience Workspace shows them', () => {
   assert.equal(shortNames(['Remekie@Adobe.com', 'bo.lee@x.com']), 'remekie, bo.lee');
   assert.equal(shortNames(['', undefined]), '');
+});
+
+test('status: Published, Previewed or Draft, against the last save', () => {
+  const at = (iso) => ({ lastModified: new Date(iso).toUTCString() });
+  const saved = Date.parse('2026-11-30T12:00:00Z');
+  assert.equal(publishState({ preview: at('2026-11-30T12:05:00Z'), live: at('2026-11-30T12:06:00Z') }, saved).label, 'Published');
+  assert.equal(publishState({ preview: at('2026-11-30T12:05:00Z'), live: at('2026-11-01T00:00:00Z') }, saved).label, 'Previewed');
+  assert.equal(publishState({ preview: at('2026-11-29T00:00:00Z'), live: at('2026-11-29T00:00:00Z') }, saved).label, 'Draft', 'saved since');
+  assert.equal(publishState(null, 0).label, 'Draft');
+});
+
+test('the first and last versions, whichever order DA lists them in', () => {
+  const span = versionSpan([
+    { timestamp: 300, users: [{ email: 'C.Day@x' }] },
+    { timestamp: 100, users: [{ email: 'a@x' }] },
+    { timestamp: 200, users: [] },
+  ]);
+  assert.deepEqual(span, { first: { at: 100, by: 'a' }, last: { at: 300, by: 'c.day' } }, 'names as EW shows them');
+  assert.equal(versionSpan([]), null);
+  assert.equal(when(0), '');
+  assert.match(when(Date.parse('2026-11-30T17:24:00Z')), /Nov 30, 2026/);
 });

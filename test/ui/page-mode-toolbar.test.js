@@ -21,10 +21,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const html = readFileSync(new URL('../studio.html', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../studio.css', import.meta.url), 'utf8');
-const toolbar = readFileSync(new URL('../ui/form/form-toolbar.js', import.meta.url), 'utf8');
-const chrome = readFileSync(new URL('../ui/page/chrome.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../studio.html', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../studio.css', import.meta.url), 'utf8');
+const toolbar = readFileSync(new URL('../../ui/form/form-toolbar.js', import.meta.url), 'utf8');
+const chrome = readFileSync(new URL('../../ui/page/chrome.js', import.meta.url), 'utf8');
 
 // the record toolbar's markup: from <sc-form-toolbar id="live-toolbar"> to its closing tag
 const record = html.match(/<sc-form-toolbar\b[^>]*\bid="live-toolbar"[^>]*>([\s\S]*?)<\/sc-form-toolbar>/);
@@ -51,7 +51,7 @@ test('page mode keeps its own Send', () => {
 test('page mode has a back link to the site\'s files, like record mode\'s header', () => {
   // the bar is <sc-canvas-header> (ui/canvas-header): its start group, in page mode
   assert.match(html, /<sc-canvas-header\b[^>]*\bid="header"/);
-  const header = readFileSync(new URL('../ui/canvas-header/canvas-header.js', import.meta.url), 'utf8');
+  const header = readFileSync(new URL('../../ui/canvas-header/canvas-header.js', import.meta.url), 'utf8');
   const start = header.slice(header.indexOf('renderStart()'), header.indexOf('data-action="undo"'));
   assert.match(start, /this\.mode === 'page'[\s\S]*<a class="back"[^>]*target="_top"/, 'the back link opens before Undo, in the top window, in page mode');
 });
