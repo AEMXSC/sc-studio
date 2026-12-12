@@ -57,11 +57,15 @@ On the element rendered from one record, add `data-content-path`. On each elemen
 - `data-aue-prop` is the field name in the record's `data`. If the app's names differ from the record's, map them once instead of renaming: `<script type="application/json" id="sc-bridge-config">{"props":{"appName":"recordField"}}</script>`.
 - Types: `text` (one line, editable in place), `richtext` (long text, editable in place), `media` (an image URL, edited in Studio's panel). Leave other fields unmarked; authors edit them in the panel.
 - The same record may appear in several places on a page. Mark each one: they all update together.
+- **Images.** Mark the `<img>` itself with `data-aue-type="media"`, so a click selects the image field. A field on the SDK's shared Image stores `{ "src", "alt" }`; an older model's field stores just the URL. Read both, and put `alt` on the `<img>`:
+  - `src` is an https URL (AEM Assets or any host) or, for an image uploaded in Studio on a Helix 6 site, a path relative to the site, `./media_1a2b….png`. Resolve a relative one against the site's origin on the tier you read: `https://main--<site>--<org>.aem.page/` for `?tier=preview`, `…aem.live/` for live. Accept https only.
+  - Image models name the field `image`, `heroImage` and so on. If the app marks it with another name, map it in `sc-bridge-config`, as for any field.
+  - For a worked example, see `src/lib/sc-image.ts` (`imageOf`, `contentBase`) in [AEMXSC/wknd-next](https://github.com/AEMXSC/wknd-next).
 - An app already instrumented for Universal Editor needs only `data-content-path` added (or kept) and the `data-aue-prop` names checked against the record.
 
 ### 4. Read the preview tier when asked (recommended)
 
-Studio opens the app with `?tier=preview`. When it's there, read records from `…/preview/<org>/<site>/…` instead of `…/live/…`, so authors see previewed changes. Studio sends unsaved drafts to the bridge itself, so the app needs nothing more for live typing. To re-render something computed from a field, listen for `window.addEventListener('sc:draft', (e) => …)`; `e.detail` is `{ path, data }`.
+Studio opens the app with `?tier=preview`. When it's there, read records from `…/preview/<org>/<site>/…` instead of `…/live/…`, so authors see previewed changes. Studio sends unsaved drafts to the bridge itself, so the app needs nothing more for live typing. That includes an image: a draft's `{ src, alt }` is shown on the marked `<img>`, and a relative `src` is served from the site's origin. To re-render something computed from a field, listen for `window.addEventListener('sc:draft', (e) => …)`; `e.detail` is `{ path, data }`.
 
 ### 5. Write the site's config (with this repo's script)
 
