@@ -36,10 +36,6 @@
  */
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
-import { createEngine as sdkEngine, convertHtmlToJson, convertJsonToHtml } from './tools/deps/da-sc-sdk/dist/index.js';
-import {
-  changedMetadata, metadataFieldsOf, metadataValues, splitMetadata,
-} from './core/model/metadata-schema.js';
 import { startLiveForm } from './ui/form/live.js';
 import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
@@ -53,15 +49,14 @@ import startNested from './ui/form/nested.js';
 import startSwitcher, { recordTitle } from './ui/switcher/switcher.js';
 import startOutline from './ui/outline/controller.js';
 import { recordNames } from './adapters/site-data.js';
-import { annotatedFields } from './core/model/annotations.js';
 import startInfo from './ui/info/controller.js';
+import metadataTab from './ui/info/metadata-tab.js';
 import startTools from './ui/tool-panel/controller.js';
 import startVersions from './ui/versions/controller.js';
 import imsEmail from './adapters/ims.js';
 import startReferences from './ui/references/references.js';
 import './ui/canvas-header/canvas-header.js';
 
-const DA_ADMIN = 'https://admin.da.live';
 const DA_SC = 'https://da-sc.adobeaem.workers.dev';
 // Studio served by `aem up` (?ref=local): http://localhost channels are allowed too.
 const LOCAL = window.location.hostname === 'localhost';
@@ -213,131 +208,6 @@ function wire() {
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
 
-/** Creates an empty record of a schema if there's none at the path yet. */
-async function ensureRecord(daFetch, doc, schemaName) {
-  const url = `${DA_ADMIN}/source/${doc.org}/${doc.site}${doc.path}.html`;
-  const found = await daFetch(url, { cache: 'no-store' });
-  if (found.ok) return;
-  if (found.status !== 404) throw new Error(`Couldn't read ${doc.path} (${found.status}).`);
-  const { html, error } = convertJsonToHtml({ json: { metadata: { schemaName }, data: {} } });
-  if (error) throw new Error(error);
-  const body = new FormData();
-  body.append('data', new Blob([html], { type: 'text/html' }));
-  const resp = await daFetch(url, { method: 'POST', body });
-  if (!resp.ok) throw new Error(`Couldn't create ${doc.path} (${resp.status}).`);
-}
-
-/**
- * Governance metadata (schema "x-governance"): a record of the governance schema at
- * /.governance/<path>, edited in its own tab, saved to source and never published.
- */
-/**
- * The Info panel's Metadata tab: the model's governance record (x-governance), saved to DA
- * source only, never previewed, published or delivered. Null when the model names none.
- */
-function governanceForm(sdk, doc, schema) {
-  const schemaName = schema?.['x-governance'];
-  if (typeof schemaName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(schemaName)) return null;
-  return async (container) => {
-    container.append($('governance'));
-    $('governance').hidden = false;
-    const govDoc = { ...doc, path: `/.governance${doc.path}` };
-    const daFetch = daFetchFor(sdk);
-    const status = $('governance-status');
-    status.textContent = 'Loading…';
-    await ensureRecord(daFetch, govDoc, schemaName);
-    await startLiveForm({
-      doc: govDoc,
-      daFetch,
-      token: sdk.token,
-      sourceOnly: true,
-      els: {
-        form: $('governance-form'), status, preview: document.createElement('button'), publish: document.createElement('button'),
-      },
-      onDraft: () => {},
-      onPublished: () => {},
-    });
-  };
-}
-
-const INTERNAL_SAVE_MS = 600;
-
-/** The model's own metadata fields as a form; each change is saved where its field is kept. */
-async function ownMetadataForm(sdk, doc, live, own, container) {
-  const daFetch = daFetchFor(sdk);
-  const internalUrl = `${DA_ADMIN}/source/${doc.org}/${doc.site}/.metadata${doc.path}.html`;
-  let internalData = {};
-  if (own.fields.some((f) => f.internal)) {
-    const resp = await daFetch(internalUrl, { cache: 'no-store' });
-    if (resp.ok) internalData = convertHtmlToJson({ html: await resp.text() }).json?.data ?? {};
-    else if (resp.status !== 404) throw new Error(`Couldn't read the internal metadata (${resp.status}).`);
-  }
-  const heading = Object.assign(document.createElement('h3'), { className: 'info-subhead', textContent: own.schema.title });
-  const form = Object.assign(document.createElement('form'), { className: 'live-form', noValidate: true });
-  const status = Object.assign(document.createElement('p'), { className: 'status', role: 'status' });
-  container.append(heading, form, status);
-
-  let timer = null;
-  const saveInternal = (data) => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const json = { metadata: { schemaName: live.schemaName }, data };
-      const { html, error } = convertJsonToHtml({ json });
-      if (error) { status.textContent = error; return; }
-      const body = new FormData();
-      body.append('data', new Blob([html], { type: 'text/html' }));
-      const resp = await daFetch(internalUrl, { method: 'POST', body }).catch(() => null);
-      status.textContent = resp?.ok ? 'Internal metadata saved: never published' : `Couldn't save the internal metadata (${resp?.status ?? 'offline'}). Edit a field to try again.`;
-    }, INTERNAL_SAVE_MS);
-  };
-
-  let metaForm = null; // <sc-form>, EW's form (ui/form)
-  const engine = sdkEngine({
-    schema: own.schema,
-    document: {
-      metadata: { schemaName: live.schemaName },
-      data: metadataValues(own.fields, live.metadata(), internalData),
-    },
-    onChange: () => {
-      metaForm?.refresh();
-      const { delivered, internal } = splitMetadata(own.fields, engine.getState().document.data);
-      const lost = changedMetadata(delivered, live.metadata())
-        .filter((key) => !live.setMetadata(key, delivered[key]));
-      if (lost.length) status.textContent = `This version of the form can't save ${lost.join(', ')} in the record's metadata yet.`;
-      else if (Object.keys(delivered).length) status.textContent = 'Saved with the record';
-      if (JSON.stringify(internal) !== JSON.stringify(internalData)) {
-        internalData = internal;
-        saveInternal(internal);
-      }
-    },
-  });
-  metaForm = Object.assign(document.createElement('sc-form'), {
-    engine, doc, fields: annotatedFields(own.schema),
-  });
-  form.replaceChildren(metaForm);
-}
-
-/**
- * The Info panel's Metadata tab, under the record's schema name and title (ui/info): the
- * model's own metadata fields (x-metadata, see metadata-schema.js), then its governance form
- * (x-governance) if it names one. Delivered fields are saved in the record's own metadata,
- * through the record's form; internal ones beside it, at /.metadata/<path>, never published.
- */
-function metadataTab(sdk, doc, live) {
-  const own = metadataFieldsOf(live.schema);
-  const governance = governanceForm(sdk, doc, live.schema);
-  return async (container) => {
-    if (own) await ownMetadataForm(sdk, doc, live, own, container);
-    if (governance) await governance(container);
-    if (!own && !governance) {
-      container.append(Object.assign(document.createElement('p'), {
-        className: 'info-note',
-        textContent: `The ${live.schema.title || live.schemaName} model has no metadata fields yet. Add them in SC Model Editor: a component of the model, picked as its Metadata fields; each field is delivered with the record or kept internal.`,
-      }));
-    }
-  };
-}
-
 /* ---- Undo and redo in record mode: page mode's header buttons and keys, on the live form ---- */
 let showHistory = () => {};
 function undoRedo(active) {
@@ -465,7 +335,7 @@ async function liveForm(sdk, doc, config) {
         const { schemaName = live.schemaName, title = '' } = live.metadata();
         return { schemaName, title };
       },
-      governance: metadataTab(sdk, doc, live),
+      governance: metadataTab({ daFetch, token: sdk.token }, doc, live),
       views: {
         versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
         references: { title: 'References', render: (el) => references.render(el) },
