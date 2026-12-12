@@ -23,7 +23,7 @@
  * CORS headers, so the published copy can't be read from Studio's page.
  */
 
-import { SC_API } from '../core/routes.js';
+import { DA_ADMIN, SC_API } from '../core/routes.js';
 
 /**
  * The records the Structured Content API has indexed for a tier ('preview' or 'live'), as its
@@ -63,7 +63,7 @@ const sheets = new Map();
 export function taxonomySheet({ org, site }, daFetch, path) {
   const key = `${org}/${site}${path}`;
   if (!sheets.has(key)) {
-    sheets.set(key, daFetch(`https://admin.da.live/source/${org}/${site}${path}.json`, { cache: 'no-store' })
+    sheets.set(key, daFetch(`${DA_ADMIN}/source/${org}/${site}${path}.json`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((j) => j.data ?? [])
       .catch(() => []));

@@ -18,9 +18,8 @@
  * Helix 6 (Source Bus) site keeps media on its media bus, and the record keeps a path relative to
  * the page (./media_…); any other site stores the file in DA beside the record.
  */
+import { AEM_API, DA_ADMIN } from '../core/routes.js';
 import { isSourceBus } from './version-api.js';
-
-const DA_ADMIN = 'https://admin.da.live';
 
 /**
  * @param {(url: string, opts?: object) => Promise<Response>} daFetch
@@ -33,7 +32,7 @@ const DA_ADMIN = 'https://admin.da.live';
 export async function uploadMedia(daFetch, fullPath, file) {
   const [, org, site, ...rest] = fullPath.split('/');
   if (await isSourceBus(daFetch, org, site)) {
-    const resp = await daFetch(`https://api.aem.live/${org}/sites/${site}/media/${rest.join('/')}`, {
+    const resp = await daFetch(`${AEM_API}/${org}/sites/${site}/media/${rest.join('/')}`, {
       method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream' },
     });
     if (!resp.ok) return resp;

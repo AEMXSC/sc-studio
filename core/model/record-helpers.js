@@ -19,6 +19,8 @@
  * da.live, and version-api.js reads from the network.
  */
 
+import { AEM_ADMIN, AEM_API, DA_ADMIN } from '../routes.js';
+
 /** DA's version list as rows, newest first: saved versions (with a copy) and plain edits. */
 export function versionRows(list) {
   const seen = new Set();
@@ -80,8 +82,8 @@ export function sourceBusVersions(snapshots, entries, base) {
  */
 export function aemAdminUrl(route, { org, site, path }, sourceBus) {
   return sourceBus
-    ? `https://api.aem.live/${org}/sites/${site}/${route}${path}`
-    : `https://admin.hlx.page/${route}/${org}/${site}/main${path}`;
+    ? `${AEM_API}/${org}/sites/${site}/${route}${path}`
+    : `${AEM_ADMIN}/${route}/${org}/${site}/main${path}`;
 }
 
 /**
@@ -92,8 +94,8 @@ export function aemAdminUrl(route, { org, site, path }, sourceBus) {
  */
 export function listUrl({ org, site }, folder, sourceBus) {
   return sourceBus
-    ? `https://api.aem.live/${org}/sites/${site}/source${folder}/`
-    : `https://admin.da.live/list/${org}/${site}${folder}`;
+    ? `${AEM_API}/${org}/sites/${site}/source${folder}/`
+    : `${DA_ADMIN}/list/${org}/${site}${folder}`;
 }
 
 /**
@@ -104,8 +106,8 @@ export function listUrl({ org, site }, folder, sourceBus) {
  */
 export function sourceUrl({ org, site }, file, sourceBus) {
   return sourceBus
-    ? `https://api.aem.live/${org}/sites/${site}/source${file}`
-    : `https://admin.da.live/source/${org}/${site}${file}`;
+    ? `${AEM_API}/${org}/sites/${site}/source${file}`
+    : `${DA_ADMIN}/source/${org}/${site}${file}`;
 }
 
 /**

@@ -18,8 +18,7 @@
  * /.metadata/<path>, and a governance record at /.governance/<path>. Both are DA source only.
  */
 import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
-
-const DA_ADMIN = 'https://admin.da.live';
+import { DA_ADMIN } from '../core/routes.js';
 
 const sourceUrl = ({ org, site }, file) => `${DA_ADMIN}/source/${org}/${site}${file}`;
 const asForm = (html) => {

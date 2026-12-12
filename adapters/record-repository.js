@@ -19,13 +19,12 @@
 
 import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from './version-api.js';
+import { AEM_API, DA_ADMIN } from '../core/routes.js';
 import { lastModifiedOf } from '../core/model/record-helpers.js';
 import { aemAdminRequest } from './aem-admin.js';
 import { readListing } from './site-files.js';
 import { dataSchemaOf } from '../core/model/metadata-schema.js';
 import { codeBlockText } from '../core/model/schema-html.js';
-
-const DA_ADMIN = 'https://admin.da.live';
 
 // Models read in the last few seconds, so clicking from record to record on a page doesn't
 // fetch the same model each time. Short, so a model just changed in the schema editor shows soon.
@@ -47,7 +46,7 @@ function cachedSchema(key, load) {
  */
 async function readSchema(daFetch, { org, site }, name) {
   if (await isSourceBus(daFetch, org, site)) {
-    const json = await daFetch(`https://api.aem.live/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
+    const json = await daFetch(`${AEM_API}/${org}/sites/${site}/source/.da/forms/schemas/${name}.json`, { cache: 'no-store' }).catch(() => null);
     if (json?.ok) return dataSchemaOf(await json.json());
   }
   const resp = await daFetch(`${DA_ADMIN}/source/${org}/${site}/.da/forms/schemas/${name}.html`, { cache: 'no-store' });

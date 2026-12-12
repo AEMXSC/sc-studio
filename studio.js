@@ -101,6 +101,14 @@ async function assetsRepository(token, doc, config) {
   return repositoryConfig(config, orgConfig);
 }
 
+/** Reindexes the path (the record's, if none) on each tier just published, so queries have it. */
+function reindexTiers(tiers, path) {
+  tiers.forEach((t) => preview.reindex(t, path).catch((error) => {
+    // eslint-disable-next-line no-console
+    console.warn(`channel preview: ${t} reindex of ${path ?? 'the record'} failed, queries may lag`, error);
+  }));
+}
+
 /** A reference's Open: the referenced record in this rail, over the page's form. */
 function startRail({
   doc, daFetch, token, repoConfig,
@@ -120,12 +128,7 @@ function startRail({
     onDraft: (path, data) => {
       preview.sharedDraft(path, data);
     },
-    onPublished: (path, tiers) => {
-      tiers.forEach((t) => preview.reindex(t, path).catch((error) => {
-        // eslint-disable-next-line no-console
-        console.warn(`channel preview: ${t} reindex of ${path} failed, queries may lag`, error);
-      }));
-    },
+    onPublished: (path, tiers) => reindexTiers(tiers, path),
     onToggle: (open) => $('live').classList.toggle('nested-open', open),
     onHistory: () => showHistory(),
   });
@@ -151,10 +154,7 @@ function startForm({
     // every tier just published is reindexed, not only the one on screen: published on Draft,
     // the Live view and live queries must have it too
     onPublished: (tiers) => {
-      tiers.forEach((t) => preview.reindex(t).catch((error) => {
-        // eslint-disable-next-line no-console
-        console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
-      }));
+      reindexTiers(tiers);
       preview.watch(); // picks up the new version now, not on the next tick
       tools?.refresh(); // the live form saved a version first, for Live
     },

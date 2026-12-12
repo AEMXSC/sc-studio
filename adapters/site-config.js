@@ -18,7 +18,7 @@
  * sheets, which say where each record is previewed, and the AEM Assets repository.
  */
 
-const DA_ADMIN = 'https://admin.da.live';
+import { DA_ADMIN } from '../core/routes.js';
 
 /**
  * The site's DA config: {} when it has none (404) or the author may not read it (403, as an

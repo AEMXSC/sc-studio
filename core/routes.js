@@ -19,6 +19,15 @@
  */
 export const SC_API = 'https://sc-api.adobeaem.workers.dev';
 
+/** Experience Workspace's DA admin API: a site's source, listings, configs and versions. */
+export const DA_ADMIN = 'https://admin.da.live';
+
+/** AEM's admin API for Edge Delivery sites (status, preview, live), and its ping. */
+export const AEM_ADMIN = 'https://admin.hlx.page';
+
+/** AEM's API for Helix 6 (Source Bus) sites: their source, versions, media, preview and live. */
+export const AEM_API = 'https://api.aem.live';
+
 /** The record as the delivery serves it, by tier (`${DA_SC}/<tier>/<org>/<site>/<path>`). */
 export const DA_SC = 'https://da-sc.adobeaem.workers.dev';
 

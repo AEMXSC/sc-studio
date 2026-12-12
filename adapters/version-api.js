@@ -20,10 +20,7 @@
  * `{ timestamp, users: [{ email }], label, url }`, where a saved copy has a `url`.
  */
 import { sourceBusVersions } from '../core/model/record-helpers.js';
-
-const DA_ADMIN = 'https://admin.da.live';
-const AEM_ADMIN = 'https://admin.hlx.page';
-const AEM_API = 'https://api.aem.live';
+import { AEM_ADMIN, AEM_API, DA_ADMIN } from '../core/routes.js';
 
 const upgraded = new Map();
 
