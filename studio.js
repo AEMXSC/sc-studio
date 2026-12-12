@@ -30,21 +30,19 @@
  *   Devices: phone · tablet · desktop · kiosk · car (empty = phone)
  *
  * The form (SC Editor) is drawn here on the structured content SDK: it autosaves, has
- * Preview and Publish, and sends the draft to the channel as you type (see "Live drafts"
- * below). Studio watches the record and refreshes the channel (and reindexes the path)
- * when a preview or publish lands.
+ * Preview and Publish, and sends the draft to the channel as you type. Studio watches the record
+ * and refreshes the channel (and reindexes the path) when a preview or publish lands
+ * (ui/channel/preview.js).
  */
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 import { startLiveForm } from './ui/form/live.js';
-import { studioPageUrl, schemaEditorUrl } from './adapters/shell.js';
+import { schemaEditorUrl } from './adapters/shell.js';
 import { repositoryConfig } from './adapters/assets.js';
 import { loadSiteConfig } from './adapters/site-config.js';
 import startPageMode from './ui/page/page.js';
-import { SC_API } from './core/routes.js';
-import {
-  DEVICES, channelsFor, fillChannel, resolveDoc,
-} from './core/model/channels.js';
+import { channelsFor, resolveDoc } from './core/model/channels.js';
+import createChannelPreview from './ui/channel/preview.js';
 import startNested from './ui/form/nested.js';
 import startSwitcher, { recordTitle } from './ui/switcher/switcher.js';
 import startOutline from './ui/outline/controller.js';
@@ -57,153 +55,17 @@ import imsEmail from './adapters/ims.js';
 import startReferences from './ui/references/references.js';
 import './ui/canvas-header/canvas-header.js';
 
-const DA_SC = 'https://da-sc.adobeaem.workers.dev';
 // Studio served by `aem up` (?ref=local): http://localhost channels are allowed too.
 const LOCAL = window.location.hostname === 'localhost';
 
 const $ = (id) => document.getElementById(id);
 
-let ctx;
-let channels = [];
-let tier = 'preview';
-let draft = null; // () => the live form's current data, once it has started
-let draftTimer;
-let switcher = null; // record mode's header (ui/switcher/switcher.js), with the live form
+let preview = null; // the channel preview (ui/channel/preview.js), once the record is known
 let outline = null; // record mode's Outline (ui/outline/controller.js)
 // record mode's tool panel (ui/tool-panel/controller.js): Info, Versions, References
 let tools = null;
 // its Versions view (ui/versions/controller.js): Preview & Publish saves a version
 let versions = null;
-
-function setStatus(text, kind = '') {
-  Object.assign($('header'), { status: text, statusKind: kind });
-}
-
-function fitDevice() {
-  const ch = channels[$('header').channel];
-  if (!ch) return;
-  const { device } = ch; // each channel row names its device
-  const wrap = $('device-wrap').getBoundingClientRect();
-  const el = $('device');
-  const { w, h } = DEVICES[device];
-  const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
-  el.style.width = `${w}px`;
-  el.style.height = `${h}px`;
-  el.style.transform = `scale(${scale})`;
-  el.dataset.device = device;
-}
-
-/** Open in visual editor: the app page this record was opened from, else the channel on screen. */
-function pageLink() {
-  if (!switcher || !ctx) return;
-  const from = new URLSearchParams(window.location.search).get('from') ?? '';
-  const ch = channels[$('header').channel];
-  let app = '';
-  if (/^https?:\/\//.test(from)) app = from;
-  else if (ch) app = fillChannel(ch.url, ctx.doc, 'preview');
-  switcher.setPageLink(app ? studioPageUrl(app, ctx.doc.path) : '');
-}
-
-function render() {
-  const ch = channels[$('header').channel];
-  if (!ch) return;
-  const src = fillChannel(ch.url, ctx.doc, tier);
-  $('header').openHref = src;
-  // Cache-bust so a refresh after Send never shows a stale page.
-  const url = new URL(src);
-  url.searchParams.set('studio', Date.now().toString(36));
-  $('preview-frame').src = url.href;
-  fitDevice();
-  pageLink();
-}
-
-/* ---- Live drafts: the channel shows unsaved changes as you type ----
- * Same messages as Frescopa Studio, so an app built for either Studio works in both:
- *   app -> Studio  { type: 'structured-content-ready' }
- *   Studio -> app  { type: 'structured-content', org, site, path, data }
- * Sent only with the live form and on the Preview tier, and only to the channel's own
- * origin. An app that doesn't listen still updates after Preview. */
-
-function sendDraft() {
-  const frame = $('preview-frame');
-  if (!draft || tier !== 'preview' || !frame.src) return;
-  const { org, site, path } = ctx.doc;
-  frame.contentWindow?.postMessage({
-    type: 'structured-content', org, site, path, data: draft(),
-  }, new URL(frame.src).origin);
-}
-
-const sharedDrafts = new Map(); // referenced records edited in the rail: path -> data
-function sendShared(path, data) {
-  const frame = $('preview-frame');
-  if (tier !== 'preview' || !frame.src) return;
-  frame.contentWindow?.postMessage({
-    type: 'structured-content', org: ctx.doc.org, site: ctx.doc.site, path, data,
-  }, new URL(frame.src).origin);
-}
-
-function queueDraft() {
-  clearTimeout(draftTimer);
-  draftTimer = setTimeout(sendDraft, 250);
-}
-
-/* ---- Watch the record: when a preview or publish lands, refresh the channel ----
- * Reads the record from da-sc for the tier on screen. On a change it reindexes
- * that path in the Structured Content API (so brand-new records also appear in
- * channel queries) and reloads the preview. No manual reload needed. */
-const WATCH_MS = 4000;
-const seen = { preview: undefined, live: undefined };
-
-async function reindex(t, path = ctx.doc.path) {
-  const { doc, token } = ctx;
-  const resp = await fetch(`${SC_API}/${t}/${doc.org}/${doc.site}/query.json`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ paths: [path] }),
-  });
-  if (!resp.ok) throw new Error(`index ${resp.status}`);
-}
-
-async function watch() {
-  const { doc } = ctx;
-  const t = tier;
-  try {
-    const resp = await fetch(`${DA_SC}/${t}/${doc.org}/${doc.site}${doc.path}`, { cache: 'no-store' });
-    const body = resp.ok ? await resp.text() : `missing:${resp.status}`;
-    const before = seen[t];
-    seen[t] = body;
-    if (before === undefined || before === body) return;
-    setStatus(`${t === 'live' ? 'Live' : 'Draft'} change detected, updating channel…`);
-    await reindex(t).catch((error) => {
-      // eslint-disable-next-line no-console
-      console.warn('channel preview: reindex failed, channel may lag', error);
-    });
-    render();
-    setStatus(`Updated ${new Date().toLocaleTimeString()} · watching for changes`, 'ok');
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.warn('channel preview: watch failed', error);
-  }
-}
-
-function wire() {
-  const header = $('header');
-  header.addEventListener('channel', render);
-  header.addEventListener('reload', render);
-  header.addEventListener('tier', (e) => {
-    tier = e.detail.tier;
-    render();
-  });
-  window.addEventListener('message', (e) => {
-    const frame = $('preview-frame');
-    if (e.source !== frame.contentWindow) return;
-    if (e.data?.type === 'structured-content-ready') {
-      sendDraft();
-      sharedDrafts.forEach((data, path) => sendShared(path, data));
-    }
-  });
-  new ResizeObserver(fitDevice).observe($('device-wrap'));
-}
 
 const daFetchFor = (sdk) => sdk.actions?.daFetch
   ?? ((url, opts = {}) => fetch(url, { ...opts, headers: { Authorization: `Bearer ${sdk.token}`, ...opts.headers } }));
@@ -256,11 +118,10 @@ function startRail({
     token,
     repoConfig,
     onDraft: (path, data) => {
-      sharedDrafts.set(path, data);
-      sendShared(path, data);
+      preview.sharedDraft(path, data);
     },
     onPublished: (path, tiers) => {
-      tiers.forEach((t) => reindex(t, path).catch((error) => {
+      tiers.forEach((t) => preview.reindex(t, path).catch((error) => {
         // eslint-disable-next-line no-console
         console.warn(`channel preview: ${t} reindex of ${path} failed, queries may lag`, error);
       }));
@@ -284,17 +145,17 @@ function startForm({
       form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
     },
     onDraft: () => {
-      queueDraft();
+      preview.queueDraft();
       outline?.refresh();
     },
     // every tier just published is reindexed, not only the one on screen: published on Draft,
     // the Live view and live queries must have it too
     onPublished: (tiers) => {
-      tiers.forEach((t) => reindex(t).catch((error) => {
+      tiers.forEach((t) => preview.reindex(t).catch((error) => {
         // eslint-disable-next-line no-console
         console.warn(`channel preview: ${t} reindex failed, queries may lag`, error);
       }));
-      watch(); // picks up the new version now, not on the next tick
+      preview.watch(); // picks up the new version now, not on the next tick
       tools?.refresh(); // the live form saved a version first, for Live
     },
     onHistory: () => showHistory(),
@@ -358,11 +219,12 @@ async function liveForm(sdk, doc, config) {
     const live = await startForm({
       doc, daFetch, token: sdk.token, repoConfig, nested,
     });
-    draft = live.draft;
+    preview.setDraft(live.draft);
     // back to the folder, the record's title and the folder's other records
-    switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
+    const switcher = startSwitcher({ el: $('record-switch'), doc, daFetch });
     switcher.setTitle(nameOf(live, doc));
-    pageLink();
+    preview.setSwitcher(switcher);
+    preview.pageLink();
     undoRedo(() => nested.current() ?? live);
     $('live-toolbar').editHref = schemaEditorUrl(doc.org, doc.site, live.schemaName);
     // the Outline beside the form, the channel in the middle, the tool panel on the right
@@ -396,8 +258,8 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
   const sdk = await DA_SDK;
   const { token } = sdk;
   const doc = resolveDoc(sdk.context, window.location.hash);
-  ctx = { doc, token };
-  wire();
+  preview = createChannelPreview({ doc, token });
+  preview.wire();
   // Page mode: an app URL (?app=, or typed into Studio), not one record
   const pageMode = new URLSearchParams(window.location.search).has('app') || !doc.org || !doc.site || doc.path === '/';
   if (pageMode && !early) startPageMode({ connected, loadSiteConfig });
@@ -410,14 +272,12 @@ const addressIsPageMode = () => new URLSearchParams(window.location.search).has(
     return {};
   });
   const schema = await liveForm(sdk, doc, config);
-  channels = channelsFor(config, schema, LOCAL);
-  Object.assign($('header'), { channels: channels.map((c) => c.label), channel: 0 });
+  const channels = channelsFor(config, schema, LOCAL);
+  preview.setChannels(channels);
   if (!channels.length) {
-    setStatus(configError || 'No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
+    preview.setStatus(configError || 'No channels configured: add a "channels" sheet to this site\'s Experience Workspace config (see the sc-studio README).', 'err');
     return;
   }
-  setStatus(schema ? `Schema: ${schema} · watching for changes` : 'Schema not detected: showing all channels');
-  render();
-  watch();
-  setInterval(watch, WATCH_MS);
+  preview.setStatus(schema ? `Schema: ${schema} · watching for changes` : 'Schema not detected: showing all channels');
+  preview.start();
 }());

@@ -19,6 +19,9 @@
  */
 export const SC_API = 'https://sc-api.adobeaem.workers.dev';
 
+/** The record as the delivery serves it, by tier (`${DA_SC}/<tier>/<org>/<site>/<path>`). */
+export const DA_SC = 'https://da-sc.adobeaem.workers.dev';
+
 /** Where a site page opens in the app: the same path, index as /. */
 export function pageUrl(origin, path) {
   const clean = path.replace(/\/index$/, '/') || '/';
