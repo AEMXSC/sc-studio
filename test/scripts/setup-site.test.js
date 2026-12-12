@@ -74,6 +74,17 @@ test('addSiteSettings: new site gets channels', () => {
   assert.equal(changes.length, 1);
 });
 
+test('addSiteSettings: an existing channels-first config gets its data sheet first, and says so', () => {
+  const channelsFirst = {
+    ':names': ['channels', 'data'], ':type': 'multi-sheet', channels: { data: [] }, data: { data: [{ key: 'k', value: 'v' }] },
+  };
+  const { cfg, changes } = addSiteSettings(channelsFirst, []);
+  assert.deepEqual(cfg[':names'], ['data', 'channels']);
+  assert.equal(changes.length, 1);
+  assert.deepEqual(cfg.data.data, [{ key: 'k', value: 'v' }], 'its rows are untouched');
+  assert.deepEqual(addSiteSettings(cfg, []).changes, [], 'already data first: nothing to do');
+});
+
 test('addSiteSettings: uses an existing previews sheet, skips duplicates, keeps other data', () => {
   const site = multi({
     previews: [{
@@ -85,7 +96,8 @@ test('addSiteSettings: uses an existing previews sheet, skips duplicates, keeps 
   const { cfg, changes } = addSiteSettings(site, [parseChannel('offer|Same|https://x.app|desktop'), parseChannel('|Any|https://y.app|phone')]);
   assert.equal(cfg.channels, undefined);
   assert.equal(cfg.previews.data.length, 2);
-  assert.equal(changes.length, 1);
+  assert.equal(changes.length, 2, 'the new row, and the data sheet moved first');
+  assert.equal(cfg[':names'][0], 'data');
   assert.equal(except(cfg, ['previews']), except(site, ['previews']));
 });
 

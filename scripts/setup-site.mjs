@@ -38,6 +38,14 @@ export function asMultiSheet(cfg) {
   return structuredClone(cfg);
 }
 
+// Experience Workspace reads editor.path (and other key/value settings) only from a config's first
+// sheet, so a config that would start with a named sheet (channels, previews) keeps data first.
+const dataFirst = (cfg) => {
+  const names = cfg[':names'] ?? [];
+  if (!cfg.data || !['channels', 'previews'].includes(names[0])) return cfg;
+  return { ...cfg, ':names': ['data', ...names.filter((n) => n !== 'data')] };
+};
+
 const withSheet = (cfg, name, rows) => ({ ...cfg, [name]: sheet(rows), ':names': [...new Set([...(cfg[':names'] ?? []), name])] });
 
 /** "/offers" → "/offers"; "offers/" → "/offers". */
@@ -84,7 +92,9 @@ export function addSiteSettings(cfg, channels) {
     changes.push(`site ${name}: add ${c.schema || '(every schema)'} | ${c.label} | ${c.url} | ${c.device}`);
   }
   if (changes.length) next = withSheet(next, name, rows);
-  return { cfg: next, changes };
+  const ordered = dataFirst(next);
+  if (ordered !== next) changes.push('site config: put the data sheet first (Experience Workspace reads editor.path from the first sheet)');
+  return { cfg: ordered, changes };
 }
 
 /** Everything in a config except the named sheets, to check a write touched nothing else. */
