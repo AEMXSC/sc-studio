@@ -88,7 +88,9 @@ resolves them the way headless CMSs return linked entries: the record unchanged,
 
 - Up to three links away (`depth`, default 1), each record read once, a link back to the record
   ignored, at most 50 linked records per resolve. Only site paths are followed (`isRecordPath`).
-- Linked records are read from delivery on a tier (`adapters/references.js`, the da-sc worker).
+- Linked records are read from delivery on a tier (`adapters/references.js`): the da-sc worker,
+  or on a Helix 6 site (the admin ping says so) the site's own `<path>.json`. A failed ping
+  counts as not Helix 6.
 - In Studio: the form's **With references** view (a model with reference fields only) shows the
   open record resolved two links away, from the live tier. Nothing is saved.
 - Apps that read the path keep working; `references` is additive.
