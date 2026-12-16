@@ -179,15 +179,18 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       `.da/translate.json` rules, sent to its Google endpoint (`translate.da.live`), returned a valid
       French record: headline, body, alt text and button label translated; model name, field names,
       choices, references, dates and URLs untouched. MSM needs only to apply the same step.
-    - **Early access in Studio, field by field:** Info › Locales has **Translate** for a location
+    - **Early access in Studio, field by field:** the record's **Locales** panel (beside
+      Versions: the record across locations, as Versions is the record over time) has a row per
+      location, its state named as headless CMSs name it (Translated, Rolled out, Uses <source>,
+      Not translated, Needs <source> first), its publish state, and **Translate** for a location
       that translates and has no copy yet (`adapters/translate.js`), as Contentful and Sanity
       translate: from the model, only the record's title and text values
       (`translatableTexts` in `core/model/translation-rules.js`) go to EW's Google endpoint, in
       one request where they fit, and come back into a copy of the source record, saved through
       the SDK as Studio saves any record. Field names, choices, references, dates, URLs and image
       sources can't change because they are never sent, so no do-not-translate marks are needed.
-      When the source is saved after a copy, the copy shows **Source changed** (also for a
-      location that only rolls out) and, where the location translates, **Retranslate**, which
+      When the source is saved after a copy, the copy shows **Out of date** (also for a
+      location that only rolls out, and as a dot on the Locales tab) and, where the location translates, **Retranslate**, which
       asks first, saves a version of the copy, then replaces it. Tag, reference and asset fields
       are never sent. A
       translation that breaks a model rule (too long) is saved and named for the author to fix.

@@ -21,9 +21,11 @@ import { loadSiteConfig } from './site-config.js';
 import { sourceExists } from './site-files.js';
 import { createRecordRepository } from './record-repository.js';
 import { isSourceBus } from './version-api.js';
+import { aemStatus } from './aem-admin.js';
 import {
   counterparts, localeStates, localizedPaths, parseLocations,
 } from '../core/model/locations.js';
+import { publishState } from '../core/model/versions.js';
 
 /** The site's locations, or [] when it has none (or its config can't be read). */
 export const siteLocations = (doc, token, request = fetch) => loadSiteConfig(doc, token, request)
@@ -32,10 +34,11 @@ export const siteLocations = (doc, token, request = fetch) => loadSiteConfig(doc
 
 /**
  * The record in each location, as core/model/locations.js `localeStates` describes it; null when
- * the site has no locations or the record is in none of them.
+ * the site has no locations or the record is in none of them. With `publishing`, each own copy
+ * also has `publish`: Published, Previewed or Draft, from AEM's status (one request per copy).
  */
 export async function readLocales({
-  doc, daFetch, token, request = fetch,
+  doc, daFetch, token, request = fetch, publishing = false,
 }) {
   const located = counterparts(doc.path, await siteLocations(doc, token, request));
   if (!located.length) return null;
@@ -47,12 +50,23 @@ export async function readLocales({
     const edited = own && !bus ? await createRecordRepository({
       org: doc.org, site: doc.site, path, daFetch, token,
     }).lastEdited() : null;
+    // admin.hlx.page for every site, as Info asks it for the open record
+    const at = { org: doc.org, site: doc.site, path };
+    const status = own && publishing
+      ? await aemStatus(daFetch, token, at, { sourceBus: false }) : null;
     return {
-      location, path, own, edited,
+      location, path, own, edited, status,
     };
   }));
   // Helix 6 records are JSON, which Studio doesn't translate yet
-  return localeStates(copies, doc.path, { canTranslate: !bus });
+  const rows = localeStates(copies, doc.path, { canTranslate: !bus });
+  if (!publishing) return rows;
+  return rows.map((row, i) => {
+    const { own, edited, status } = copies[i];
+    // a status that can't be read is left out, not shown as Draft
+    const known = own && status && !status.unauthorized;
+    return known ? { ...row, publish: publishState(status, edited ?? 0) } : row;
+  });
 }
 
 /**

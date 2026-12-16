@@ -53,6 +53,7 @@ import startTools from './ui/tool-panel/controller.js';
 import startVersions from './ui/versions/controller.js';
 import imsEmail from './adapters/ims.js';
 import startReferences from './ui/references/references.js';
+import startLocales from './ui/locales/controller.js';
 import './ui/canvas-header/canvas-header.js';
 
 // Studio served by `aem up` (?ref=local): http://localhost channels are allowed too.
@@ -167,7 +168,7 @@ const nameOf = (live, doc) => recordTitle(
   doc.path.split('/').pop(),
 );
 
-/** The tool panel on the right: Info, with the record's Versions and References. */
+/** The tool panel on the right: Info, with the record's Versions, Locales and References. */
 function startToolPanel(sdk, daFetch, doc, live) {
   versions = startVersions({
     doc,
@@ -181,6 +182,9 @@ function startToolPanel(sdk, daFetch, doc, live) {
   let email = '';
   imsEmail(sdk.token).then((e) => { email = e; });
   const references = startReferences({ doc, draft: () => live.draft() });
+  const locales = startLocales({
+    doc, daFetch, token: sdk.token, onState: (state) => tools?.update('locales', state),
+  });
   const info = startInfo({
     doc,
     daFetch,
@@ -198,6 +202,7 @@ function startToolPanel(sdk, daFetch, doc, live) {
     governance: metadataTab({ daFetch, token: sdk.token }, doc, live),
     views: {
       versions: { title: 'Versions', render: (el) => versions.render(el, { email }) },
+      locales: { title: 'Locales', render: (el) => locales.render(el) },
       references: { title: 'References', render: (el) => references.render(el) },
     },
   });
@@ -206,6 +211,9 @@ function startToolPanel(sdk, daFetch, doc, live) {
     header: $('header'),
     views: info,
   });
+  // Locales has a tab only once the record is known to be in one of the site's locations
+  tools.update('locales', { off: true });
+  locales.check();
 }
 
 async function liveForm(sdk, doc, config) {

@@ -107,7 +107,7 @@ resolves them the way headless CMSs return linked entries: the record unchanged,
 
 ### Translating a record (early access)
 
-Info › Locales translates the open record into a location whose `actions` include `translate`
+The record's Locales panel translates the open record into a location whose `actions` include `translate`
 (`adapters/translate.js`). It never writes the open record, only another location's copy, at
 the same path in that location.
 

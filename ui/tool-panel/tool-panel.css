@@ -97,6 +97,25 @@
   }
 }
 
+/* a view that needs attention (Locales with a copy out of date): S2's notification dot */
+.tool-panel-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: var(--s2-spacing-75);
+  border-radius: 50%;
+  background: var(--s2-orange-700);
+  flex-shrink: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .tool-panel-close {
   width: 32px;
   height: 32px;
