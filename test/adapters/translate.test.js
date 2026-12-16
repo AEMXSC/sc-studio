@@ -167,3 +167,20 @@ test('translateRecord: on a Helix 6 site, reads and saves the records\' .json on
   assert.equal(copy.data.headline, 'fr:Spring sale');
   assert.equal(copy.data.layout, 'card');
 });
+
+test('translateRecord: spaces the service adds around a text are dropped (Helix 6 saves text as is)', async () => {
+  const bus = `${AEM_API}/acme/sites/h6-spaces/source`;
+  const da = createFakeFetch([
+    [/admin\.hlx\.page\/ping\/acme\/h6-spaces/, status(200, { 'x-api-upgrade-available': 'true' })],
+    [`${bus}/.da/forms/schemas/offer.json`, json(SCHEMA)],
+    [`${bus}/en/offers/spring.json`, json({ metadata: { schemaName: 'offer', title: 'Spring' }, data: { ...DATA, note: 'see you ' } })],
+    [`${bus}/fr/offers/spring.json`, (url, opts) => new Response(null, { status: opts.method === 'POST' ? 201 : 404 })],
+  ]);
+  const spaced = async (url, opts) => json({ translated: opts.body.get('data').replace(/>([^<]+)</g, '> fr:$1 <') });
+  const out = await translateRecord({ ...base(da.fetch, spaced), doc: { org: 'acme', site: 'h6-spaces' } });
+  assert.equal(out.ok, true);
+  const copy = JSON.parse(da.calls.find((c) => c.opts.method === 'POST').opts.body);
+  assert.equal(copy.metadata.title, 'fr:Spring');
+  assert.equal(copy.data.headline, 'fr:Spring sale');
+  assert.equal(copy.data.note, 'fr:see you ', 'the source\'s own trailing space stays');
+});

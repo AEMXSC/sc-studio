@@ -17,7 +17,9 @@
 // admin, through the SC SDK's HTML codec; on Helix 6 its `.json` on the Source Bus), its model,
 // and AEM's admin API for its status, Preview and Publish. The only I/O the store does.
 
-import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
+import {
+  convertHtmlToJson, convertJsonToHtml, validateSchema,
+} from '../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from './version-api.js';
 import { AEM_API, DA_ADMIN } from '../core/routes.js';
 import { lastModifiedOf, sourceUrl } from '../core/model/record-helpers.js';
@@ -58,6 +60,10 @@ async function readSchema(daFetch, { org, site }, name) {
   return dataSchemaOf(JSON.parse(code));
 }
 
+/** A document schema (metadata and data), as the SDK checks it: what a new record can use. */
+const isDocumentSchema = (schema) => Boolean(schema) && typeof schema === 'object'
+  && !validateSchema({ schema }).schemaIssues.some(({ reason }) => reason === 'missing-document-schema');
+
 // eslint-disable-next-line import/prefer-default-export
 export function createRecordRepository({
   org, site, path, daFetch, token,
@@ -70,17 +76,44 @@ export function createRecordRepository({
   return {
     /**
      * The record ({ metadata, data }); throws, with a message for the author, if it can't. On
-     * Helix 6 it is the `.json` as is; elsewhere the SDK reads it from its HTML.
+     * Helix 6 it is the `.json` as is, and null when there is none yet or it is empty: a new
+     * record, whose model the author picks, as in Experience Workspace's form (da-live
+     * blocks/form/utils/context.js `missingIsNew`). Elsewhere the SDK reads it from its HTML.
      */
     async loadRecord() {
       const bus = await onBus();
       const resp = await daFetch(fileUrl(bus), { cache: 'no-store' });
+      if (resp.status === 404 && bus) return null;
       if (resp.status === 404) throw new Error(`${path} isn't in Experience Workspace yet. Create it in the form editor first.`);
       if (!resp.ok) throw new Error(`Couldn't load the record (${resp.status}).`);
-      if (bus) return parseRecordJson(await resp.text());
+      if (bus) {
+        const text = await resp.text();
+        const record = text.trim() ? parseRecordJson(text) : {};
+        return Object.keys(record).length ? record : null;
+      }
       const { json, error } = convertHtmlToJson({ html: await resp.text() });
       if (error) throw new Error(error);
       return json;
+    },
+
+    /**
+     * The models a new Helix 6 record can use, `[{ name, title }]` by title: the site's
+     * `.da/forms/schemas/*.json` that the SDK takes for document schemas, as Experience
+     * Workspace's form offers them (da-live blocks/form/utils/schemas.js).
+     */
+    async listModels() {
+      const folder = '/.da/forms/schemas';
+      const listing = await readListing(daFetch, { org, site }, folder);
+      if (!listing.ok) throw new Error(`Couldn't list the models (${listing.status ?? 'network'}).`);
+      const names = (listing.body ?? []).filter((i) => i.ext === 'json').map((i) => i.name);
+      const models = await Promise.all(names.map(async (name) => {
+        const resp = await daFetch(sourceUrl({ org, site }, `${folder}/${name}.json`, true), { cache: 'no-store' })
+          .catch(() => null);
+        const schema = resp?.ok ? await resp.json().catch(() => null) : null;
+        if (!isDocumentSchema(schema)) return null;
+        return { name, title: schema.title || name };
+      }));
+      return models.filter(Boolean).sort((a, b) => a.title.localeCompare(b.title));
     },
 
     /** The record's model, as its data schema; a copy, so the engine may keep it. */

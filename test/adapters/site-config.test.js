@@ -15,7 +15,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSiteConfig } from '../../adapters/site-config.js';
+import { loadSiteConfig, sheetsOf } from '../../adapters/site-config.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
 
 const CONFIG = { channels: { data: [{ label: 'Site', url: 'https://x.example/' }] } };
@@ -39,6 +39,32 @@ describe('loadSiteConfig', () => {
     assert.deepEqual(await loadSiteConfig({ org: 'acme', site: '' }, 't', denied.fetch), {});
   });
 
+  it('reads a Helix 6 site\'s config from api.aem.live, as named sheets', async () => {
+    const stored = {
+      data: [{ key: 'aem.repositoryId', value: 'author-p1-e2.adobeaemcloud.com' }],
+      locations: [{ path: '/', language: 'en' }],
+    };
+    const fake = createFakeFetch([
+      ['https://admin.hlx.page/ping/acme/bus-shop', status(200, { 'x-api-upgrade-available': 'true' })],
+      ['https://api.aem.live/acme/sites/bus-shop/config/editor/da.json', json(stored)],
+    ]);
+    assert.deepEqual(await loadSiteConfig({ org: 'acme', site: 'bus-shop' }, 'tok', fake.fetch), {
+      ':type': 'multi-sheet',
+      ':names': ['data', 'locations'],
+      data: { data: stored.data },
+      locations: { data: stored.locations },
+    });
+    assert.ok(fake.calls.every((c) => c.opts.headers.Authorization === 'Bearer tok'));
+  });
+
+  it('is {} for a Helix 6 site with no config yet', async () => {
+    const fake = createFakeFetch([
+      ['https://admin.hlx.page/ping/acme/bus-new', status(200, { 'x-api-upgrade-available': 'true' })],
+      [/config\/editor/, status(404)],
+    ]);
+    assert.deepEqual(await loadSiteConfig({ org: 'acme', site: 'bus-new' }, 't', fake.fetch), {});
+  });
+
   it('says so when it can\'t be read (signed out, a server error, offline), not "no channels"', async () => {
     const signedOut = createFakeFetch([[/config/, status(401)]]);
     await assert.rejects(loadSiteConfig({ org: 'acme', site: 'shop' }, 't', signedOut.fetch), /acme\/shop \(401\)/);
@@ -46,5 +72,14 @@ describe('loadSiteConfig', () => {
     await assert.rejects(loadSiteConfig({ org: 'acme', site: 'shop' }, 't', broken.fetch), /\(503\)/);
     const offline = createFakeFetch([[/config/, () => { throw new Error('offline'); }]]);
     await assert.rejects(loadSiteConfig({ org: 'acme', site: 'shop' }, 't', offline.fetch), /\(offline\)/);
+  });
+});
+
+describe('sheetsOf', () => {
+  it('keeps a one-sheet config\'s name, and leaves out what isn\'t a sheet', () => {
+    assert.deepEqual(sheetsOf({ channels: [{ label: 'Web' }], note: 'x' }), {
+      ':type': 'multi-sheet', ':names': ['channels'], channels: { data: [{ label: 'Web' }] },
+    });
+    assert.deepEqual(sheetsOf(null), { ':type': 'multi-sheet', ':names': [] });
   });
 });

@@ -19,15 +19,27 @@
  * which Studio asks to reindex a path so brand-new records appear in channel queries.
  */
 import { DA_SC, SC_API } from '../core/routes.js';
+import { aemAdminUrl } from '../core/model/record-helpers.js';
+import { isSourceBus } from './version-api.js';
 
 /**
  * The record as served on a tier: its body, or `missing:<status>` when the delivery has none.
- * Throws if the request itself fails (offline), for the caller to log.
+ * On Helix 6, when AEM last served it on the tier: its `.json` on aem.page sends no CORS headers,
+ * so Studio reads the change from AEM's status, which a Preview or Publish updates. Throws if the
+ * request itself fails (offline), for the caller to log.
  * @param {{ org: string, site: string, path: string }} doc
  * @param {'preview'|'live'} tier
  * @param {typeof fetch} [request] injected for tests
+ * @param {string} [token] the author's, for AEM's status on Helix 6
  */
-export async function readServed({ org, site, path }, tier, request = fetch) {
+export async function readServed({ org, site, path }, tier, request = fetch, token = '') {
+  if (await isSourceBus(request, org, site).catch(() => false)) {
+    const url = aemAdminUrl('status', { org, site, path: `${path}.json` }, true);
+    const resp = await request(url, { cache: 'no-store', headers: { Authorization: `Bearer ${token}` } });
+    if (!resp.ok) return `missing:${resp.status}`;
+    const served = (await resp.json())?.[tier];
+    return `${served?.status ?? ''}:${served?.lastModified ?? ''}`;
+  }
   const resp = await request(`${DA_SC}/${tier}/${org}/${site}${path}`, { cache: 'no-store' });
   return resp.ok ? resp.text() : `missing:${resp.status}`;
 }

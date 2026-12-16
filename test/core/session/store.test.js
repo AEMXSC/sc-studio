@@ -104,6 +104,21 @@ test('load reads the record and its model, and fails with a message for the auth
   await assert.rejects(bad.load(), /names no schema/);
 });
 
+test('a record that doesn\'t exist yet asks for its model, then starts as picked and saves on its first edit', async () => {
+  const repository = memoryRepository({ json: null });
+  const asked = new RecordStore({ repository, createEngine });
+  await assert.rejects(asked.load(), (error) => error.newRecord === true);
+
+  const store = new RecordStore({ repository, createEngine });
+  await store.load({ start: { metadata: { title: 'spring', schemaName: 'adventure' }, data: {} } });
+  assert.equal(store.schemaName, 'adventure');
+  assert.equal(store.title, 'spring');
+  assert.equal(repository.saves.length, 0, 'not saved until the author edits it');
+  store.engine.setField('/data/headline', 'New trek');
+  await store.saved();
+  assert.equal(repository.saves.at(-1).data.headline, 'New trek');
+});
+
 test('an edit saves the whole record, keeps the other fields, and sends the draft', async () => {
   const { store, repository, statuses } = await open();
   const drafts = [];

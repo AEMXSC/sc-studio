@@ -225,6 +225,8 @@ export async function startLiveForm({
   sourceOnly = false,
   // the site's AEM Assets repository, for image fields in Experience Workspace's form
   repoConfig = null,
+  // a new record (Helix 6) as its author started it: its model chosen, saved on the first edit
+  start = undefined,
 }) {
   const store = new RecordStore({
     repository: createRecordRepository({ ...doc, daFetch, token }),
@@ -243,7 +245,7 @@ export async function startLiveForm({
   offs.push(store.bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
 
   try {
-    await store.load();
+    await store.load({ start });
   } catch (error) {
     listeners.abort(); // the caller shows the error
     throw error;

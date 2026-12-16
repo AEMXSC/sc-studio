@@ -98,7 +98,7 @@ function sendDraft(v) {
 async function watch(v) {
   const t = v.tier;
   try {
-    const body = await readServed(v.doc, t);
+    const body = await readServed(v.doc, t, fetch, v.token);
     const before = v.seen[t];
     v.seen[t] = body;
     if (before === undefined || before === body) return;

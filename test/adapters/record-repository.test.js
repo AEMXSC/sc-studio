@@ -69,8 +69,38 @@ describe('createRecordRepository: the record', () => {
     const { repository, fake } = repo('bus-load', [[bus, json(RECORD)]]);
     assert.deepEqual(await repository.loadRecord(), RECORD);
     assert.equal(fake.calls.at(-1).opts.cache, 'no-store');
-    const missing = repo('bus-404', []).repository;
-    await assert.rejects(missing.loadRecord(), /isn't in Experience Workspace yet/);
+  });
+
+  it('reads a missing or empty Helix 6 record as a new one (null), as EW\'s form does', async () => {
+    assert.equal(await repo('bus-404', []).repository.loadRecord(), null);
+    const empty = repo('bus-empty', [[/spring\.json$/, json({})]]).repository;
+    assert.equal(await empty.loadRecord(), null);
+  });
+
+  it('lists the Helix 6 models a new record can use: document schemas only, by title', async () => {
+    // the shape the Schema Editor saves: the SDK's shared metadata, and the record's data
+    const doc = (title) => ({
+      title,
+      type: 'object',
+      properties: {
+        metadata: { title: 'Metadata', $ref: 'https://headless.adobe.net/schemas/shared/metadata/versions/1.0.0' },
+        data: { title: 'Data', type: 'object', properties: { headline: { title: 'Headline', type: 'string' } } },
+      },
+      required: ['metadata', 'data'],
+    });
+    const bus = 'https://api.aem.live/acme/sites/bus-models/source/.da/forms/schemas';
+    const { repository } = repo('bus-models', [
+      ['https://admin.da.live/list/acme/bus-models/.da/forms/schemas', json([
+        { name: 'offer', ext: 'json' }, { name: 'alert', ext: 'json' }, { name: 'old', ext: 'json' },
+        { name: 'legacy', ext: 'html' },
+      ])],
+      [`${bus}/offer.json`, json(doc('Hotel offer'))],
+      [`${bus}/alert.json`, json(doc('Alert'))],
+      [`${bus}/old.json`, json({ type: 'object', properties: { headline: { type: 'string' } } })],
+    ]);
+    assert.deepEqual(await repository.listModels(), [
+      { name: 'alert', title: 'Alert' }, { name: 'offer', title: 'Hotel offer' },
+    ]);
   });
 
   it('saves a Helix 6 record as JSON, without its empty values, as EW\'s form does', async () => {

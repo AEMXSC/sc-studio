@@ -52,12 +52,15 @@ async function translateTexts(texts, {
     return acc + out.translated;
   }, Promise.resolve(''));
   const page = parseHtml(`<body>${translated}</body>`);
+  // the service may add spaces around a text: keep the source's own at each end instead (a
+  // Helix 6 record saves its text as is, with no HTML between to drop them)
+  const edges = (source, text) => `${source.match(/^\s*/)[0]}${text.trim()}${source.match(/\s*$/)[0]}`;
   return texts.map((t, i) => {
     const el = page.getElementById(textId(i));
     if (!el) throw new Error('The translation service didn\'t return every field.');
-    if (t.rich) return { ...t, text: el.innerHTML };
+    if (t.rich) return { ...t, text: edges(t.text, el.innerHTML) };
     el.querySelectorAll('br').forEach((br) => br.replaceWith(page.createTextNode('\n')));
-    return { ...t, text: el.textContent };
+    return { ...t, text: edges(t.text, el.textContent) };
   });
 }
 

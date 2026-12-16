@@ -54,7 +54,9 @@ import startVersions from './ui/versions/controller.js';
 import imsEmail from './adapters/ims.js';
 import startReferences from './ui/references/references.js';
 import startLocales from './ui/locales/controller.js';
+import { createRecordRepository } from './adapters/record-repository.js';
 import './ui/canvas-header/canvas-header.js';
+import './ui/new-record/new-record.js';
 
 // Studio served by `aem up` (?ref=local): http://localhost channels are allowed too.
 const LOCAL = window.location.hostname === 'localhost';
@@ -135,15 +137,38 @@ function startRail({
   });
 }
 
+/**
+ * A record that doesn't exist yet (Helix 6): its model, chosen in the form's place, and the record
+ * it starts as, `{ metadata: { title, schemaName }, data: {} }`, as Experience Workspace's form
+ * starts one (da-live blocks/form/editor.js `_applySelectedSchema`).
+ */
+async function chooseModel(doc, daFetch, token) {
+  const name = doc.path.slice(doc.path.lastIndexOf('/') + 1);
+  const picker = Object.assign(document.createElement('sc-new-record'), {
+    name, editHref: schemaEditorUrl(doc.org, doc.site, ''),
+  });
+  $('live-status').textContent = 'New record';
+  $('live-form').replaceChildren(picker);
+  createRecordRepository({ ...doc, daFetch, token }).listModels()
+    .then((models) => { picker.models = models; })
+    .catch((error) => { picker.error = error.message; });
+  const schemaName = await new Promise((resolve) => {
+    picker.addEventListener('create', (e) => resolve(e.detail), { once: true });
+  });
+  picker.remove();
+  return { metadata: { title: name, schemaName }, data: {} };
+}
+
 /** The record's live form, drafts going to the channel and every published tier reindexed. */
 function startForm({
-  doc, daFetch, token, repoConfig, nested,
+  doc, daFetch, token, repoConfig, nested, start,
 }) {
   return startLiveForm({
     doc,
     daFetch,
     openRecord: (path) => nested.open(path),
     repoConfig,
+    start,
     token,
     els: {
       form: $('live-form'), status: $('live-status'), send: $('live-send'), json: $('live-json'), jsonToggle: $('live-json-toggle'),
@@ -224,8 +249,12 @@ async function liveForm(sdk, doc, config) {
     doc, daFetch, token: sdk.token, repoConfig,
   });
   try {
-    const live = await startForm({
+    const options = {
       doc, daFetch, token: sdk.token, repoConfig, nested,
+    };
+    const live = await startForm(options).catch(async (error) => {
+      if (!error.newRecord) throw error;
+      return startForm({ ...options, start: await chooseModel(doc, daFetch, sdk.token) });
     });
     preview.setDraft(live.draft);
     // back to the folder, the record's title and the folder's other records

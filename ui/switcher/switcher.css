@@ -125,6 +125,21 @@ svg.icon {
   color: var(--muted);
 }
 
+/* New record (Helix 6): a name and the button, under the records, as EW's New asks for a name */
+.switch-new {
+  display: flex;
+  gap: var(--s2-spacing-100);
+  align-items: center;
+  margin-top: 6px;
+  padding: 8px 6px 2px;
+  border-top: 1px solid var(--line);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .switch-page {
   display: inline-flex;
   flex: none;

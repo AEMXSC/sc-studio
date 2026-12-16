@@ -122,8 +122,10 @@ export function studioPageUrl(app, record, host, ew = ewOrigin()) {
 
 /**
  * A record's model in Experience Workspace's own schema editor (adobe-rnd/aem-apps
- * schema-editor, GA): Studio edits records, the product edits their models.
+ * schema-editor, GA): Studio edits records, the product edits their models. Without `name`, the
+ * site's models.
  */
 export function schemaEditorUrl(org, site, name, ew = ewOrigin()) {
-  return `${ew}/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/${org}/${site}/schemas/${encodeURIComponent(name)}`;
+  const model = name ? `/schemas/${encodeURIComponent(name)}` : '';
+  return `${ew}/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/${org}/${site}${model}`;
 }

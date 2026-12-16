@@ -15,7 +15,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordTitle, siblings } from '../../../core/model/record-helpers.js';
+import { fileName, recordTitle, siblings } from '../../../core/model/record-helpers.js';
 
 test('a record is named by its title, name or headline, else its file name', () => {
   assert.equal(recordTitle({ metadata: { title: ' Leave No Trace ' }, data: { title: 'x' } }, 'f'), 'Leave No Trace');
@@ -45,4 +45,10 @@ test('the folder\'s records: HTML documents only, by name, with their paths', ()
   assert.deepEqual(siblings(null, '/x'), []);
   const helix6 = [{ name: 'torres', ext: 'json' }, { name: 'index', ext: 'html' }];
   assert.deepEqual(siblings(helix6, '/a', 'json'), [{ name: 'torres', path: '/a/torres' }], 'a Helix 6 site\'s .json records');
+});
+
+test('fileName: as EW\'s New names a file, without hyphens at the ends', () => {
+  assert.equal(fileName('Summer Escape!'), 'summer-escape');
+  assert.equal(fileName('  Café  à la  carte '), 'caf-la-carte');
+  assert.equal(fileName('***'), '');
 });
