@@ -38,8 +38,7 @@ test('parseLocations: rows as Multi-site Management reads them', () => {
   assert.equal(locs[1].linked, true);
   assert.deepEqual(locs[2].actions, ['translate']);
   assert.equal(locs[1].label, 'en-CA', 'no label: the language');
-  assert.equal(locs[3].source, '');
-  assert.equal(locs[3].external, 'other-site:/en', 'another site: kept, not followed');
+  assert.equal(locs[3].source, '', 'another site: not followed');
   assert.deepEqual(parseLocations(undefined), []);
 });
 
@@ -71,4 +70,41 @@ test('localizedPaths: the reference in the record\'s location first, then its so
   assert.deepEqual(localizedPaths('/alerts/storm', '/fr-ca/offers/spring', locs), ['/alerts/storm'], 'outside every location');
   assert.deepEqual(localizedPaths('/en-us/a', '/en-us/b', locs), ['/en-us/a']);
   assert.deepEqual(localizedPaths('/en-us/a', '/fr-ca/b', []), ['/en-us/a'], 'no locations');
+});
+
+test('localeStates: each copy\'s state, whether its source changed, and what can be translated', async () => {
+  const { localeStates } = await import('../../../core/model/locations.js');
+  const sheet = parseLocations([
+    { path: '/en', language: 'en', label: 'English' },
+    {
+      path: '/fr', language: 'fr', label: 'French', source: '/en', actions: 'translate', missingPages: 'linked',
+    },
+    {
+      path: '/de', language: 'de', label: 'German', source: '/en', actions: 'translate',
+    },
+    {
+      path: '/it', language: 'it', label: 'Italian', source: '/en', actions: 'rollout',
+    },
+    {
+      path: '/es', language: 'es', label: 'Spanish', source: '/en', actions: 'translate',
+    },
+  ]);
+  const copy = (i, own, edited = null) => ({
+    location: sheet[i], path: `${sheet[i].path}/offers/spring`, own, edited,
+  });
+  const en = { path: '/en/offers/spring', language: 'en' };
+  const rows = localeStates([copy(0, true, 200), copy(1, false), copy(2, true, 100), copy(3, true, 100), copy(4, true, 300)], '/en/offers/spring');
+  assert.deepEqual(rows.map(({ label, ...r }) => [label, r.state, r.current, r.stale, r.from]), [
+    ['English', 'own', true, undefined, undefined],
+    ['French', 'inherited', false, undefined, en],
+    ['German', 'own', false, true, en],
+    ['Italian', 'own', false, true, undefined],
+    ['Spanish', 'own', false, undefined, undefined],
+  ]);
+  const opened = localeStates([copy(0, true, 200), copy(2, true, 100)], '/de/offers/spring');
+  assert.equal(opened[1].from, undefined, 'the open record is never replaced');
+  const helix6 = localeStates([copy(0, true, 200), copy(1, false)], '/en/offers/spring', { canTranslate: false });
+  assert.equal(helix6[1].from, undefined);
+  const unknown = localeStates([copy(0, true, 200), copy(2, true, null)], '/en/offers/spring');
+  assert.equal(unknown[1].stale, undefined, 'a copy whose save time is unknown isn\'t flagged');
 });

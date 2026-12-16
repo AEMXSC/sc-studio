@@ -45,7 +45,6 @@ export function parseLocations(rows) {
         language: r.language.trim(),
         label: String(r.label ?? '').trim() || r.language.trim(),
         source: source && !source.includes(':') ? folder(source) : '',
-        external: source.includes(':') ? source : '',
         actions: String(r.actions ?? '').split(',').map((a) => a.trim()).filter(Boolean),
         linked: String(r.missingPages ?? '').trim() === 'linked',
       };
@@ -93,4 +92,38 @@ export function localizedPaths(refPath, recordPath, locations) {
   if (!home || !refHome) return [refPath];
   const rel = within(refPath, refHome);
   return [...new Set([...sourceChain(home, locations).map((l) => join(l, rel)), refPath])];
+}
+
+/**
+ * The record's copy in each location, as Info › Locales shows it: `[{ label, language, path,
+ * current, state, stale?, from? }]`. `state` is `own` (the location has its own copy), `inherited`
+ * (it serves its source's: `missingPages: linked`) or `missing`. `stale`: its copy was saved before
+ * its source's. `from` (`{ path, language }`): the source's record to translate it from, when the
+ * location translates and has no copy yet or a stale one. The open record never gets `from`, so it
+ * is never replaced under the author.
+ * @param {{ location: object, path: string, own: boolean, edited: number|null }[]} copies each
+ *   counterpart (counterparts()), whether it has its own copy and when that was last saved (ms)
+ * @param {string} current the open record's path
+ * @param {{ canTranslate?: boolean }} [options] false where Studio can't translate (Helix 6)
+ */
+export function localeStates(copies, current, { canTranslate = true } = {}) {
+  return copies.map(({
+    location, path, own, edited,
+  }) => {
+    let state = 'missing';
+    if (own) state = 'own';
+    else if (location.linked) state = 'inherited';
+    const row = {
+      label: location.label, language: location.language, path, current: path === current, state,
+    };
+    const source = copies.find((c) => c.location.path === location.source);
+    if (row.current || !source?.own) return row;
+    const stale = own && Boolean(edited) && source.edited > edited;
+    const translates = canTranslate && location.actions.includes('translate') && (!own || stale);
+    return {
+      ...row,
+      ...(stale && { stale }),
+      ...(translates && { from: { path: source.path, language: source.location.language } }),
+    };
+  });
 }

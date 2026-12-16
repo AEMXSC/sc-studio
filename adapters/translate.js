@@ -26,31 +26,16 @@
  */
 import { DA_ADMIN, DA_TRANSLATE } from '../core/routes.js';
 import { translatableTexts, withTranslations } from '../core/model/translation-rules.js';
+import { googleLang, textId, translationBatches } from '../core/model/translation-request.js';
 import { createRecordRepository } from './record-repository.js';
+import { isSourceBus } from './version-api.js';
 import { createEngine } from '../tools/deps/da-sc-sdk/dist/index.js';
-
-const MAX_CHUNK = 5000; // characters per request, as EW's Google connector sends them
-
-/** The language code Google takes: the base language, except Chinese, which keeps its script. */
-const googleLang = (language) => (/^zh/i.test(language) ? language : language.split('-')[0]);
-
-const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
-/** One text as the HTML the service translates: rich text as it is, plain text escaped. */
-const asHtml = ({ text, rich }, i) => `<div id="t${i}">${rich ? text : escapeHtml(text).replaceAll('\n', '<br>')}</div>`;
-
-/** The texts' HTML in requests of at most MAX_CHUNK characters (a longer text goes alone). */
-const batches = (parts) => parts.reduce((out, part) => {
-  const last = out[out.length - 1];
-  return last && last.length + part.length <= MAX_CHUNK
-    ? [...out.slice(0, -1), last + part] : [...out, part];
-}, []);
 
 /** Each text translated, in order, read back from the service's HTML. */
 async function translateTexts(texts, {
   org, site, from, to, token, request, parseHtml,
 }) {
-  const translated = await batches(texts.map(asHtml)).reduce(async (done, html) => {
+  const translated = await translationBatches(texts).reduce(async (done, html) => {
     const acc = await done;
     const body = new FormData();
     body.append('data', html);
@@ -66,15 +51,13 @@ async function translateTexts(texts, {
   }, Promise.resolve(''));
   const page = parseHtml(`<body>${translated}</body>`);
   return texts.map((t, i) => {
-    const el = page.querySelector(`#t${i}`);
+    const el = page.getElementById(textId(i));
     if (!el) throw new Error('The translation service didn\'t return every field.');
     if (t.rich) return { ...t, text: el.innerHTML };
     el.querySelectorAll('br').forEach((br) => br.replaceWith(page.createTextNode('\n')));
     return { ...t, text: el.textContent };
   });
 }
-
-const domParse = (html) => new DOMParser().parseFromString(html, 'text/html');
 
 /**
  * Translates the record at `from.path` (a site path, no extension) into `to.path`.
@@ -87,13 +70,14 @@ const domParse = (html) => new DOMParser().parseFromString(html, 'text/html');
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @param {string} o.token the author's IMS token, for the translation service
  * @param {typeof fetch} [o.request] injected for tests
- * @param {(html: string) => Document} [o.parseHtml] injected for tests
+ * @param {(html: string) => Document} o.parseHtml reads the service's HTML (the view passes the
+ *   browser's DOMParser; adapters keep the DOM out)
  * @returns {Promise<{ ok: true, path: string, invalid: string[] } | { ok: false, error: string }>}
  *   `invalid`: fields of the saved copy that fail the model's rules (a translation too long)
  */
 // eslint-disable-next-line import/prefer-default-export
 export async function translateRecord({
-  doc, from, to, overwrite = false, daFetch, token, request = fetch, parseHtml = domParse,
+  doc, from, to, overwrite = false, daFetch, token, request = fetch, parseHtml,
 }) {
   const { org, site } = doc;
   const repo = (path) => createRecordRepository({
@@ -102,12 +86,17 @@ export async function translateRecord({
   const source = repo(from.path);
   const target = repo(to.path);
   try {
+    if (await isSourceBus(daFetch, org, site)) {
+      return { ok: false, error: 'Translating records on Helix 6 sites isn\'t supported yet.' };
+    }
     if (overwrite) {
       if (!await target.createVersion(`Before translating from ${from.path}`)) {
         return { ok: false, error: `Couldn't save a version of ${to.path} first, so it wasn't replaced.` };
       }
-    } else if ((await daFetch(`${DA_ADMIN}/source/${org}/${site}${to.path}.html`, { method: 'HEAD' })).ok) {
-      return { ok: false, error: `${to.path} already has its own copy.` };
+    } else {
+      // not sourceExists: a check that fails must stop here, not read as "no copy"
+      const there = await daFetch(`${DA_ADMIN}/source/${org}/${site}${to.path}.html`, { method: 'HEAD' });
+      if (there.ok) return { ok: false, error: `${to.path} already has its own copy.` };
     }
     const original = await source.loadRecord();
     const schema = await source.loadSchema(original?.metadata?.schemaName);

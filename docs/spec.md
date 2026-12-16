@@ -54,17 +54,24 @@ Read from the site's EW config (`https://admin.da.live/config/<org>/<site>`). Th
 
 Page mode lets an app edit only when its origin is a channel's `url` origin, or `localhost`.
 
+**`locations`** sheet (read only): Multi-site Management's own, one row per location folder.
+Studio reads `path`, `language`, `label`, `source` (a folder in the site; `site:/path` isn't
+followed), `actions` (`translate` lets Studio translate into it) and `missingPages` (`linked`:
+the location serves its source's record until it has its own copy). See
+`core/model/locations.js`.
+
 ## Model annotations
 
 Studio reads these from the raw schema; the SDK ignores them (`core/model/annotations.js`,
-`core/model/fragments.js`). They change how a field is edited, never what is stored.
+`core/model/fragments.js`). They change how a field is edited, never what is stored; `x-translatable` (and the reference,
+tag and asset annotations) also decide what Translate sends (see Translating a record).
 
 | Annotation | On | In the form |
 |---|---|---|
 | `"x-reference": { "schemas": [...] }` | a string | EW's picker over the site's published records of those models, with Open |
 | `"x-taxonomy": { "path", "category" }` | a list of strings | the taxonomy sheet's tags in that category, as EW's switches |
 | `"x-unique": true` | a string | a warning when another published record of the model has the value |
-| `"x-translatable": true` | a field | a Translatable badge |
+| `"x-translatable": true` | a field | a Translatable badge; once any field has it, Translate sends only marked fields |
 | `"format": "fragment"` | a string | Choose: the AEM Apps fragment picker |
 | `"x-semantic-type": "asset"`, or a name like `image` | a string | EW's asset field, the URL as its value |
 
@@ -95,6 +102,28 @@ resolves them the way headless CMSs return linked entries: the record unchanged,
   then `references` resolved two links away from the live tier, each in the record's own location
   first (core/model/locations.js). Nothing is saved.
 - Apps that read the path keep working; `references` is additive.
+- A linked record found in another location than the stored path carries that `path` in its
+  `references` entry (`{ path, metadata, data }`).
+
+### Translating a record (early access)
+
+Info › Locales translates the open record into a location whose `actions` include `translate`
+(`adapters/translate.js`). It never writes the open record, only another location's copy, at
+the same path in that location.
+
+- **Sent:** the record's `metadata.title` and each text value its model allows
+  (`core/model/translation-rules.js`, `translatableTexts`): strings with no `enum`, `format`,
+  `pattern` or reference, tag or asset annotation, lists of them, an Image's `alt`. They go to
+  EW's translation service, `POST https://translate.da.live/translate/google/<org>/<site>`, as
+  form data `data` (HTML, one `<div id="t<n>">` per text, at most 5000 characters a request),
+  `fromlang`, `tolang` (the base language; Chinese keeps its script), with the author's IMS
+  token. The service answers `{ translated }`.
+- **Written:** the copy, `/<location>/<path>.html`, through the SDK as any record. A location
+  that has its own copy is refused, unless its copy is older than the source's (Retranslate),
+  which saves a version of the copy first and stops if it can't. Not on Helix 6 sites.
+- `scripts/translation-rules.mjs` (run by hand, dry run first) adds the same fields as
+  do-not-translate rules to the site's `/.da/translate.json` (`custom-doc-rules` sheet), for EW's
+  own translation app and Multi-site Management.
 
 ## The bridge (page mode)
 

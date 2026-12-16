@@ -161,7 +161,7 @@ class ScInfo extends LitElement {
         <ul>
           ${locales.items.map((l) => html`
             <li>
-              ${l.current || l.state === 'missing' ? html`<span>${l.label}</span>`
+              ${l.current || l.state !== 'own' ? html`<span>${l.label}</span>`
     : html`<a href=${l.url} target="_blank" rel="noopener" title="Open this locale's record in SC Studio">${l.label}</a>`}
               <code>${l.language}</code>
               ${this.renderLocaleState(l)}
