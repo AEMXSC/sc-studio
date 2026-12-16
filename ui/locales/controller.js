@@ -17,16 +17,16 @@
  * Record mode's Locales view (a tool panel view, beside Versions: the record across the site's
  * locations, as Versions is the record over time), the `sc-locales` element (ui/locales). It
  * has a tab only when the record is in one of the site's locations (Multi-site Management's
- * locations sheet), and a dot on its tab while a copy is out of date. The dot is worked out when
- * the record opens and each time the view is shown or a copy is translated, not on each save of
- * the record. Translate puts the source location's record into another location
+ * locations sheet), and a badge on its tab with the count of copies out of date. The badge is
+ * worked out when the record opens and each time the view is shown or a copy is translated, not
+ * on each save of the record. Translate puts the source location's record into another location
  * (adapters/translate.js).
  */
 import { readLocales } from '../../adapters/locales.js';
 import { translateRecord } from '../../adapters/translate.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import { msmAppUrl } from '../../core/routes.js';
-import { outOfDateAlert } from '../../core/model/locations.js';
+import { outOfDateTab } from '../../core/model/locations.js';
 import './locales.js';
 
 /**
@@ -34,8 +34,8 @@ import './locales.js';
  * @param {{ org: string, site: string, path: string }} o.doc
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @param {string} o.token
- * @param {(o: { off: boolean, alert: string }) => void} o.onState the tab's: off when the record
- *   is in no location, its dot's text while a copy is out of date
+ * @param {(o: { off: boolean, badge: string, alert: string }) => void} o.onState the tab's: off
+ *   when the record is in no location, its badge and what it says while a copy is out of date
  * @returns {{ check: () => Promise<void>, render: (container: HTMLElement) => Promise<void> }}
  */
 export default function startLocales({
@@ -45,7 +45,7 @@ export default function startLocales({
   const view = Object.assign(document.createElement('sc-locales'), { msm: msmAppUrl(org, site) });
   let translating = ''; // the path being translated: one at a time, kept across reads
 
-  const report = (rows) => onState({ off: !rows, alert: outOfDateAlert(rows) });
+  const report = (rows) => onState({ off: !rows, ...outOfDateTab(rows) });
 
   async function read() {
     const rows = await readLocales({
@@ -98,7 +98,7 @@ export default function startLocales({
       try {
         report(await readLocales({ doc, daFetch, token }));
       } catch {
-        onState({ off: false, alert: '' });
+        onState({ off: false, ...outOfDateTab(null) });
       }
     },
     /** Draws the view into the tool panel's container, each time it is shown. */

@@ -190,7 +190,7 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       the SDK as Studio saves any record. Field names, choices, references, dates, URLs and image
       sources can't change because they are never sent, so no do-not-translate marks are needed.
       When the source is saved after a copy, the copy shows **Out of date** (also for a
-      location that only rolls out, and as a dot on the Locales tab, worked out when the record
+      location that only rolls out, and as a badge with their count on the Locales tab, EW's menu badge, worked out when the record
       opens, when the tab is shown and after a translation, not on each save) and, where the location translates, **Retranslate**, which
       asks first, saves a version of the copy, then replaces it. Tag, reference and asset fields
       are never sent. A
