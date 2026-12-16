@@ -24,7 +24,7 @@
  */
 import { readLocales } from '../../adapters/locales.js';
 import { translateRecord } from '../../adapters/translate.js';
-import { studioRecordUrl } from '../../adapters/shell.js';
+import { openRecordHere, studioRecordUrl } from '../../adapters/shell.js';
 import { msmAppUrl } from '../../core/routes.js';
 import { outOfDateTab } from '../../core/model/locations.js';
 import './locales.js';
@@ -55,6 +55,8 @@ export default function startLocales({
     view.rows = rows && rows.map((l) => ({ ...l, url: studioRecordUrl(org, site, l.path) }));
     view.busy = translating;
   }
+
+  view.addEventListener('open', (e) => openRecordHere(org, site, e.detail.path));
 
   view.addEventListener('translate', async (e) => {
     const {
