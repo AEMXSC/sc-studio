@@ -141,7 +141,27 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
 8. **Setting Studio up in aem-apps** also changes two files outside the app: the shared SDK
    bundle (`tools/deps/da-sc-sdk`) exports the engine and the HTML codecs, and `.eslintrc.js`
    gets Studio's core and Lit blocks. Both are in the gate's overlay.
-9. **Known rough edges:**
+9. **References need a platform type (prototype in Studio).** Linking one record to another is
+   a must-have in multi-property RFPs (an offer to a property, a page section to an alert).
+   - **Built here, against the SDK's conventions:** `x-reference` is an `x-` vendor
+     annotation, which the schema spec allows and the SDK passes through; the value is a plain
+     string, so records stay valid SDK documents. EW's picker, Open, the References panel, and a
+     resolver (`core/model/references.js`, tested) that returns the record plus its linked
+     records, as headless CMSs return linked entries. See [spec.md](spec.md#resolving-references-prototype).
+   - **For engineering to harden:**
+     - **A reference type in the SDK.** The SDK has shared schemas for `image`, `file` and
+       `metadata` only (0.9.0). A shared `reference` schema (for example `{ "path" }`, plus
+       the allowed models) would let the schema editor, EW's form and validation know about it.
+       Existing `x-reference` strings would need converting, or the SDK would accept both.
+     - **Resolution in delivery.** On Helix 6 a record's `.json` is served directly, so there
+       is no step to resolve links in. Delivery (da-sc, or the Helix 6 JSON route) would add
+       `references`, for example behind a query parameter, with its own caching and
+       invalidation when a linked record is published.
+     - **Integrity.** Renaming or deleting a linked record doesn't update or warn about the
+       records that link to it; the resolver only lists those links as `unresolved`.
+     - Studio's resolver reads from the da-sc worker; a Helix 6 site's records would need the
+       `.json` route instead.
+10. **Known rough edges:**
    - A channel URL that puts `{path}` straight after the host
      (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app
      (`core/model/page-session.js`, behaviour inherited from `main`). App channels are unaffected.

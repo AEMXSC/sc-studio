@@ -70,6 +70,29 @@ Studio reads these from the raw schema; the SDK ignores them (`core/model/annota
 
 Older schemas wrote `"x-semantic-type": "reference"` and `"tags"`; they still read.
 
+### Resolving references (prototype)
+
+A reference stores the linked record's site path. The SC SDK has no reference type, so delivery
+returns the path and each app fetches the linked record itself. `core/model/references.js`
+resolves them the way headless CMSs return linked entries: the record unchanged, plus
+`references` (each linked record by path) and, only when some can't be read, `unresolved`.
+
+```json
+{
+  "metadata": { "schemaName": "wknd-landing-page" },
+  "data": { "sections": [{ "type": "alert", "alert": "/wknd-next/alerts/torres" }] },
+  "references": { "/wknd-next/alerts/torres": { "metadata": { "schemaName": "wknd-trail-alert" }, "data": { "title": "…" } } },
+  "unresolved": [{ "from": "/wknd-next/landing-pages/patagonia-season", "pointer": "/data/sections/3/alert", "path": "/wknd-next/alerts/gone" }]
+}
+```
+
+- Up to three links away (`depth`, default 1), each record read once, a link back to the record
+  ignored, at most 50 linked records per resolve. Only site paths are followed (`isRecordPath`).
+- Linked records are read from delivery on a tier (`adapters/references.js`, the da-sc worker).
+- In Studio: the form's **With references** view (a model with reference fields only) shows the
+  open record resolved two links away, from the live tier. Nothing is saved.
+- Apps that read the path keep working; `references` is additive.
+
 ## The bridge (page mode)
 
 Customer apps load `https://main--sc-studio--aemxsc.aem.live/bridge.js`. It is a classic script
