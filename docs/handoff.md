@@ -159,8 +159,8 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
        invalidation when a linked record is published.
      - **Integrity.** Renaming or deleting a linked record doesn't update or warn about the
        records that link to it; the resolver only lists those links as `unresolved`.
-     - Studio's resolver reads from the da-sc worker; a Helix 6 site's records would need the
-       `.json` route instead.
+     - Studio's resolver reads linked records through the da-sc worker, or, on a Helix 6 site,
+       from the site's own `<path>.json` (no worker converts those).
 10. **Known rough edges:**
    - A channel URL that puts `{path}` straight after the host
      (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app

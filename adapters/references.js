@@ -15,10 +15,20 @@
  */
 /*
  * The linked records a reference resolves to (core/model/references.js): each read as delivery
- * serves it, from the da-sc worker on a tier (public, no sign-in), once per path.
+ * serves it on a tier (public, no sign-in), once per path. A Helix 6 (Source Bus) site keeps a
+ * record as native JSON and serves it itself at `<path>.json`, which the da-sc worker doesn't
+ * convert; any other site's records are read through da-sc.
  */
 import { DA_SC } from '../core/routes.js';
 import { isRecordPath } from '../core/model/references.js';
+
+/** Where a record is delivered: the site's own `<path>.json` on Helix 6, else the da-sc worker. */
+export function deliveryUrl({ org, site }, tier, path, sourceBus) {
+  const encoded = path.split('/').map(encodeURIComponent).join('/');
+  return sourceBus
+    ? `https://main--${site}--${org}.aem.${tier === 'live' ? 'live' : 'page'}${encoded}.json`
+    : `${DA_SC}/${tier}/${org}/${site}${encoded}`;
+}
 
 /**
  * A reader of the site's delivered records for resolveReferences: `(path) => record | null`.
@@ -26,15 +36,15 @@ import { isRecordPath } from '../core/model/references.js';
  * @param {{ org: string, site: string }} site
  * @param {'preview'|'live'} [tier]
  * @param {typeof fetch} [request] injected for tests
+ * @param {boolean|Promise<boolean>} [sourceBus] whether the site is on Helix 6 (version-api.js)
  */
-// eslint-disable-next-line import/prefer-default-export
-export function deliveredRecords({ org, site }, tier = 'live', request = fetch) {
+export function deliveredRecords({ org, site }, tier = 'live', request = fetch, sourceBus = false) {
   const cache = new Map();
   return (path) => {
     if (!isRecordPath(path)) return Promise.resolve(null);
     if (!cache.has(path)) {
-      const url = `${DA_SC}/${tier}/${org}/${site}${path.split('/').map(encodeURIComponent).join('/')}`;
-      cache.set(path, request(url, { cache: 'no-store' })
+      cache.set(path, Promise.resolve(sourceBus)
+        .then((helix6) => request(deliveryUrl({ org, site }, tier, path, helix6), { cache: 'no-store' }))
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null));
     }

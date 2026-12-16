@@ -15,7 +15,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deliveredRecords } from '../../adapters/references.js';
+import { deliveredRecords, deliveryUrl } from '../../adapters/references.js';
 import { DA_SC } from '../../core/routes.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
 
@@ -38,4 +38,21 @@ test('deliveredRecords: missing, failing or non-path values are null, with no re
   assert.equal(fake.calls.length, 2);
   const offline = deliveredRecords({ org: 'acme', site: 'offers' }, 'live', async () => { throw new Error('offline'); });
   assert.equal(await offline('/x'), null);
+});
+
+test('deliveryUrl: Helix 5 sites read through da-sc, unchanged; Helix 6 sites read their own .json', () => {
+  const site = { org: 'acme', site: 'offers' };
+  assert.equal(deliveryUrl(site, 'live', '/alerts/a b', false), `${DA_SC}/live/acme/offers/alerts/a%20b`);
+  assert.equal(deliveryUrl(site, 'live', '/alerts/a b', true), 'https://main--offers--acme.aem.live/alerts/a%20b.json');
+  assert.equal(deliveryUrl(site, 'preview', '/alerts/x', true), 'https://main--offers--acme.aem.page/alerts/x.json');
+});
+
+test('deliveredRecords: a site the probe finds on Helix 6 reads <path>.json; the default stays on da-sc', async () => {
+  const record = json({ metadata: { schemaName: 'alert' }, data: { title: 'A' } });
+  const fake = createFakeFetch([['https://main--offers--acme.aem.live/alerts/x.json', record], [`${DA_SC}/live/acme/offers/alerts/x`, record]]);
+  const helix6 = deliveredRecords({ org: 'acme', site: 'offers' }, 'live', fake.fetch, Promise.resolve(true));
+  assert.equal((await helix6('/alerts/x')).data.title, 'A');
+  const helix5 = deliveredRecords({ org: 'acme', site: 'offers' }, 'live', fake.fetch);
+  assert.equal((await helix5('/alerts/x')).data.title, 'A');
+  assert.deepEqual(fake.calls.map((c) => c.url), ['https://main--offers--acme.aem.live/alerts/x.json', `${DA_SC}/live/acme/offers/alerts/x`]);
 });
