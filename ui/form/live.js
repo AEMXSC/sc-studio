@@ -45,7 +45,6 @@ import './json-view.js';
 await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
 
 const VIEWS = [{ value: 'form', label: 'Editor' }, { value: 'json', label: 'JSON preview' }];
-const REFS_VIEW = { value: 'refs', label: 'With references' };
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
@@ -69,8 +68,9 @@ function resolvedJson(store, doc, daFetch, token) {
 
 /**
  * The JSON preview (optional: only where the page has one): every record opens on its form.
- * `reveal()` turns the Editor | JSON switch on, once the record has loaded. A model with
- * reference fields also gets "With references": the record as delivery would resolve it.
+ * `reveal()` turns the Editor | JSON switch on, once the record has loaded. For a model with
+ * reference fields the preview adds `references`, the linked records as delivery would resolve
+ * them, after the record (as Contentful's delivery adds `includes`).
  */
 function createJsonView({
   els, store, doc, daFetch, token, signal,
@@ -87,14 +87,12 @@ function createJsonView({
   };
   showView('form');
   // the record as Experience Workspace stores it ({ metadata, data }), read-only, coloured as
-  // SC Model Editor colours its Schema view (same tokenizer)
+  // SC Model Editor colours its Schema view (same tokenizer); with its references, if any
   async function showJson() {
     if (!els.json || els.json.hidden) return;
     const request = ++shown; // eslint-disable-line no-plusplus
-    if (view !== 'refs' || !resolve) {
-      els.json.text = JSON.stringify(store.document, null, 2);
-      return;
-    }
+    els.json.text = JSON.stringify(store.document, null, 2);
+    if (!resolve) return;
     const out = await resolve();
     if (request === shown) els.json.text = JSON.stringify(out, null, 2);
   }
@@ -102,7 +100,7 @@ function createJsonView({
     if (!els.json || !els.jsonToggle) return;
     const refs = doc && referenceFields(store.schema).length > 0;
     if (refs) resolve = resolvedJson(store, doc, daFetch, token);
-    els.jsonToggle.items = refs ? [...VIEWS, REFS_VIEW] : VIEWS;
+    els.jsonToggle.items = VIEWS;
     els.jsonToggle.hidden = false;
     els.jsonToggle.addEventListener('change', (e) => {
       showView(e.detail.value);

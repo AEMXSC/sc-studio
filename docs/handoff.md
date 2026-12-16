@@ -161,7 +161,28 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
        records that link to it; the resolver only lists those links as `unresolved`.
      - Studio's resolver reads linked records through the da-sc worker, or, on a Helix 6 site,
        from the site's own `<path>.json` (no worker converts those).
-10. **Known rough edges:**
+10. **Localizing structured content (prototype in Studio, on Multi-site Management).** 20+ locales
+    with fallback is a must-have in multi-property RFPs.
+    - **Built here, on Multi-site Management's own setup:** Studio reads its `locations` sheet
+      (`core/model/locations.js`), shows each record's copy per location in Info (own copy,
+      inherited, not created) with a link to the MSM app, and resolves references in the record's
+      own location first, then up its sources. `core/model/translation-rules.js` and
+      `scripts/translation-rules.mjs` write do-not-translate rules per model to
+      `.da/translate.json` (`custom-doc-rules`); checked with the localization core's DNT
+      engine, only text fields reach translation.
+    - **Found on a test site (`aemxsc/sc-studio-test`), MSM prototype `msm-loc-prototype`:** its
+      Translate sent the whole record to Google without do-not-translate marks. The saved copy had
+      its model name and field names translated (`offer` → `offre`, `title` → `titre`) and
+      no fields left. Records can't be translated safely until translation applies the rules.
+    - **For engineering:**
+      - **Translation must apply `.da/translate.json` rules** (the localization core in
+        aem-apps#96 adds DNT marks from a config; MSM should pass the site's rules), or translate
+        records field by field from the model.
+      - **Helix 6:** MSM doesn't roll out or translate there yet, and the localization core treats
+        JSON as sheets, not `{ metadata, data }` records.
+      - **Fallback is per record, not per field;** sources in another site (`site:/path`) aren't
+        followed by Studio; a linked location needs the MSM content provider in delivery.
+11. **Known rough edges:**
    - A channel URL that puts `{path}` straight after the host
      (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app
      (`core/model/page-session.js`, behaviour inherited from `main`). App channels are unaffected.
