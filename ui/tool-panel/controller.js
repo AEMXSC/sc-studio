@@ -16,7 +16,8 @@
 /*
  * The tool panel on the right of Studio's frame (ui/tool-panel, <sc-tool-panel>), as Experience
  * Workspace's page editor and form have it. Page mode: Properties, Outline, Files, Page and
- * Versions; record mode: Info, Versions and References (its Outline stays beside the form).
+ * Versions; record mode: Info, Versions, Locales and References (its Outline stays beside the
+ * form).
  * It closes from its header; while it is closed, the canvas header shows the button that opens
  * it again, on the view it last showed.
  */
@@ -28,7 +29,8 @@ import './tool-panel.js';
  * @param {HTMLElement} o.header the <sc-canvas-header>: its show-info button reopens the panel
  * @param {{ id: string, label: string, el: HTMLElement, onShow?: () => void }[]} o.views
  *   in tab order; `onShow` draws a view each time it is shown
- * @returns {{ show: (id: string) => void, active: () => string, refresh: () => void }}
+ * @returns {{ show: (id: string) => void, active: () => string, refresh: () => void,
+ *   update: (id: string, o: { off?: boolean, alert?: string }) => void }}
  */
 export default function startTools({ panel, header, views }) {
   views.forEach(({ id, label, el }) => {
@@ -60,5 +62,19 @@ export default function startTools({ panel, header, views }) {
     active: () => panel.active,
     /** Draws the view shown again, when what it shows has changed. */
     refresh: () => { if (!panel.hidden) shown(); },
+    /** Takes a view's tab away (`off`) or gives it back, and sets or clears its tab's dot. */
+    update(id, { off, alert }) {
+      const { el } = views.find((v) => v.id === id) ?? {};
+      if (!el) return;
+      if (off !== undefined) el.toggleAttribute('data-off', off);
+      if (alert) el.dataset.alert = alert;
+      else if (alert !== undefined) delete el.dataset.alert;
+      // a view taken away while shown gives way to the first, without opening a closed panel
+      if (off && panel.active === id) {
+        panel.active = views[0].id;
+        if (!panel.hidden) shown();
+      }
+      panel.requestUpdate();
+    },
   };
 }

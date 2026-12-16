@@ -94,13 +94,18 @@ export function localizedPaths(refPath, recordPath, locations) {
   return [...new Set([...sourceChain(home, locations).map((l) => join(l, rel)), refPath])];
 }
 
+/** How a location gets its copies, from its `actions`: `translate`, `rollout` or '' (neither). */
+const viaOf = (actions) => ['translate', 'rollout'].find((a) => actions.includes(a)) ?? '';
+
 /**
- * The record's copy in each location, as Info › Locales shows it: `[{ label, language, path,
- * current, state, stale?, from? }]`. `state` is `own` (the location has its own copy), `inherited`
- * (it serves its source's: `missingPages: linked`) or `missing`. `stale`: its copy was saved before
- * its source's. `from` (`{ path, language }`): the source's record to translate it from, when the
- * location translates and has no copy yet or a stale one. The open record never gets `from`, so it
- * is never replaced under the author.
+ * The record's copy in each location, as the Locales panel shows it: `[{ label, language, path,
+ * current, state, via, source?, waiting?, stale?, from? }]`. `state` is `own` (the location has its
+ * own copy), `inherited` (it serves its source's: `missingPages: linked`) or `missing`. `via`: how
+ * the location gets its copies (`translate`, `rollout` or ''). `source`: its source location's
+ * label. `waiting`: it has no copy and neither has its source, so there is nothing to make it from
+ * yet. `stale`: its copy was saved before its source's. `from` (`{ path, language }`): the
+ * source's record to translate it from, when the location translates and has no copy yet or a
+ * stale one. The open record never gets `from`, so it is never replaced under the author.
  * @param {{ location: object, path: string, own: boolean, edited: number|null }[]} copies each
  *   counterpart (counterparts()), whether it has its own copy and when that was last saved (ms)
  * @param {string} current the open record's path
@@ -113,17 +118,57 @@ export function localeStates(copies, current, { canTranslate = true } = {}) {
     let state = 'missing';
     if (own) state = 'own';
     else if (location.linked) state = 'inherited';
-    const row = {
-      label: location.label, language: location.language, path, current: path === current, state,
-    };
     const source = copies.find((c) => c.location.path === location.source);
-    if (row.current || !source?.own) return row;
+    const row = {
+      label: location.label,
+      language: location.language,
+      path,
+      current: path === current,
+      state,
+      via: viaOf(location.actions),
+      ...(source && { source: source.location.label }),
+    };
+    if (!source) return row;
+    if (!source.own) return own ? row : { ...row, waiting: true };
     const stale = own && Boolean(edited) && source.edited > edited;
-    const translates = canTranslate && location.actions.includes('translate') && (!own || stale);
+    const translates = !row.current && canTranslate && location.actions.includes('translate')
+      && (!own || stale);
     return {
       ...row,
       ...(stale && { stale }),
       ...(translates && { from: { path: source.path, language: source.location.language } }),
     };
   });
+}
+
+// what an own copy and a missing one are called, by how the location gets its copies
+const VIA = {
+  translate: { own: 'Translated', missing: 'Not translated' },
+  rollout: { own: 'Rolled out', missing: 'Not rolled out' },
+};
+
+/**
+ * A `localeStates` row as the Locales panel badges it: `{ label, tone, hint? }`, the tone as the
+ * record's status has it (ok, warn, muted) plus `info` for the open record; `hint` says what to
+ * do about it, where there is something to do.
+ */
+export function localeBadge(row) {
+  if (row.current) {
+    // the open record is never replaced under the author, but they are told its source moved on
+    const hint = row.stale ? `${row.source} changed after this copy` : '';
+    return { label: 'This record', tone: 'info', ...(hint && { hint }) };
+  }
+  if (row.stale) {
+    const hint = row.from ? `${row.source} changed after this copy`
+      : 'Roll it out again in Multi-site Management';
+    return { label: 'Out of date', tone: 'warn', hint };
+  }
+  if (row.state === 'own') {
+    return { label: VIA[row.via]?.own ?? (row.source ? 'Own copy' : 'Source'), tone: 'ok' };
+  }
+  if (row.state === 'inherited') return { label: `Uses ${row.source}`, tone: 'muted' };
+  const label = VIA[row.via]?.missing ?? 'Not created';
+  if (row.waiting) return { label, tone: 'muted', hint: `Needs ${row.source} first` };
+  if (row.via === 'rollout') return { label, tone: 'muted', hint: 'Roll out in Multi-site Management' };
+  return { label, tone: 'muted' };
 }

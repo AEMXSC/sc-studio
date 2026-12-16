@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 /*
- * Record mode's Info, Versions and References: views of the tool panel
+ * Record mode's Info, Versions, Locales and References: views of the tool panel
  * (ui/tool-panel/controller.js), as the Content Fragment editor's right panel has them. The Info
  * view is the `sc-info` element (ui/info): Basic, the record's details as Experience Workspace
  * shows a file's, and Metadata, the record's own metadata and the model's metadata and governance
@@ -23,10 +23,6 @@
 import versionApi from '../../adapters/version-api.js';
 import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
-import { readLocales } from '../../adapters/locales.js';
-import { translateRecord } from '../../adapters/translate.js';
-import { studioRecordUrl } from '../../adapters/shell.js';
-import { msmAppUrl } from '../../core/routes.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
@@ -48,14 +44,13 @@ const aemEnv = (env) => (env?.lastModified
 async function readDetails({ doc, daFetch, token }) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
-  const [status, versions, listing, locales] = await Promise.all([
+  const [status, versions, listing] = await Promise.all([
     // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
     aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
     versionApi({
       org, site, path, daFetch,
     }).list().catch(() => null),
     readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
-    readLocales({ doc, daFetch, token }).catch(() => null),
   ]);
   const edited = lastModifiedOf(listing, path) ?? null;
   const counts = fileDetails(versions);
@@ -68,11 +63,6 @@ async function readDetails({ doc, daFetch, token }) {
     preview: aemEnv(status?.preview),
     live: aemEnv(status?.live),
     unauthorized: Boolean(status?.unauthorized),
-    // the record in the site's locations (Multi-site Management's locations sheet), if it has any
-    locales: locales && {
-      msm: msmAppUrl(org, site),
-      items: locales.map((l) => ({ ...l, url: studioRecordUrl(org, site, l.path) })),
-    },
   };
 }
 
@@ -87,7 +77,7 @@ async function readDetails({ doc, daFetch, token }) {
  * @param {(container: HTMLElement) => Promise<void>} o.governance renders the model's
  *   metadata and governance forms into the Metadata tab
  * @param {Object<string, { title: string, render: Function }>} o.views the other views
- *   (versions, references): `render(el)` draws one each time it is shown
+ *   (versions, locales, references): `render(el)` draws one each time it is shown
  * @returns {{ id: string, label: string, el: HTMLElement, onShow: () => void }[]} the views,
  *   for the tool panel: Info first
  */
@@ -105,8 +95,6 @@ export default function startInfo({
     governance(forms).catch((error) => forms.append(make('p', { className: 'info-note', textContent: error.message })));
   });
 
-  let translating = ''; // the location being translated: one at a time, kept across refreshes
-
   async function refresh() {
     // what is known now; the rest reads "Checking" until AEM and the history answer
     const known = {
@@ -114,46 +102,8 @@ export default function startInfo({
     };
     info.details = info.details ? { ...info.details, ...known } : known;
     const details = await readDetails({ doc, daFetch, token });
-    const locales = details.locales && { ...details.locales, busy: translating };
-    info.details = { ...known, ...details, locales };
+    info.details = { ...known, ...details };
   }
-
-  // Translate in Info › Locales: the source location's record into another (adapters/translate.js)
-  info.addEventListener('translate', async (e) => {
-    const {
-      path: target, language, from, stale,
-    } = e.detail;
-    const setLocales = (more) => {
-      info.details = { ...info.details, locales: { ...info.details.locales, ...more } };
-    };
-    if (translating) return;
-    translating = target;
-    setLocales({ busy: target, error: '', note: '' });
-    const parseHtml = (h) => new DOMParser().parseFromString(h, 'text/html');
-    const out = await translateRecord({
-      doc,
-      from,
-      to: { path: target, language },
-      overwrite: Boolean(stale),
-      daFetch,
-      token,
-      parseHtml,
-    });
-    translating = '';
-    if (!out.ok) {
-      setLocales({ busy: '', error: out.error });
-      return;
-    }
-    try {
-      await refresh();
-    } catch (error) {
-      setLocales({ busy: '', error: `${target} is saved, but Info couldn't refresh: ${error.message}` });
-      return;
-    }
-    if (out.invalid.length) {
-      setLocales({ note: `${target} is saved; check ${out.invalid.map((p) => p.replace(/^\/data\//, '')).join(', ')}: the translation breaks the model's rules.` });
-    }
-  });
 
   return [
     {

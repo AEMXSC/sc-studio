@@ -86,11 +86,31 @@ test('readLocales: a translated copy older than its source can be translated aga
     path: '/fr/offers/spring',
     current: false,
     state: 'own',
+    via: 'translate',
+    source: 'English',
     from: { path: '/en/offers/spring', language: 'en' },
     stale: true,
   });
   assert.equal((await french(listing(300))).from, undefined, 'saved after the source');
   assert.equal((await french(status(500))).from, undefined, 'its folder can\'t be read');
+});
+
+test('readLocales with publishing: each own copy\'s publish state, from AEM\'s status', async () => {
+  const config = createFakeFetch([[configAt(doc.site), json(CONFIG)]]);
+  const at = (t) => ({ lastModified: new Date(t).toUTCString() });
+  const da = createFakeFetch([
+    [/admin\.hlx\.page\/ping/, status(200)],
+    [/\/source\/acme\/.*\/it\/offers\/spring\.html$/, status(200)],
+    [/admin\.hlx\.page\/status\/acme\/.*\/en\/offers\/spring/, json({ preview: at(2000), live: at(2000) })],
+    [/admin\.hlx\.page\/status\/acme\/.*\/it\/offers\/spring/, status(401)],
+  ]);
+  const rows = await readLocales({
+    doc, daFetch: da.fetch, token: 't', request: config.fetch, publishing: true,
+  });
+  // English is published; Italian's status can't be read, so it shows none; the rest have no copy
+  assert.deepEqual(rows.map((l) => l.publish?.label), ['Published', undefined, undefined, undefined]);
+  const statusCalls = da.calls.filter((c) => /admin\.hlx\.page\/status/.test(c.url));
+  assert.equal(statusCalls.length, 2, 'asked for own copies only');
 });
 
 test('localizedRecords: the record\'s own location first, then the source, then as stored', async () => {

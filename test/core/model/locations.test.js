@@ -103,8 +103,47 @@ test('localeStates: each copy\'s state, whether its source changed, and what can
   ]);
   const opened = localeStates([copy(0, true, 200), copy(2, true, 100)], '/de/offers/spring');
   assert.equal(opened[1].from, undefined, 'the open record is never replaced');
+  assert.equal(opened[1].stale, true, 'but it says its source changed after it');
   const helix6 = localeStates([copy(0, true, 200), copy(1, false)], '/en/offers/spring', { canTranslate: false });
   assert.equal(helix6[1].from, undefined);
   const unknown = localeStates([copy(0, true, 200), copy(2, true, null)], '/en/offers/spring');
   assert.equal(unknown[1].stale, undefined, 'a copy whose save time is unknown isn\'t flagged');
+  assert.deepEqual(rows.map((r) => [r.via, r.source]), [
+    ['', undefined], ['translate', 'English'], ['translate', 'English'], ['rollout', 'English'],
+    ['translate', 'English'],
+  ], 'how each location gets its copies, and from where');
+});
+
+test('localeStates: a location whose source has no copy either waits for it', async () => {
+  const { localeStates } = await import('../../../core/model/locations.js');
+  // fr-ca translates from en-ca, which rolls out from en-us: en-ca has no copy yet
+  const copies = [[0, true, 100], [1, false], [2, false]].map(([i, own, edited = null]) => ({
+    location: locs[i], path: `${locs[i].path}/offers/spring`, own, edited,
+  }));
+  const [, enCa, frCa] = localeStates(copies, '/en-us/offers/spring');
+  assert.equal(enCa.waiting, undefined, 'its source has a copy: it can be rolled out');
+  assert.equal(frCa.waiting, true);
+  assert.equal(frCa.from, undefined, 'nothing to translate from yet');
+  assert.equal(frCa.source, 'en-CA');
+});
+
+test('localeBadge: what each row is called, and what to do about it', async () => {
+  const { localeBadge } = await import('../../../core/model/locations.js');
+  const row = (more) => ({
+    current: false, state: 'own', via: 'translate', source: 'English', ...more,
+  });
+  const from = { path: '/en/offers/spring', language: 'en' };
+  assert.deepEqual(localeBadge(row({ current: true })), { label: 'This record', tone: 'info' });
+  assert.deepEqual(localeBadge(row({ current: true, stale: true })), { label: 'This record', tone: 'info', hint: 'English changed after this copy' });
+  assert.deepEqual(localeBadge(row({})), { label: 'Translated', tone: 'ok' });
+  assert.deepEqual(localeBadge(row({ via: 'rollout' })), { label: 'Rolled out', tone: 'ok' });
+  assert.deepEqual(localeBadge(row({ via: '', source: undefined })), { label: 'Source', tone: 'ok' });
+  assert.deepEqual(localeBadge(row({ via: '' })), { label: 'Own copy', tone: 'ok' });
+  assert.deepEqual(localeBadge(row({ stale: true, from })), { label: 'Out of date', tone: 'warn', hint: 'English changed after this copy' });
+  assert.deepEqual(localeBadge(row({ stale: true, via: 'rollout' })), { label: 'Out of date', tone: 'warn', hint: 'Roll it out again in Multi-site Management' });
+  assert.deepEqual(localeBadge(row({ state: 'inherited' })), { label: 'Uses English', tone: 'muted' });
+  assert.deepEqual(localeBadge(row({ state: 'missing', from })), { label: 'Not translated', tone: 'muted' });
+  assert.deepEqual(localeBadge(row({ state: 'missing', waiting: true })), { label: 'Not translated', tone: 'muted', hint: 'Needs English first' });
+  assert.deepEqual(localeBadge(row({ state: 'missing', via: 'rollout' })), { label: 'Not rolled out', tone: 'muted', hint: 'Roll out in Multi-site Management' });
+  assert.deepEqual(localeBadge(row({ state: 'missing', via: '' })), { label: 'Not created', tone: 'muted' });
 });
