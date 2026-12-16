@@ -67,11 +67,12 @@ class ScToolPanel extends LitElement {
           ${this.views.map((el) => {
     const on = el.dataset.view === this.active;
     const { alert } = el.dataset;
+    const label = el.getAttribute('aria-label');
     return html`<div class="tool-panel-tab-item" data-active=${on}>
               <button type="button" class="tool-panel-tab" aria-pressed=${on} title=${alert || nothing}
-                @click=${() => this.pick(el.dataset.view)}>${el.getAttribute('aria-label')}${alert
-  ? html`<span class="tool-panel-dot" aria-hidden="true"></span><span class="visually-hidden">: ${alert}</span>`
-  : nothing}</button>
+                aria-label=${alert ? `${label}, ${alert}` : nothing}
+                @click=${() => this.pick(el.dataset.view)}>${label}${alert
+  ? html`<span class="tool-panel-dot" aria-hidden="true"></span>` : nothing}</button>
             </div>`;
   })}
         </nav>
