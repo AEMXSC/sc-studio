@@ -34,6 +34,19 @@ export const studioRecordUrl = (org, site, path, { from = '' } = {}) => routes.s
   { from, ew: ewOrigin() },
 );
 
+/**
+ * Opens another record of the site here. A link to it changes only the hash of da.live's address,
+ * which Experience Workspace's shell ignores, and a hash-only change doesn't reload this frame
+ * either: set the hash here, then reload.
+ */
+export function openRecordHere(org, site, path) {
+  const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${path}`;
+  setTimeout(() => {
+    window.history.replaceState(null, '', next);
+    window.location.reload();
+  }, 0);
+}
+
 /** An app page in Studio's page mode, with `record` open in the rail. */
 export const studioPageUrl = (app, record) => routes.studioPageUrl(app, record, host(), ewOrigin());
 

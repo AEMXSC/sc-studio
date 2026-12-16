@@ -29,7 +29,7 @@ import { LitElement, html, nothing } from 'da-lit';
 import { loadStyle } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
-import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
+import { ewOrigin, openRecordHere, studioRecordUrl } from '../../adapters/shell.js';
 import { readListing, readSource } from '../../adapters/site-files.js';
 import { isSourceBus } from '../../adapters/version-api.js';
 import { recordTitle, siblings } from '../../core/model/record-helpers.js';
@@ -91,12 +91,7 @@ function pickRecord({ org, site, path }) {
   return (item, e) => {
     const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
     if (e.button !== 0 || modified || item.path === path) return;
-    const next = `${window.location.pathname}${window.location.search}#/${org}/${site}${item.path}`;
-    // a hash-only change doesn't reload this frame either: set it, then reload
-    setTimeout(() => {
-      window.history.replaceState(null, '', next);
-      window.location.reload();
-    }, 0);
+    openRecordHere(org, site, item.path);
   };
 }
 
