@@ -30,6 +30,8 @@ import { fragmentFields } from '../../core/model/fragments.js';
 import { taxonomySheet } from '../../adapters/site-data.js';
 import imageSource from './image-source.js';
 import { annotatedFields } from '../../core/model/annotations.js';
+import { referenceFields, resolveReferences } from '../../core/model/references.js';
+import { deliveredRecords } from '../../adapters/references.js';
 import { RecordStore } from '../../core/session/store.js';
 import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
@@ -41,30 +43,58 @@ import './json-view.js';
 await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
 
 const VIEWS = [{ value: 'form', label: 'Editor' }, { value: 'json', label: 'JSON preview' }];
+const REFS_VIEW = { value: 'refs', label: 'With references' };
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
 /**
- * The JSON preview (optional: only where the page has one): every record opens on its form.
- * `reveal()` turns the Editor | JSON switch on, once the record has loaded.
+ * The record with its references resolved, as delivery would return it (core/model/references.js):
+ * the linked records read from the live tier, once each per open record.
  */
-function createJsonView({ els, store, signal }) {
-  const showView = (view) => {
+function resolvedJson(store, doc) {
+  const recordOf = deliveredRecords(doc, 'live');
+  const schemaOf = (name) => (name ? store.repository.loadSchema(name) : Promise.resolve(null));
+  return () => resolveReferences(store.document, {
+    schema: store.schema, recordOf, schemaOf, path: doc.path, depth: 2,
+  });
+}
+
+/**
+ * The JSON preview (optional: only where the page has one): every record opens on its form.
+ * `reveal()` turns the Editor | JSON switch on, once the record has loaded. A model with
+ * reference fields also gets "With references": the record as delivery would resolve it.
+ */
+function createJsonView({
+  els, store, doc, signal,
+}) {
+  let view = 'form';
+  let resolve = null;
+  let shown = 0; // the newest request wins when drafts arrive while a resolve is reading
+  const showView = (next) => {
+    view = next;
     if (!els.json) return;
-    els.json.hidden = view !== 'json';
-    els.form.hidden = view === 'json';
+    els.json.hidden = view === 'form';
+    els.form.hidden = view !== 'form';
     if (els.jsonToggle) els.jsonToggle.value = view;
   };
   showView('form');
   // the record as Experience Workspace stores it ({ metadata, data }), read-only, coloured as
   // SC Model Editor colours its Schema view (same tokenizer)
-  function showJson() {
+  async function showJson() {
     if (!els.json || els.json.hidden) return;
-    els.json.text = JSON.stringify(store.document, null, 2);
+    const request = ++shown; // eslint-disable-line no-plusplus
+    if (view !== 'refs' || !resolve) {
+      els.json.text = JSON.stringify(store.document, null, 2);
+      return;
+    }
+    const out = await resolve();
+    if (request === shown) els.json.text = JSON.stringify(out, null, 2);
   }
   function reveal() {
     if (!els.json || !els.jsonToggle) return;
-    els.jsonToggle.items = VIEWS;
+    const refs = doc && referenceFields(store.schema).length > 0;
+    if (refs) resolve = resolvedJson(store, doc);
+    els.jsonToggle.items = refs ? [...VIEWS, REFS_VIEW] : VIEWS;
     els.jsonToggle.hidden = false;
     els.jsonToggle.addEventListener('change', (e) => {
       showView(e.detail.value);
@@ -201,7 +231,9 @@ export async function startLiveForm({
   const offs = [];
   signal.addEventListener('abort', () => offs.forEach((off) => off()));
 
-  const json = createJsonView({ els, store, signal });
+  const json = createJsonView({
+    els, store, doc, signal,
+  });
   offs.push(store.bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
 
   try {
