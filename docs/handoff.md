@@ -219,6 +219,11 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       (`resolveDocState`, da-nx #1100) resolves a path to its `.json` for Preview and Publish
       only for `EDITOR.FORM`.
 
+    Seen on a Helix 6 site (`aemxsc/sc-studio-h6`, 2026-12-16): with `/offers` routed to
+    `/form#`, Browse links its records to `da.live/form#/…` and New offers Folder, Page, Sheet,
+    Structured content, Media, Link; routed to `/app/aemxsc/sc-studio/studio#`, the same records
+    link to `da.live/sheet#/…` and New offers Folder, Page, Sheet, Media, Link.
+
     So on Helix 6, `scripts/setup-site.mjs` routes records folders to EW's form, and records open
     in Studio by its links, or by Studio's own New record (the record switcher). One predicate in
     `editor-path.js`, used in those three places, would let an `editor.path` app edit them:
