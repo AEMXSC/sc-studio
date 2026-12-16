@@ -69,8 +69,12 @@ export default function startTools({ panel, header, views }) {
       if (off !== undefined) el.toggleAttribute('data-off', off);
       if (alert) el.dataset.alert = alert;
       else if (alert !== undefined) delete el.dataset.alert;
-      if (off && panel.active === id) show(views[0].id);
-      else panel.requestUpdate();
+      // a view taken away while shown gives way to the first, without opening a closed panel
+      if (off && panel.active === id) {
+        panel.active = views[0].id;
+        if (!panel.hidden) shown();
+      }
+      panel.requestUpdate();
     },
   };
 }

@@ -103,6 +103,7 @@ test('localeStates: each copy\'s state, whether its source changed, and what can
   ]);
   const opened = localeStates([copy(0, true, 200), copy(2, true, 100)], '/de/offers/spring');
   assert.equal(opened[1].from, undefined, 'the open record is never replaced');
+  assert.equal(opened[1].stale, true, 'but it says its source changed after it');
   const helix6 = localeStates([copy(0, true, 200), copy(1, false)], '/en/offers/spring', { canTranslate: false });
   assert.equal(helix6[1].from, undefined);
   const unknown = localeStates([copy(0, true, 200), copy(2, true, null)], '/en/offers/spring');
@@ -133,6 +134,7 @@ test('localeBadge: what each row is called, and what to do about it', async () =
   });
   const from = { path: '/en/offers/spring', language: 'en' };
   assert.deepEqual(localeBadge(row({ current: true })), { label: 'This record', tone: 'info' });
+  assert.deepEqual(localeBadge(row({ current: true, stale: true })), { label: 'This record', tone: 'info', hint: 'English changed after this copy' });
   assert.deepEqual(localeBadge(row({})), { label: 'Translated', tone: 'ok' });
   assert.deepEqual(localeBadge(row({ via: 'rollout' })), { label: 'Rolled out', tone: 'ok' });
   assert.deepEqual(localeBadge(row({ via: '', source: undefined })), { label: 'Source', tone: 'ok' });

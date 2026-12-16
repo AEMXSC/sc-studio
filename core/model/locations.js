@@ -128,10 +128,11 @@ export function localeStates(copies, current, { canTranslate = true } = {}) {
       via: viaOf(location.actions),
       ...(source && { source: source.location.label }),
     };
-    if (row.current || !source) return row;
+    if (!source) return row;
     if (!source.own) return own ? row : { ...row, waiting: true };
     const stale = own && Boolean(edited) && source.edited > edited;
-    const translates = canTranslate && location.actions.includes('translate') && (!own || stale);
+    const translates = !row.current && canTranslate && location.actions.includes('translate')
+      && (!own || stale);
     return {
       ...row,
       ...(stale && { stale }),
@@ -152,7 +153,11 @@ const VIA = {
  * do about it, where there is something to do.
  */
 export function localeBadge(row) {
-  if (row.current) return { label: 'This record', tone: 'info' };
+  if (row.current) {
+    // the open record is never replaced under the author, but they are told its source moved on
+    const hint = row.stale ? `${row.source} changed after this copy` : '';
+    return { label: 'This record', tone: 'info', ...(hint && { hint }) };
+  }
   if (row.stale) {
     const hint = row.from ? `${row.source} changed after this copy`
       : 'Roll it out again in Multi-site Management';
