@@ -32,7 +32,9 @@ import { isSourceBus } from './version-api.js';
  */
 export async function aemAdminRequest(daFetch, token, route, doc, { method = 'GET', sourceBus } = {}) {
   const bus = sourceBus ?? await isSourceBus(daFetch, doc.org, doc.site);
-  return daFetch(aemAdminUrl(route, doc, bus), {
+  // on Helix 6 a record is its `.json`: AEM takes a path without one for a page's `.md`
+  const at = bus ? { ...doc, path: `${doc.path}.json` } : doc;
+  return daFetch(aemAdminUrl(route, at, bus), {
     method, headers: { 'x-content-source-authorization': `Bearer ${token}` },
   });
 }

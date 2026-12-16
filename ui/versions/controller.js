@@ -20,16 +20,9 @@
  * the record as it is now as a version, so a restore can itself be undone. A copy is kept only
  * when a version is created: the (+) does that, and so does Publish.
  */
-import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { changedFields, versionRows } from '../../core/model/record-helpers.js';
 import versionApi from '../../adapters/version-api.js';
 import './versions.js';
-
-async function versionData(api, url) {
-  const { json, error } = convertHtmlToJson({ html: await api.read(url) });
-  if (error) throw new Error(error);
-  return json;
-}
 
 const fieldChanges = (labelFor, then, now) => changedFields(then, now)
   .map((d) => ({ label: labelFor(d.key), then: d.then, now: d.now }));
@@ -45,21 +38,21 @@ function createSource({
     },
     create,
     async compare(row) {
-      const { data } = await versionData(api, row.url);
+      const { data } = await api.record(row.url);
       return fieldChanges(labelFor, data, draft());
     },
     async changes(before, after) {
       const [then, now] = await Promise.all([
-        versionData(api, before.url).then((j) => j.data),
-        after ? versionData(api, after.url).then((j) => j.data) : draft(),
+        api.record(before.url).then((j) => j.data),
+        after ? api.record(after.url).then((j) => j.data) : draft(),
       ]);
       return fieldChanges(labelFor, then, now);
     },
     async restore(row) {
-      const html = await api.read(row.url);
+      const source = await api.read(row.url);
       if (!await create('Before restore')) throw new Error('Couldn\'t save the current record first, so nothing was restored.');
       // to the store the site reads: Experience Workspace's, or the Source Bus for Helix 6 sites
-      const r = await api.write(html);
+      const r = await api.write(source);
       if (!r.ok) throw new Error(`Couldn't restore (${r.status}).`);
       // the caller redraws its views from the restored record; else Studio reloads from it
       if (onRestored) await onRestored();

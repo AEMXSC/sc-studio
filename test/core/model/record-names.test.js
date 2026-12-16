@@ -43,4 +43,6 @@ test('the folder\'s records: HTML documents only, by name, with their paths', ()
     { name: 'torres', path: '/wknd-next/alerts/torres' },
   ]);
   assert.deepEqual(siblings(null, '/x'), []);
+  const helix6 = [{ name: 'torres', ext: 'json' }, { name: 'index', ext: 'html' }];
+  assert.deepEqual(siblings(helix6, '/a', 'json'), [{ name: 'torres', path: '/a/torres' }], 'a Helix 6 site\'s .json records');
 });

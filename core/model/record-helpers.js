@@ -114,12 +114,13 @@ export function sourceUrl({ org, site }, file, sourceBus) {
  * When Experience Workspace last saved a record (ms), from DA's listing of its folder:
  * undefined if the listing doesn't have it.
  * @param {object[]} listing DA's list of the record's folder
- * @param {string} path the record's path, without .html
+ * @param {string} path the record's path, without its extension
+ * @param {string} [ext] the record's file extension (record-json.js `recordExt`)
  */
-export function lastModifiedOf(listing, path) {
+export function lastModifiedOf(listing, path, ext = 'html') {
   const name = path.slice(path.lastIndexOf('/') + 1);
   return (Array.isArray(listing) ? listing : [])
-    .find((i) => i.name === name && i.ext === 'html')?.lastModified;
+    .find((i) => i.name === name && i.ext === ext)?.lastModified;
 }
 
 /** The top-level fields that differ between two records' data: key, then, now. */
@@ -173,10 +174,13 @@ export function references(entries, path, data) {
   return { usedBy: usedBy.map(row), uses: uses.map(row) };
 }
 
-/** The other records in a folder listing: HTML documents only, by name. */
-export function siblings(listing, folder) {
+/**
+ * The other records in a folder listing: files of the records' extension only (record-json.js
+ * `recordExt`), by name.
+ */
+export function siblings(listing, folder, ext = 'html') {
   return (Array.isArray(listing) ? listing : [])
-    .filter((item) => item?.ext === 'html' && typeof item.name === 'string')
+    .filter((item) => item?.ext === ext && typeof item.name === 'string')
     .map((item) => ({ name: item.name, path: `${folder}/${item.name}` }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -18,15 +18,17 @@
  * the model, only the record's text values (core/model/translation-rules.js: its title and text
  * fields) go to Experience Workspace's translation service, in one request where they fit, and
  * come back into a copy of the source record. Field names, choices, references, dates, URLs and
- * images can't change, since they are never sent. The copy is saved through the SDK, as Studio
- * saves any record (adapters/record-repository.js).
+ * images can't change, since they are never sent. The copy is saved as Studio saves any record
+ * (adapters/record-repository.js): through the SDK, or as JSON on a Helix 6 site.
  *
  * Early access: Multi-site Management will translate records once it applies the rules
  * (docs/handoff.md).
  */
-import { DA_ADMIN, DA_TRANSLATE } from '../core/routes.js';
+import { DA_TRANSLATE } from '../core/routes.js';
 import { translatableTexts, withTranslations } from '../core/model/translation-rules.js';
 import { googleLang, textId, translationBatches } from '../core/model/translation-request.js';
+import { sourceUrl } from '../core/model/record-helpers.js';
+import { recordExt } from '../core/model/record-json.js';
 import { createRecordRepository } from './record-repository.js';
 import { isSourceBus } from './version-api.js';
 import { createEngine } from '../tools/deps/da-sc-sdk/dist/index.js';
@@ -86,16 +88,14 @@ export async function translateRecord({
   const source = repo(from.path);
   const target = repo(to.path);
   try {
-    if (await isSourceBus(daFetch, org, site)) {
-      return { ok: false, error: 'Translating records on Helix 6 sites isn\'t supported yet.' };
-    }
     if (overwrite) {
       if (!await target.createVersion(`Before translating from ${from.path}`)) {
         return { ok: false, error: `Couldn't save a version of ${to.path} first, so it wasn't replaced.` };
       }
     } else {
       // not sourceExists: a check that fails must stop here, not read as "no copy"
-      const there = await daFetch(`${DA_ADMIN}/source/${org}/${site}${to.path}.html`, { method: 'HEAD' });
+      const bus = await isSourceBus(daFetch, org, site);
+      const there = await daFetch(sourceUrl(doc, `${to.path}.${recordExt(bus)}`, bus), { method: 'HEAD' });
       if (there.ok) return { ok: false, error: `${to.path} already has its own copy.` };
     }
     const original = await source.loadRecord();

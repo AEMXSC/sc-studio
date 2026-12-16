@@ -25,8 +25,8 @@ page runs on, so a link keeps the branch.
 
 | What | Where (in the site's EW source) | Written by |
 |---|---|---|
-| A record | `/<path>.html`: the SDK's HTML (`convertJsonToHtml`) of `{ metadata, data }` | `adapters/record-repository.js` |
-| Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor) | n/a |
+| A record | `/<path>.html`: the SDK's HTML (`convertJsonToHtml`) of `{ metadata, data }`. Helix 6 sites: `/<path>.json` on the Source Bus, `{ metadata, data }` as is, without empty data values (blank text, null, empty lists and objects; `0` and `false` kept), as EW's form writes it (da-live #1842). Its status, Preview, Publish and versions are on `<path>.json` too | `adapters/record-repository.js` (`core/model/record-json.js`) |
+| Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor). Helix 6 sites: `<name>.json` on the Source Bus | n/a |
 | Internal metadata (`x-internal` fields) | `/.metadata/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
 | Governance (the model's `x-governance` form) | `/.governance/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
 | Uploaded images | Helix 6 sites: the media bus, kept as `./media_…`; others: where EW's uploader puts them, beside the record | `ui/form/image-source.js` (`postMedia`) |
@@ -118,9 +118,11 @@ the same path in that location.
   form data `data` (HTML, one `<div id="t<n>">` per text, at most 5000 characters a request),
   `fromlang`, `tolang` (the base language; Chinese keeps its script), with the author's IMS
   token. The service answers `{ translated }`.
-- **Written:** the copy, `/<location>/<path>.html`, through the SDK as any record. A location
-  that has its own copy is refused, unless its copy is older than the source's (Retranslate),
-  which saves a version of the copy first and stops if it can't. Not on Helix 6 sites.
+- **Written:** the copy, `/<location>/<path>.html` (`.json` on Helix 6 sites), as Studio saves
+  any record. A location that has its own copy is refused, unless its copy is older than the
+  source's (Retranslate), which saves a version of the copy first and stops if it can't.
+- **Paced:** the Locales panel asks AEM for each copy's status at most 4 at a time and 5
+  requests a second per site (`core/rate-limit.js`), as EW's localization does (da-nx #1134).
 - `scripts/translation-rules.mjs` (run by hand, dry run first) adds the same fields as
   do-not-translate rules to the site's `/.da/translate.json` (`custom-doc-rules` sheet), for EW's
   own translation app and Multi-site Management.

@@ -26,6 +26,16 @@ import {
   counterparts, localeStates, localizedPaths, parseLocations,
 } from '../core/model/locations.js';
 import { publishState } from '../core/model/versions.js';
+import { recordExt } from '../core/model/record-json.js';
+import { createLimiter } from '../core/rate-limit.js';
+
+// one per site, as AEM counts a site's requests
+const limiters = new Map();
+const siteLimiter = ({ org, site }) => {
+  const key = `${org}/${site}`;
+  if (!limiters.has(key)) limiters.set(key, createLimiter());
+  return limiters.get(key);
+};
 
 /** The site's locations, or [] when it has none (or its config can't be read). */
 export const siteLocations = (doc, token, request = fetch) => loadSiteConfig(doc, token, request)
@@ -43,23 +53,22 @@ export async function readLocales({
   const located = counterparts(doc.path, await siteLocations(doc, token, request));
   if (!located.length) return null;
   const bus = await isSourceBus(daFetch, doc.org, doc.site).catch(() => false);
-  const ext = bus ? '.json' : '.html';
+  const limit = siteLimiter(doc);
   const copies = await Promise.all(located.map(async ({ location, path }) => {
-    const own = path === doc.path || await sourceExists(daFetch, doc, `${path}${ext}`, { sourceBus: bus });
-    // when each copy was saved, from EW's listing (Helix 6 keeps no such listing here)
-    const edited = own && !bus ? await createRecordRepository({
+    const own = path === doc.path || await sourceExists(daFetch, doc, `${path}.${recordExt(bus)}`, { sourceBus: bus });
+    // when each copy was saved, from EW's listing
+    const edited = own ? await createRecordRepository({
       org: doc.org, site: doc.site, path, daFetch, token,
     }).lastEdited() : null;
-    // admin.hlx.page for every site, as Info asks it for the open record
+    // paced, as EW's localization asks AEM for each page's status (a preflight and the call)
     const at = { org: doc.org, site: doc.site, path };
     const status = own && publishing
-      ? await aemStatus(daFetch, token, at, { sourceBus: false }) : null;
+      ? await limit(() => aemStatus(daFetch, token, at, { sourceBus: bus }), { cost: 2 }) : null;
     return {
       location, path, own, edited, status,
     };
   }));
-  // Helix 6 records are JSON, which Studio doesn't translate yet
-  const rows = localeStates(copies, doc.path, { canTranslate: !bus });
+  const rows = localeStates(copies, doc.path);
   if (!publishing) return rows;
   return rows.map((row) => {
     const { own, edited, status } = copies.find((c) => c.path === row.path);

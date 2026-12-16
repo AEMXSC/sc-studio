@@ -104,8 +104,6 @@ test('localeStates: each copy\'s state, whether its source changed, and what can
   const opened = localeStates([copy(0, true, 200), copy(2, true, 100)], '/de/offers/spring');
   assert.equal(opened[1].from, undefined, 'the open record is never replaced');
   assert.equal(opened[1].stale, true, 'but it says its source changed after it');
-  const helix6 = localeStates([copy(0, true, 200), copy(1, false)], '/en/offers/spring', { canTranslate: false });
-  assert.equal(helix6[1].from, undefined);
   const unknown = localeStates([copy(0, true, 200), copy(2, true, null)], '/en/offers/spring');
   assert.equal(unknown[1].stale, undefined, 'a copy whose save time is unknown isn\'t flagged');
   assert.deepEqual(rows.map((r) => [r.via, r.source]), [
@@ -141,12 +139,12 @@ test('localeBadge: what each row is called, and what to do about it', async () =
   assert.deepEqual(localeBadge(row({ via: '' })), { label: 'Own copy', tone: 'ok' });
   assert.deepEqual(localeBadge(row({ stale: true, from })), { label: 'Out of date', tone: 'warn', hint: 'English changed after this copy' });
   assert.deepEqual(localeBadge(row({ stale: true, via: 'rollout' })), { label: 'Out of date', tone: 'warn', hint: 'Roll it out again in Multi-site Management' });
-  assert.deepEqual(localeBadge(row({ stale: true })), { label: 'Out of date', tone: 'warn', hint: 'Translate it again in Multi-site Management' }, 'Studio can\'t (Helix 6)');
+  assert.deepEqual(localeBadge(row({ stale: true })), { label: 'Out of date', tone: 'warn', hint: 'Translate it again in Multi-site Management' }, 'Studio can\'t (a source in another site)');
   assert.deepEqual(localeBadge(row({ stale: true, via: '' })), { label: 'Out of date', tone: 'warn', hint: 'English changed after this copy' }, 'neither translates nor rolls out');
   assert.deepEqual(localeBadge(row({ state: 'inherited' })), { label: 'Uses English', tone: 'muted' });
   assert.deepEqual(localeBadge(row({ state: 'inherited', waiting: true })), { label: 'Not translated', tone: 'muted', hint: 'Needs English first' }, 'its source has nothing to serve');
   assert.deepEqual(localeBadge(row({ state: 'inherited', source: undefined, from })), { label: 'Not translated', tone: 'muted' }, 'no source: not "Uses undefined"');
-  assert.deepEqual(localeBadge(row({ state: 'missing' })), { label: 'Not translated', tone: 'muted', hint: 'Translate in Multi-site Management' }, 'Studio can\'t translate it (Helix 6, a source in another site)');
+  assert.deepEqual(localeBadge(row({ state: 'missing' })), { label: 'Not translated', tone: 'muted', hint: 'Translate in Multi-site Management' }, 'Studio can\'t translate it (a source in another site)');
   assert.deepEqual(localeBadge(row({ state: 'missing', from })), { label: 'Not translated', tone: 'muted' });
   assert.deepEqual(localeBadge(row({ state: 'missing', waiting: true })), { label: 'Not translated', tone: 'muted', hint: 'Needs English first' });
   assert.deepEqual(localeBadge(row({ state: 'missing', via: 'rollout' })), { label: 'Not rolled out', tone: 'muted', hint: 'Roll out in Multi-site Management' });
