@@ -42,7 +42,8 @@ In both, each open record has one `RecordStore` (`core/session/store.js`).
    does (an outline's rows, a URL, a channel's address, an annotation's meaning) belongs here.
 2. **The store is the only gateway to a record.** Views call `setField`, `setMetadata`,
    `undo`, `redo`, `publish`, `createVersion` and `close`. They never save or publish
-   themselves.
+   themselves. (Translate writes another location's copy, never the open record, through the
+   repository: `adapters/translate.js`.)
 3. **State goes out on the bus** (`core/session/bus.js`). `*State` channels broadcast and
    replay their last value to late subscribers; `*Event` channels reach only those already
    listening.
@@ -59,7 +60,7 @@ In both, each open record has one `RecordStore` (`core/session/store.js`).
 7. **The SC SDK decides what a record is.** Validation, defaults, the HTML storage format and
    the shared schemas (Image, File) are the SDK's. Studio's annotations (`x-reference`,
    `x-taxonomy`, `x-unique`, `x-translatable`, `"format": "fragment"`) only change how a field
-   is edited; the SDK ignores them.
+   is edited, and what Translate sends; the SDK ignores them.
 
 ## One edit, one save
 

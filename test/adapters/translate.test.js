@@ -148,3 +148,10 @@ test('translateRecord: a copy is replaced only when asked, after a version of it
   assert.match(refused.error, /version/);
   assert.equal(await savedRecord(noVersion), undefined);
 });
+
+test('translateRecord: refuses a Helix 6 site, whose records Studio doesn\'t save yet', async () => {
+  const da = createFakeFetch([[/admin\.hlx\.page\/ping\/acme\/h6/, status(200, { 'x-api-upgrade-available': 'true' })]]);
+  const out = await translateRecord({ ...base(da.fetch, service()), doc: { org: 'acme', site: 'h6' } });
+  assert.match(out.error, /Helix 6/);
+  assert.equal(da.calls.some((c) => c.opts.method === 'POST'), false);
+});

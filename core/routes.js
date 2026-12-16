@@ -34,7 +34,10 @@ export const DA_SC = 'https://da-sc.adobeaem.workers.dev';
 /** Experience Workspace's translation service (Google), as its translation app calls it. */
 export const DA_TRANSLATE = 'https://translate.da.live';
 
-/** Multi-site Management (aem-apps): rollout and translation across a site's locations. */
+/**
+ * Multi-site Management (aem-apps): rollout and translation across a site's locations. Served
+ * from aem-apps' `msm-next` branch, as its README gives the app; move to main when it ships there.
+ */
 export const msmAppUrl = (org, site) => `https://da.live/app/adobe-rnd/aem-apps/tools/apps/msm-next/msm-next?ref=msm-next#/${org}/${site}`;
 
 /** Where a site page opens in the app: the same path, index as /. */

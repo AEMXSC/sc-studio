@@ -30,7 +30,7 @@
  *                   dnt col 2 if col 1 equals "layout", "alert"  (the fields that aren't text)
  *
  * A text field is a string (or a list of strings) with no `enum`, `format`, `pattern` (codes, IDs,
- * URLs) or `x-reference`, and an image's alt. When the model marks any field
+ * URLs), reference, tag or asset annotation, and an image's alt. When the model marks any field
  * `"x-translatable": true`, only marked fields translate.
  *
  * The same fields, as values: translatableTexts lists a record's title and text values, and
@@ -54,10 +54,18 @@ function anyMarked(node, seen = new Set()) {
   return Object.values(node).some((v) => anyMarked(v, seen));
 }
 
-const isText = (n) => n?.type === 'string' && !n.enum && !n.format && !n.pattern && !n['x-reference'];
+// annotations that make a string something other than text: a reference, tags, an asset's URL
+const NOT_TEXT = ['reference', 'tags', 'asset'];
+const annotated = (n) => Boolean(n?.['x-reference'] || n?.['x-taxonomy'] || NOT_TEXT.includes(n?.['x-semantic-type']));
+const isText = (n) => n?.type === 'string' && !n.enum && !n.format && !n.pattern && !annotated(n);
 
-/** The model's components by reference, and whether a field translates (x-translatable mode). */
-function reader(schema) {
+/**
+ * The model's components by reference, and each field's kind for translation: `image` (a shared
+ * Image; `alt` says whether its alt translates), `shared` (another shared schema), `text`,
+ * `texts` (a list of text), `object`, `objects` (a list of objects) or `fixed` (not
+ * translated). One reading for translationRules and translatableTexts, so they agree.
+ */
+function modelReader(schema) {
   const defs = schema?.$defs ?? schema?.definitions ?? {};
   // one object per component, so a component inside itself is recognised
   const deref = (n) => {
@@ -66,7 +74,32 @@ function reader(schema) {
   };
   const marked = anyMarked(schema);
   const allowed = (...nodes) => !marked || nodes.some((n) => n?.['x-translatable'] === true);
-  return { deref, allowed };
+  const field = (raw) => {
+    const node = deref(raw);
+    const item = node?.type === 'array' ? deref(node.items) : null;
+    const ref = raw?.$ref ?? '';
+    const free = allowed(raw, node) && !annotated(raw) && !annotated(node);
+    let kind = 'fixed';
+    if (ref.startsWith(SHARED)) kind = ref.includes(IMAGE) ? 'image' : 'shared';
+    else if (isText(node) && free) kind = 'text';
+    else if (isText(item) && free) kind = 'texts';
+    else if (node?.type === 'object') kind = 'object';
+    else if (item?.type === 'object') kind = 'objects';
+    return {
+      kind, node, item, alt: kind === 'image' && allowed(raw),
+    };
+  };
+  return { deref, field };
+}
+
+const quote = (k) => `"${String(k).toLowerCase()}"`;
+const nameable = (k) => !/["\s]/.test(k); // a rule can't name a key with a space or a quote
+
+/** A block's rule for the keys it doesn't translate: by name, or its whole value column. */
+function valueRule(block, keys) {
+  if (!keys.length) return [];
+  if (!keys.every(nameable)) return [{ block, rule: 'dnt col 2' }];
+  return [{ block, rule: `dnt col 2 if col 1 equals ${keys.map(quote).join(', ')}` }];
 }
 
 /**
@@ -76,44 +109,32 @@ function reader(schema) {
  * @returns {{ block: string, rule: string }[]}
  */
 export function translationRules(schemaName, schema) {
-  const { deref, allowed } = reader(schema);
+  const { deref, field } = modelReader(schema);
   const blocks = new Map(); // block -> keys whose values aren't translated
   const visiting = new Set();
+  const keep = (block, keys) => blocks.set(block, new Set([...(blocks.get(block) ?? []), ...keys]));
 
   const visitObject = (block, node) => {
     if (visiting.has(node)) return; // a component inside itself
     visiting.add(node);
-    const dnt = blocks.get(block) ?? new Set();
-    blocks.set(block, dnt);
+    keep(block, []);
     Object.entries(node.properties ?? {}).forEach(([key, raw]) => {
-      const child = deref(raw);
-      const shared = (raw?.$ref ?? '').startsWith(SHARED);
-      if (shared) {
-        dnt.add(key);
-        const alt = raw.$ref.includes(IMAGE) && allowed(raw) ? [] : ['alt'];
-        const set = blocks.get(blockName(key)) ?? new Set();
-        ['src', ...alt].forEach((k) => set.add(k));
-        blocks.set(blockName(key), set);
-        return;
-      }
-      const item = child?.type === 'array' ? deref(child.items) : null;
-      if (isText(child) && allowed(raw, child)) return;
-      if (item && isText(item) && allowed(raw, child)) return; // a list of text
-      dnt.add(key);
-      if (child?.type === 'object') visitObject(blockName(key), child);
-      if (item?.type === 'object') visitObject(blockName(key), item);
+      const {
+        kind, node: child, item, alt,
+      } = field(raw);
+      if (kind === 'text' || kind === 'texts') return;
+      keep(block, [key]);
+      if (kind === 'image' || kind === 'shared') keep(blockName(key), alt ? ['src'] : ['src', 'alt']);
+      if (kind === 'object') visitObject(blockName(key), child);
+      if (kind === 'objects') visitObject(blockName(key), item);
     });
     visiting.delete(node);
   };
 
   visitObject(schemaName, deref(schema) ?? {});
-  const quote = (k) => `"${String(k).toLowerCase()}"`;
   return [
     { block: 'da-form', rule: 'do not translate' },
-    ...[...blocks].flatMap(([block, keys]) => [
-      { block, rule: 'dnt col 1' },
-      ...(keys.size ? [{ block, rule: `dnt col 2 if col 1 equals ${[...keys].filter((k) => !/["\s]/.test(k)).map(quote).join(', ')}` }] : []),
-    ]),
+    ...[...blocks].flatMap(([block, keys]) => [{ block, rule: 'dnt col 1' }, ...valueRule(block, [...keys])]),
   ];
 }
 
@@ -130,35 +151,26 @@ const listOf = (v) => (Array.isArray(v) ? v : []);
  * @returns {{ pointer: string, text: string, rich: boolean }[]}
  */
 export function translatableTexts(document, schema) {
-  const { deref, allowed } = reader(schema);
-  const texts = [];
-  const add = (pointer, value, node) => {
-    if (typeof value !== 'string' || !value.trim()) return;
-    texts.push({ pointer, text: value, rich: node?.['x-semantic-type'] === 'rich-text' });
-  };
+  const { deref, field } = modelReader(schema);
+  const text = (pointer, value, node) => (typeof value === 'string' && value.trim()
+    ? [{ pointer, text: value, rich: node?.['x-semantic-type'] === 'rich-text' }] : []);
   const visit = (node, value, at) => {
-    if (!value || typeof value !== 'object') return; // the data walks the model, so this ends
-    Object.entries(node?.properties ?? {}).forEach(([key, raw]) => {
-      const child = deref(raw);
+    if (!value || typeof value !== 'object') return []; // the data walks the model, so this ends
+    return Object.entries(node?.properties ?? {}).flatMap(([key, raw]) => {
+      const {
+        kind, node: child, item, alt,
+      } = field(raw);
       const p = `${at}/${escapeKey(key)}`;
       const v = value[key];
-      const item = child?.type === 'array' ? deref(child.items) : null;
-      if ((raw?.$ref ?? '').startsWith(SHARED)) {
-        if (raw.$ref.includes(IMAGE) && allowed(raw)) add(`${p}/alt`, v?.alt);
-      } else if (isText(child) && allowed(raw, child)) {
-        add(p, v, child);
-      } else if (item && isText(item) && allowed(raw, child)) {
-        listOf(v).forEach((x, i) => add(`${p}/${i}`, x, item));
-      } else if (child?.type === 'object') {
-        visit(child, v, p);
-      } else if (item?.type === 'object') {
-        listOf(v).forEach((x, i) => visit(item, x, `${p}/${i}`));
-      }
+      if (kind === 'image') return alt ? text(`${p}/alt`, v?.alt) : [];
+      if (kind === 'text') return text(p, v, child);
+      if (kind === 'texts') return listOf(v).flatMap((x, i) => text(`${p}/${i}`, x, item));
+      if (kind === 'object') return visit(child, v, p);
+      if (kind === 'objects') return listOf(v).flatMap((x, i) => visit(item, x, `${p}/${i}`));
+      return [];
     });
   };
-  add('/metadata/title', document?.metadata?.title);
-  visit(deref(schema), document?.data, '/data');
-  return texts;
+  return [...text('/metadata/title', document?.metadata?.title), ...visit(deref(schema), document?.data, '/data')];
 }
 
 const setAt = (value, [key, ...rest], text) => {

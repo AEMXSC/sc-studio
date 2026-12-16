@@ -153,3 +153,42 @@ test('withTranslations: puts each text back at its pointer, leaving the record u
   assert.deepEqual(fr.data.cta, { label: 'fr:Book now', href: 'https://x.test/book' });
   assert.equal(withTranslations({ data: { 'a/b': 'x' } }, [{ pointer: '/data/a~1b', text: 'y' }]).data['a/b'], 'y');
 });
+
+test('translatableTexts and translationRules: tags, references and asset URLs are not text', async () => {
+  const { translatableTexts } = await import('../../../core/model/translation-rules.js');
+  const schema = {
+    type: 'object',
+    properties: {
+      headline: { type: 'string' },
+      areas: { type: 'array', 'x-taxonomy': { category: 'areas' }, items: { type: 'string' } },
+      related: { type: 'array', 'x-reference': { schemas: ['offer'] }, items: { type: 'string' } },
+      hero: { type: 'string', 'x-semantic-type': 'asset' },
+      link: { type: 'string', 'x-semantic-type': 'reference' },
+    },
+  };
+  const doc = {
+    data: {
+      headline: 'Hi', areas: ['surf'], related: ['/en/offers/a'], hero: 'https://x.test/a.jpg', link: '/en/b',
+    },
+  };
+  assert.deepEqual(translatableTexts(doc, schema).map((t) => t.pointer), ['/data/headline']);
+  assert.deepEqual(rulesOf(translationRules('page', schema)).page, ['dnt col 1', 'dnt col 2 if col 1 equals "areas", "related", "hero", "link"']);
+});
+
+test('translationRules: a key a rule can\'t name keeps the block\'s whole value column', () => {
+  const schema = { type: 'object', properties: { title: { type: 'string' }, 'start date': { type: 'string', format: 'date' } } };
+  assert.deepEqual(rulesOf(translationRules('event', schema)).event, ['dnt col 1', 'dnt col 2']);
+});
+
+test('blockName: matches the blocks the SDK writes', async () => {
+  const { createEngine, convertJsonToHtml } = await import('../../../tools/deps/da-sc-sdk/dist/index.js');
+  const keys = ['heroImage', 'Call to action', 'metadata'];
+  const schema = {
+    type: 'object',
+    properties: Object.fromEntries(keys.map((k) => [k, { type: 'object', properties: { a: { type: 'string' } } }])),
+  };
+  const data = Object.fromEntries(keys.map((k) => [k, { a: 'x' }]));
+  const st = createEngine({ schema, document: { metadata: { schemaName: 'page' }, data }, onChange() {} }).getState();
+  const { html } = convertJsonToHtml({ json: st.document, model: st.model });
+  keys.forEach((k) => assert.match(html, new RegExp(`class="${blockName(k)}[ "]`), k));
+});

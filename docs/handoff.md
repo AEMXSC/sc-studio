@@ -186,8 +186,10 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       one request where they fit, and come back into a copy of the source record, saved through
       the SDK as Studio saves any record. Field names, choices, references, dates, URLs and image
       sources can't change because they are never sent, so no do-not-translate marks are needed.
-      When the source is saved after a copy, the copy shows **Source changed** and
-      **Retranslate**, which asks first, saves a version of the copy, then replaces it. A
+      When the source is saved after a copy, the copy shows **Source changed** (also for a
+      location that only rolls out) and, where the location translates, **Retranslate**, which
+      asks first, saves a version of the copy, then replaces it. Tag, reference and asset fields
+      are never sent. A
       translation that breaks a model rule (too long) is saved and named for the author to fix.
       It reuses MSM's `locations` setup, not MSM's code. Not yet: Helix 6 records (Studio doesn't
       save records there yet); keeping edits made in a copy when it is retranslated.

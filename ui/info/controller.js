@@ -105,13 +105,17 @@ export default function startInfo({
     governance(forms).catch((error) => forms.append(make('p', { className: 'info-note', textContent: error.message })));
   });
 
+  let translating = ''; // the location being translated: one at a time, kept across refreshes
+
   async function refresh() {
     // what is known now; the rest reads "Checking" until AEM and the history answer
     const known = {
       title: title(), location: `/${org}/${site}${path}`, model, metadata: metadata(),
     };
     info.details = info.details ? { ...info.details, ...known } : known;
-    info.details = { ...known, ...await readDetails({ doc, daFetch, token }) };
+    const details = await readDetails({ doc, daFetch, token });
+    const locales = details.locales && { ...details.locales, busy: translating };
+    info.details = { ...known, ...details, locales };
   }
 
   // Translate in Info › Locales: the source location's record into another (adapters/translate.js)
@@ -122,15 +126,30 @@ export default function startInfo({
     const setLocales = (more) => {
       info.details = { ...info.details, locales: { ...info.details.locales, ...more } };
     };
+    if (translating) return;
+    translating = target;
     setLocales({ busy: target, error: '', note: '' });
+    const parseHtml = (h) => new DOMParser().parseFromString(h, 'text/html');
     const out = await translateRecord({
-      doc, from, to: { path: target, language }, overwrite: Boolean(stale), daFetch, token,
+      doc,
+      from,
+      to: { path: target, language },
+      overwrite: Boolean(stale),
+      daFetch,
+      token,
+      parseHtml,
     });
+    translating = '';
     if (!out.ok) {
       setLocales({ busy: '', error: out.error });
       return;
     }
-    await refresh();
+    try {
+      await refresh();
+    } catch (error) {
+      setLocales({ busy: '', error: `${target} is saved, but Info couldn't refresh: ${error.message}` });
+      return;
+    }
     if (out.invalid.length) {
       setLocales({ note: `${target} is saved; check ${out.invalid.map((p) => p.replace(/^\/data\//, '')).join(', ')}: the translation breaks the model's rules.` });
     }
