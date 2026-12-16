@@ -23,7 +23,8 @@
  * `rows`: core/model/locations.js `localeStates`, each with `url` (its address in Studio) and, for
  * an own copy, `publish` ({ label, tone }); null while loading. `busy`: the path being
  * translated. `error`, `note`: the last translation's. `msm`: Multi-site Management's address.
- * Fires `translate` with the row as `detail`.
+ * Fires `translate` with the row as `detail`, and `open` with the row on a plain click of a
+ * copy's name.
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { badge, buttons, loadStyle } from '../shared/styles.js';
@@ -54,6 +55,13 @@ class ScLocales extends LitElement {
   translate(l) {
     this._confirm = '';
     this.dispatchEvent(new CustomEvent('translate', { detail: l }));
+  }
+
+  /** A plain click on a copy's name asks to open it here; a modified one opens a tab as usual. */
+  open(l, e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    this.dispatchEvent(new CustomEvent('open', { detail: l }));
   }
 
   /** Translate (no copy yet), or Retranslate (an older copy), which asks first. */
@@ -87,7 +95,8 @@ class ScLocales extends LitElement {
   renderRow(l) {
     const s = localeBadge(l);
     const name = l.current || l.state !== 'own' ? html`<span class="name">${l.label}</span>`
-      : html`<a class="name" href=${l.url} target="_top" title="Open ${l.path}">${l.label}</a>`;
+      : html`<a class="name" href=${l.url} target="_top" title="Open ${l.path}"
+          @click=${(e) => this.open(l, e)}>${l.label}</a>`;
     return html`<li class="locale">
       <div class="head">${name} <code>${l.language}</code></div>
       <div class="action">${this.renderAction(l)}</div>
