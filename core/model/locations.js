@@ -184,9 +184,12 @@ export function localeBadge(row) {
   return { label, tone: 'muted' };
 }
 
-/** What the Locales tab's dot says while copies are out of date: '' when none is. */
-export function outOfDateAlert(rows) {
+/**
+ * The Locales tab's badge while copies are out of date: `badge`, the count it shows, and
+ * `alert`, what it says to a screen reader. Both '' when none is.
+ */
+export function outOfDateTab(rows) {
   const n = (rows ?? []).filter((row) => row.stale).length;
-  if (!n) return '';
-  return `${n} ${n === 1 ? 'copy' : 'copies'} out of date`;
+  if (!n) return { badge: '', alert: '' };
+  return { badge: String(n), alert: `${n} ${n === 1 ? 'copy' : 'copies'} out of date` };
 }

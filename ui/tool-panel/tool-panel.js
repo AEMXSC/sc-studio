@@ -22,8 +22,10 @@
  * few and always shown.
  *
  * Children: one element per view, with `data-view` (its id) and `aria-label` (its tab).
- * `setTab(id, { off, alert })` takes a view's tab away or gives it back, and puts a dot on it
- * while `alert` says why (as EW's notification dots). `active`: the id of the view shown. Fires
+ * `setTab(id, { off, badge, alert })` takes a view's tab away or gives it back, and puts a badge
+ * on it showing `badge` (EW's menu badge, da-nx nx2 shared/menu `.menu-item-badge`, an option of
+ * nx-menu's items rather than an element of its own), with `alert` as what it says to a screen
+ * reader. `active`: the id of the view shown. Fires
  * `view` ({ id }) when a tab is picked, and `close`.
  */
 import { LitElement, html, nothing } from 'da-lit';
@@ -55,13 +57,15 @@ class ScToolPanel extends LitElement {
     });
   }
 
-  /** A view's tab: `off` takes it away (or gives it back), `alert` sets or clears its dot. */
-  setTab(id, { off, alert }) {
+  /** A view's tab: `off` takes it away (or gives it back); `badge` and `alert` set or clear it. */
+  setTab(id, { off, badge, alert }) {
     const el = [...this.children].find((c) => c.dataset.view === id);
     if (!el) return;
     if (off !== undefined) el.toggleAttribute('data-off', off);
-    if (alert) el.dataset.alert = alert;
-    else if (alert !== undefined) delete el.dataset.alert;
+    Object.entries({ badge, alert }).forEach(([key, value]) => {
+      if (value) el.dataset[key] = value;
+      else if (value !== undefined) delete el.dataset[key];
+    });
     this.requestUpdate();
   }
 
@@ -77,13 +81,13 @@ class ScToolPanel extends LitElement {
         <nav class="tool-panel-tabs" aria-label="Panels">
           ${this.views.map((el) => {
     const on = el.dataset.view === this.active;
-    const { alert } = el.dataset;
+    const { badge, alert } = el.dataset;
     const label = el.getAttribute('aria-label');
     return html`<div class="tool-panel-tab-item" data-active=${on}>
               <button type="button" class="tool-panel-tab" aria-pressed=${on}
-                aria-label=${alert ? `${label}, ${alert}` : nothing}
-                @click=${() => this.pick(el.dataset.view)}>${label}${alert
-  ? html`<span class="tool-panel-dot" aria-hidden="true"></span>` : nothing}</button>
+                aria-label=${badge && alert ? `${label}, ${alert}` : nothing}
+                @click=${() => this.pick(el.dataset.view)}>${label}${badge
+  ? html`<span class="tool-panel-badge" aria-hidden="true">${badge}</span>` : nothing}</button>
             </div>`;
   })}
         </nav>

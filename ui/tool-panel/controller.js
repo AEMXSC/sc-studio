@@ -30,7 +30,7 @@ import './tool-panel.js';
  * @param {{ id: string, label: string, el: HTMLElement, onShow?: () => void }[]} o.views
  *   in tab order; `onShow` draws a view each time it is shown
  * @returns {{ show: (id: string) => void, active: () => string, refresh: () => void,
- *   update: (id: string, o: { off?: boolean, alert?: string }) => void }}
+ *   update: (id: string, o: { off?: boolean, badge?: string, alert?: string }) => void }}
  */
 export default function startTools({ panel, header, views }) {
   views.forEach(({ id, label, el }) => {
@@ -62,7 +62,7 @@ export default function startTools({ panel, header, views }) {
     active: () => panel.active,
     /** Draws the view shown again, when what it shows has changed. */
     refresh: () => { if (!panel.hidden) shown(); },
-    /** Takes a view's tab away (`off`) or gives it back, and sets or clears its tab's dot. */
+    /** Takes a view's tab away (`off`) or gives it back, and sets or clears its tab's badge. */
     update(id, tab) {
       panel.setTab(id, tab);
       // a view taken away while shown gives way to the first, without opening a closed panel

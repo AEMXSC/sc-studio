@@ -153,10 +153,13 @@ test('localeBadge: what each row is called, and what to do about it', async () =
   assert.deepEqual(localeBadge(row({ state: 'missing', via: '' })), { label: 'Not created', tone: 'muted' });
 });
 
-test('outOfDateAlert: what the Locales tab\'s dot says, or nothing', async () => {
-  const { outOfDateAlert } = await import('../../../core/model/locations.js');
-  assert.equal(outOfDateAlert([{ stale: true }, {}]), '1 copy out of date');
-  assert.equal(outOfDateAlert([{ stale: true }, { stale: true }]), '2 copies out of date');
-  assert.equal(outOfDateAlert([{}]), '');
-  assert.equal(outOfDateAlert(null), '', 'no locales');
+test('outOfDateTab: the Locales tab\'s badge and what it says, or nothing', async () => {
+  const { outOfDateTab } = await import('../../../core/model/locations.js');
+  assert.deepEqual(outOfDateTab([{ stale: true }, {}]), { badge: '1', alert: '1 copy out of date' });
+  assert.deepEqual(
+    outOfDateTab([{ stale: true }, { stale: true }]),
+    { badge: '2', alert: '2 copies out of date' },
+  );
+  assert.deepEqual(outOfDateTab([{}]), { badge: '', alert: '' });
+  assert.deepEqual(outOfDateTab(null), { badge: '', alert: '' }, 'no locales');
 });
