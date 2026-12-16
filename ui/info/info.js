@@ -49,6 +49,9 @@ const COPIED_MS = 1500;
  * @property {{ at: string, by: string, url: string } | null} [preview] null: not previewed
  * @property {{ at: string, by: string, url: string } | null} [live] null: not published
  * @property {boolean} [unauthorized] AEM's status couldn't be read
+ * @property {{ msm: string, items: { label: string, language: string, path: string,
+ *   url: string, current: boolean, state: 'own'|'inherited'|'missing' }[] } | null} [locales]
+ *   the record in each of the site's locations; null when the site has none
  * @property {{ schemaName: string, title: string }} metadata the record's own (Metadata tab)
  */
 
@@ -57,6 +60,12 @@ const stamp = (at) => {
   const { date, time } = dateParts(at);
   return `${date} ${time}`;
 };
+const LOCALE_STATE = {
+  own: { label: 'Own copy', tone: 'ok' },
+  inherited: { label: 'Inherited', tone: 'warn' },
+  missing: { label: 'Not created', tone: 'muted' },
+};
+
 const byline = (v) => (v ? html`${stamp(v.at)}${v.by ? html` <span class="by">${v.by}</span>` : nothing}` : '—');
 
 class ScInfo extends LitElement {
@@ -111,6 +120,25 @@ class ScInfo extends LitElement {
       </div>`;
   }
 
+  renderLocales() {
+    const { locales } = this.details;
+    if (!locales) return nothing;
+    return html`
+      <div class="locales">
+        <p class="title">Locales</p>
+        <ul>
+          ${locales.items.map((l) => html`
+            <li>
+              ${l.current || l.state === 'missing' ? html`<span>${l.label}</span>`
+    : html`<a href=${l.url} target="_blank" rel="noopener" title="Open this locale's record in SC Studio">${l.label}</a>`}
+              <code>${l.language}</code>
+              <span class="status ${LOCALE_STATE[l.state].tone}">${l.current ? 'This record' : LOCALE_STATE[l.state].label}</span>
+            </li>`)}
+        </ul>
+        <p><a href=${locales.msm} target="_blank" rel="noopener">Roll out or translate in Multi-site Management</a></p>
+      </div>`;
+  }
+
   renderBasic() {
     const d = this.details;
     const row = (label, value) => html`<div><p class="title">${label}</p><p>${value}</p></div>`;
@@ -131,7 +159,8 @@ class ScInfo extends LitElement {
         ${row('Last modified', checking(d.edited, (at) => (at ? stamp(at) : '—')))}
         ${this.renderAem('preview', 'Previewed', 'Not previewed', 'Open preview')}
         ${this.renderAem('live', 'Published', 'Not published', 'Open published page')}
-      </div>`;
+      </div>
+      ${this.renderLocales()}`;
   }
 
   renderMetadata() {

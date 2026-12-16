@@ -155,3 +155,27 @@ slot[hidden] {
   height: 18px;
   fill: currentcolor;
 }
+
+/* the record in the site's locations: one row per location, its state as a status badge */
+.locales {
+  margin-top: var(--s2-spacing-300);
+}
+
+.locales .title {
+  color: var(--s2-gray-700);
+}
+
+.locales ul {
+  display: grid;
+  gap: var(--s2-spacing-100);
+  margin: var(--s2-spacing-100) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.locales li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2-spacing-100);
+}

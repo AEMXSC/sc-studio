@@ -23,6 +23,9 @@
 import versionApi from '../../adapters/version-api.js';
 import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
+import { readLocales } from '../../adapters/locales.js';
+import { studioRecordUrl } from '../../adapters/shell.js';
+import { msmAppUrl } from '../../core/routes.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
@@ -44,13 +47,14 @@ const aemEnv = (env) => (env?.lastModified
 async function readDetails({ doc, daFetch, token }) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
-  const [status, versions, listing] = await Promise.all([
+  const [status, versions, listing, locales] = await Promise.all([
     // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
     aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
     versionApi({
       org, site, path, daFetch,
     }).list().catch(() => null),
     readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
+    readLocales({ doc, daFetch, token }).catch(() => null),
   ]);
   const edited = lastModifiedOf(listing, path) ?? null;
   const counts = fileDetails(versions);
@@ -63,6 +67,11 @@ async function readDetails({ doc, daFetch, token }) {
     preview: aemEnv(status?.preview),
     live: aemEnv(status?.live),
     unauthorized: Boolean(status?.unauthorized),
+    // the record in the site's locations (Multi-site Management's locations sheet), if it has any
+    locales: locales && {
+      msm: msmAppUrl(org, site),
+      items: locales.map((l) => ({ ...l, url: studioRecordUrl(org, site, l.path) })),
+    },
   };
 }
 

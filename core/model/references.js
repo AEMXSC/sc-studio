@@ -93,7 +93,9 @@ export async function resolveReferences(document, {
     // eslint-disable-next-line no-await-in-loop
     const read = await Promise.all(fresh.map(readOne));
     read.filter(([, rec]) => rec).forEach(([p, rec]) => {
-      references[p] = { metadata: rec.metadata ?? {}, data: rec.data ?? {} };
+      // a record found in another location than the stored path says where (adapters/locales.js)
+      const from = rec.path && rec.path !== p ? { path: rec.path } : {};
+      references[p] = { ...from, metadata: rec.metadata ?? {}, data: rec.data ?? {} };
     });
     links.filter((l) => seen.has(l.path) && l.path !== path && !references[l.path])
       .forEach((l) => unresolved.push({ from: l.from, pointer: l.pointer, path: l.path }));
