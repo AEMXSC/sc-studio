@@ -33,7 +33,7 @@
   <text class="name" x="270" y="84">Tool panel</text>
   <text class="note" x="270" y="102">sc-tool-panel (tools.js)</text>
   <text class="note" x="270" y="118">Properties, Outline, Files, Page,</text>
-  <text class="note" x="270" y="134">Info, Versions, References</text>
+  <text class="note" x="270" y="134">Info, Versions, Locales, References</text>
   <rect class="box" x="470" y="62" width="204" height="82" rx="6"/>
   <text class="name" x="482" y="84">Header and Outline</text>
   <text class="note" x="482" y="102">sc-canvas-header, sc-outline,</text>

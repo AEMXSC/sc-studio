@@ -141,9 +141,22 @@ test('localeBadge: what each row is called, and what to do about it', async () =
   assert.deepEqual(localeBadge(row({ via: '' })), { label: 'Own copy', tone: 'ok' });
   assert.deepEqual(localeBadge(row({ stale: true, from })), { label: 'Out of date', tone: 'warn', hint: 'English changed after this copy' });
   assert.deepEqual(localeBadge(row({ stale: true, via: 'rollout' })), { label: 'Out of date', tone: 'warn', hint: 'Roll it out again in Multi-site Management' });
+  assert.deepEqual(localeBadge(row({ stale: true })), { label: 'Out of date', tone: 'warn', hint: 'Translate it again in Multi-site Management' }, 'Studio can\'t (Helix 6)');
+  assert.deepEqual(localeBadge(row({ stale: true, via: '' })), { label: 'Out of date', tone: 'warn', hint: 'English changed after this copy' }, 'neither translates nor rolls out');
   assert.deepEqual(localeBadge(row({ state: 'inherited' })), { label: 'Uses English', tone: 'muted' });
+  assert.deepEqual(localeBadge(row({ state: 'inherited', waiting: true })), { label: 'Not translated', tone: 'muted', hint: 'Needs English first' }, 'its source has nothing to serve');
+  assert.deepEqual(localeBadge(row({ state: 'inherited', source: undefined, from })), { label: 'Not translated', tone: 'muted' }, 'no source: not "Uses undefined"');
+  assert.deepEqual(localeBadge(row({ state: 'missing' })), { label: 'Not translated', tone: 'muted', hint: 'Translate in Multi-site Management' }, 'Studio can\'t translate it (Helix 6, a source in another site)');
   assert.deepEqual(localeBadge(row({ state: 'missing', from })), { label: 'Not translated', tone: 'muted' });
   assert.deepEqual(localeBadge(row({ state: 'missing', waiting: true })), { label: 'Not translated', tone: 'muted', hint: 'Needs English first' });
   assert.deepEqual(localeBadge(row({ state: 'missing', via: 'rollout' })), { label: 'Not rolled out', tone: 'muted', hint: 'Roll out in Multi-site Management' });
   assert.deepEqual(localeBadge(row({ state: 'missing', via: '' })), { label: 'Not created', tone: 'muted' });
+});
+
+test('outOfDateAlert: what the Locales tab\'s dot says, or nothing', async () => {
+  const { outOfDateAlert } = await import('../../../core/model/locations.js');
+  assert.equal(outOfDateAlert([{ stale: true }, {}]), '1 copy out of date');
+  assert.equal(outOfDateAlert([{ stale: true }, { stale: true }]), '2 copies out of date');
+  assert.equal(outOfDateAlert([{}]), '');
+  assert.equal(outOfDateAlert(null), '', 'no locales');
 });

@@ -63,18 +63,13 @@ export default function startTools({ panel, header, views }) {
     /** Draws the view shown again, when what it shows has changed. */
     refresh: () => { if (!panel.hidden) shown(); },
     /** Takes a view's tab away (`off`) or gives it back, and sets or clears its tab's dot. */
-    update(id, { off, alert }) {
-      const { el } = views.find((v) => v.id === id) ?? {};
-      if (!el) return;
-      if (off !== undefined) el.toggleAttribute('data-off', off);
-      if (alert) el.dataset.alert = alert;
-      else if (alert !== undefined) delete el.dataset.alert;
+    update(id, tab) {
+      panel.setTab(id, tab);
       // a view taken away while shown gives way to the first, without opening a closed panel
-      if (off && panel.active === id) {
+      if (tab.off && panel.active === id) {
         panel.active = views[0].id;
         if (!panel.hidden) shown();
       }
-      panel.requestUpdate();
     },
   };
 }

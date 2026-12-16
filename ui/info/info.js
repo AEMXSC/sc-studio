@@ -26,7 +26,7 @@
  */
 import { LitElement, html, nothing } from 'da-lit';
 import getNx2 from '../shared/nx.js';
-import { loadStyle } from '../shared/styles.js';
+import { badge, loadStyle } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 import { dateParts } from '../../core/model/versions.js';
 
@@ -73,7 +73,7 @@ class ScInfo extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.shadowRoot.adoptedStyleSheets = [style];
+    this.shadowRoot.adoptedStyleSheets = [badge, style];
   }
 
   disconnectedCallback() {
@@ -116,7 +116,7 @@ class ScInfo extends LitElement {
     const row = (label, value) => html`<div><p class="title">${label}</p><p>${value}</p></div>`;
     return html`
       <div class="details">
-        ${row('Status', checking(d.status, (s) => html`<span class="status ${s.tone}">${s.label}</span>`))}
+        ${row('Status', checking(d.status, (s) => html`<span class="badge ${s.tone}">${s.label}</span>`))}
         ${row('Title', d.title || '—')}
         <div>
           <p class="title">Location</p>

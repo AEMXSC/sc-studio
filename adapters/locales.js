@@ -61,10 +61,11 @@ export async function readLocales({
   // Helix 6 records are JSON, which Studio doesn't translate yet
   const rows = localeStates(copies, doc.path, { canTranslate: !bus });
   if (!publishing) return rows;
-  return rows.map((row, i) => {
-    const { own, edited, status } = copies[i];
-    // a status that can't be read is left out, not shown as Draft
-    const known = own && status && !status.unauthorized;
+  return rows.map((row) => {
+    const { own, edited, status } = copies.find((c) => c.path === row.path);
+    // a status that can't be read (a refusal, a 5xx: aemStatus's `{ unauthorized }`) is left
+    // out, not shown as Draft
+    const known = own && status && !('unauthorized' in status);
     return known ? { ...row, publish: publishState(status, edited ?? 0) } : row;
   });
 }

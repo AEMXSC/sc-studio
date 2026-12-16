@@ -17,20 +17,17 @@
  * Record mode's Locales view (a tool panel view, beside Versions: the record across the site's
  * locations, as Versions is the record over time), the `sc-locales` element (ui/locales). It
  * has a tab only when the record is in one of the site's locations (Multi-site Management's
- * locations sheet), and a dot on its tab while a copy is out of date. Translate puts the source
- * location's record into another location (adapters/translate.js).
+ * locations sheet), and a dot on its tab while a copy is out of date. The dot is worked out when
+ * the record opens and each time the view is shown or a copy is translated, not on each save of
+ * the record. Translate puts the source location's record into another location
+ * (adapters/translate.js).
  */
 import { readLocales } from '../../adapters/locales.js';
 import { translateRecord } from '../../adapters/translate.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import { msmAppUrl } from '../../core/routes.js';
+import { outOfDateAlert } from '../../core/model/locations.js';
 import './locales.js';
-
-/** What the Locales tab says while copies are out of date, or '' when none is. */
-const alertOf = (rows) => {
-  const n = rows.filter((l) => l.stale).length;
-  return n ? `${n} ${n === 1 ? 'copy' : 'copies'} out of date` : '';
-};
 
 /**
  * @param {object} o
@@ -48,7 +45,7 @@ export default function startLocales({
   const view = Object.assign(document.createElement('sc-locales'), { msm: msmAppUrl(org, site) });
   let translating = ''; // the path being translated: one at a time, kept across reads
 
-  const report = (rows) => onState({ off: !rows, alert: rows ? alertOf(rows) : '' });
+  const report = (rows) => onState({ off: !rows, alert: outOfDateAlert(rows) });
 
   async function read() {
     const rows = await readLocales({
@@ -93,9 +90,16 @@ export default function startLocales({
   });
 
   return {
-    /** Whether the record has locales and any is out of date, for the tab, without drawing. */
+    /**
+     * Whether the record has locales and any is out of date, for the tab, without drawing. When
+     * that can't be read, the tab stays, so opening it shows why.
+     */
     async check() {
-      report(await readLocales({ doc, daFetch, token }).catch(() => null));
+      try {
+        report(await readLocales({ doc, daFetch, token }));
+      } catch {
+        onState({ off: false, alert: '' });
+      }
     },
     /** Draws the view into the tool panel's container, each time it is shown. */
     async render(container) {

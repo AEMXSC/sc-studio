@@ -21,10 +21,10 @@
  * slotted in. EW's pinning, tab reordering and Panels picker aren't here: Studio's views are
  * few and always shown.
  *
- * Children: one element per view, with `data-view` (its id) and `aria-label` (its tab); one with
- * `data-off` has no tab, and one with `data-alert` has a dot on its tab, the text saying why (as
- * EW's notification dots). `active`: the id of the view shown. Fires `view` ({ id }) when a tab
- * is picked, and `close`. Call `requestUpdate()` after changing a child's attributes.
+ * Children: one element per view, with `data-view` (its id) and `aria-label` (its tab).
+ * `setTab(id, { off, alert })` takes a view's tab away or gives it back, and puts a dot on it
+ * while `alert` says why (as EW's notification dots). `active`: the id of the view shown. Fires
+ * `view` ({ id }) when a tab is picked, and `close`.
  */
 import { LitElement, html, nothing } from 'da-lit';
 import { loadStyle } from '../shared/styles.js';
@@ -49,9 +49,20 @@ class ScToolPanel extends LitElement {
 
   willUpdate() {
     // only the active view is slotted in; the others stay in the page, unshown
+    const { views } = this;
     [...this.children].forEach((el) => {
-      el.slot = this.views.includes(el) && el.dataset.view === this.active ? 'active' : '';
+      el.slot = views.includes(el) && el.dataset.view === this.active ? 'active' : '';
     });
+  }
+
+  /** A view's tab: `off` takes it away (or gives it back), `alert` sets or clears its dot. */
+  setTab(id, { off, alert }) {
+    const el = [...this.children].find((c) => c.dataset.view === id);
+    if (!el) return;
+    if (off !== undefined) el.toggleAttribute('data-off', off);
+    if (alert) el.dataset.alert = alert;
+    else if (alert !== undefined) delete el.dataset.alert;
+    this.requestUpdate();
   }
 
   pick(id) {
@@ -69,7 +80,7 @@ class ScToolPanel extends LitElement {
     const { alert } = el.dataset;
     const label = el.getAttribute('aria-label');
     return html`<div class="tool-panel-tab-item" data-active=${on}>
-              <button type="button" class="tool-panel-tab" aria-pressed=${on} title=${alert || nothing}
+              <button type="button" class="tool-panel-tab" aria-pressed=${on}
                 aria-label=${alert ? `${label}, ${alert}` : nothing}
                 @click=${() => this.pick(el.dataset.view)}>${label}${alert
   ? html`<span class="tool-panel-dot" aria-hidden="true"></span>` : nothing}</button>
