@@ -29,4 +29,7 @@ export const [buttons, form, spinner] = await Promise.all(
 // the "···" button and its menu: Studio's own, in the same S2 values
 export const menu = await loadStyle(new URL('./menu.css', import.meta.url).href);
 
+// a status as an S2 badge, tinted by its tone: Studio's own, for Info and Locales
+export const badge = await loadStyle(new URL('./badge.css', import.meta.url).href);
+
 export { loadStyle };

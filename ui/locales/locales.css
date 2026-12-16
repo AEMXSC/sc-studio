@@ -88,32 +88,6 @@ code,
   gap: var(--s2-spacing-75);
 }
 
-/* S2 badges, tinted by tone, as Info's status */
-.badge {
-  display: inline-block;
-  padding: 0 var(--s2-spacing-100);
-  border-radius: var(--s2-corner-radius-200);
-  background: var(--s2-gray-100);
-  color: var(--s2-gray-800);
-  font-size: var(--s2-component-s-regular-font-size);
-  line-height: 20px;
-
-  &.ok {
-    background: var(--s2-green-100);
-    color: var(--s2-green-1000);
-  }
-
-  &.warn {
-    background: var(--s2-orange-100);
-    color: var(--s2-orange-1000);
-  }
-
-  &.info {
-    background: var(--s2-blue-100);
-    color: var(--s2-blue-1000);
-  }
-}
-
 /* Retranslate's question, under its row */
 .confirm {
   grid-column: 1 / -1;

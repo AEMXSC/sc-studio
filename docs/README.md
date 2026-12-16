@@ -19,7 +19,8 @@ Studio is an Experience Workspace (EW) app: `studio.html`, framed by
 
 - **Record mode** (SC Editor): one record. The form (EW's own) and the Outline beside it;
   the record's channels in the middle, each a real app or page showing the draft; Info,
-  Versions and References in the tool panel on the right.
+  Versions, Locales (when the record is in one of the site's locations) and References in the
+  tool panel on the right.
 - **Page mode** (the visual editor): an app page in the middle, made editable by
   `bridge.js`. A click selects a record; its form opens in the tool panel's Properties view,
   beside Outline, Files, Page and Versions.

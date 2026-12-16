@@ -26,7 +26,7 @@
  * Fires `translate` with the row as `detail`.
  */
 import { LitElement, html, nothing } from 'da-lit';
-import { buttons, loadStyle } from '../shared/styles.js';
+import { badge, buttons, loadStyle } from '../shared/styles.js';
 import { localeBadge } from '../../core/model/locations.js';
 
 const style = await loadStyle(import.meta.url);
@@ -48,7 +48,7 @@ class ScLocales extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.shadowRoot.adoptedStyleSheets = [buttons, style];
+    this.shadowRoot.adoptedStyleSheets = [badge, buttons, style];
   }
 
   translate(l) {

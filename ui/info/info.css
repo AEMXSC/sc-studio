@@ -16,7 +16,7 @@
 
 /*
  * Experience Workspace's file details (da-live shared/da-file-item/da-file-item.css,
- * `.da-item-details`), with the status badge and copy button a record adds (at the end).
+ * `.da-item-details`), with the copy button a record adds (at the end); its status badge is ui/shared/badge.css.
  */
 :host {
   display: block;
@@ -90,27 +90,6 @@ slot[hidden] {
 
 ::slotted(*) {
   margin-top: var(--s2-spacing-300);
-}
-
-/* the record's status: an S2 badge, tinted by its tone */
-.status {
-  display: inline-block;
-  padding: 0 var(--s2-spacing-100);
-  border-radius: var(--s2-corner-radius-200);
-  background: var(--s2-gray-100);
-  color: var(--s2-gray-800);
-  font-size: var(--s2-component-s-regular-font-size);
-  line-height: 20px;
-}
-
-.status.ok {
-  background: var(--s2-green-100);
-  color: var(--s2-green-1000);
-}
-
-.status.warn {
-  background: var(--s2-orange-100);
-  color: var(--s2-orange-1000);
 }
 
 /* the location's copy button, as EW's Send popover copies a URL (nx2 ew-actions `.deploy-copy`) */

@@ -153,22 +153,40 @@ const VIA = {
  * do about it, where there is something to do.
  */
 export function localeBadge(row) {
+  const changed = `${row.source} changed after this copy`;
   if (row.current) {
     // the open record is never replaced under the author, but they are told its source moved on
-    const hint = row.stale ? `${row.source} changed after this copy` : '';
-    return { label: 'This record', tone: 'info', ...(hint && { hint }) };
+    return { label: 'This record', tone: 'info', ...(row.stale && { hint: changed }) };
   }
   if (row.stale) {
-    const hint = row.from ? `${row.source} changed after this copy`
-      : 'Roll it out again in Multi-site Management';
+    // Studio translates it again (Retranslate), or else Multi-site Management does
+    let hint = changed;
+    if (!row.from && row.via) {
+      const redo = row.via === 'rollout' ? 'Roll it out' : 'Translate it';
+      hint = `${redo} again in Multi-site Management`;
+    }
     return { label: 'Out of date', tone: 'warn', hint };
   }
   if (row.state === 'own') {
     return { label: VIA[row.via]?.own ?? (row.source ? 'Own copy' : 'Source'), tone: 'ok' };
   }
-  if (row.state === 'inherited') return { label: `Uses ${row.source}`, tone: 'muted' };
+  // a linked location serves its source's copy, when that source has one
+  if (row.state === 'inherited' && row.source && !row.waiting) {
+    return { label: `Uses ${row.source}`, tone: 'muted' };
+  }
   const label = VIA[row.via]?.missing ?? 'Not created';
   if (row.waiting) return { label, tone: 'muted', hint: `Needs ${row.source} first` };
-  if (row.via === 'rollout') return { label, tone: 'muted', hint: 'Roll out in Multi-site Management' };
+  // what Studio can't make here (a rollout, a Helix 6 site, a source in another site) is MSM's
+  if (row.via && !row.from) {
+    const verb = row.via === 'rollout' ? 'Roll out' : 'Translate';
+    return { label, tone: 'muted', hint: `${verb} in Multi-site Management` };
+  }
   return { label, tone: 'muted' };
+}
+
+/** What the Locales tab's dot says while copies are out of date: '' when none is. */
+export function outOfDateAlert(rows) {
+  const n = (rows ?? []).filter((row) => row.stale).length;
+  if (!n) return '';
+  return `${n} ${n === 1 ? 'copy' : 'copies'} out of date`;
 }

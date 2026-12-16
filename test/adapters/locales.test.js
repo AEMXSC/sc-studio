@@ -102,12 +102,13 @@ test('readLocales with publishing: each own copy\'s publish state, from AEM\'s s
     [/admin\.hlx\.page\/ping/, status(200)],
     [/\/source\/acme\/.*\/it\/offers\/spring\.html$/, status(200)],
     [/admin\.hlx\.page\/status\/acme\/.*\/en\/offers\/spring/, json({ preview: at(2000), live: at(2000) })],
-    [/admin\.hlx\.page\/status\/acme\/.*\/it\/offers\/spring/, status(401)],
+    [/admin\.hlx\.page\/status\/acme\/.*\/it\/offers\/spring/, status(500)],
   ]);
   const rows = await readLocales({
     doc, daFetch: da.fetch, token: 't', request: config.fetch, publishing: true,
   });
-  // English is published; Italian's status can't be read, so it shows none; the rest have no copy
+  // English is published; Italian's status fails (500), so it shows none, not Draft; the rest
+  // have no copy
   assert.deepEqual(rows.map((l) => l.publish?.label), ['Published', undefined, undefined, undefined]);
   const statusCalls = da.calls.filter((c) => /admin\.hlx\.page\/status/.test(c.url));
   assert.equal(statusCalls.length, 2, 'asked for own copies only');
