@@ -169,3 +169,8 @@ A channel that wants the draft as the author types, the same messages as Frescop
 
 Sent only on the Preview tier and only to the channel's own origin. An app that doesn't listen
 updates after Preview.
+
+A channel with the bridge also follows the form: when the bridge says `sc:ready`, Studio connects
+it view-only (`sc:connect { edit: false, accepts: false }`), and each field the author selects in
+the form is sent as `sc:reveal { path, field }` (`field` is the pointer without `/data/`). The
+bridge scrolls to that field, or the nearest field above it on the page, and outlines it briefly.

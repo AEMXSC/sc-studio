@@ -34,7 +34,8 @@
  *                  sc:record { path, data }
  *                  (accepts: the app passed Studio's channels check, so text fields edit on click)
  *                  sc:draft { path, data }  (also re-dispatched as a window "sc:draft" event)
- *                  sc:reveal { path, field }  (Studio's Outline: scroll to it and select it)
+ *                  sc:reveal { path, field }  (Studio's Outline: scroll to it and select it;
+ *                  record mode, connected with edit: false: the form's field, scrolled, outlined)
  * outline: the records on the page in document order, with their fields; head: the page's title,
  * description, canonical, robots and share image, each with the fields on the page that show the
  * same text (sources), so Studio can say where a value comes from.
@@ -328,17 +329,37 @@
     if (inline && accepts && !quiet) startEditing(el, selected.path, selected.field);
   }
 
+  // Record mode (view only): outline what Studio's form is on for a moment, so the author sees it.
+  let flashed = null;
+  function flash(target) {
+    if (flashed) {
+      clearTimeout(flashed.timer);
+      Object.assign(flashed.el.style, flashed.was);
+    }
+    const { outline, outlineOffset } = target.style;
+    flashed = { el: target, was: { outline, outlineOffset } };
+    Object.assign(target.style, { outline: '2px solid #3b63fb', outlineOffset: '2px' });
+    flashed.timer = setTimeout(() => {
+      Object.assign(target.style, flashed.was);
+      flashed = null;
+    }, 1600);
+  }
+
   /** Studio's Outline picked a record or field: bring it into view and select it. */
   function onReveal({ path, field }) {
     if (typeof path !== 'string') return;
     const roots = [...document.querySelectorAll('[data-content-path]')].filter((el) => el.dataset.contentPath === path);
     const root = roots.find((el) => el.getClientRects().length) ?? roots[0];
     if (!root) return;
-    const el = typeof field === 'string'
-      ? [...root.querySelectorAll('[data-aue-prop]')].find((f) => recordOf(f) === root && fieldOf(f) === field) ?? null
-      : null;
+    const fields = [...root.querySelectorAll('[data-aue-prop]')].filter((f) => recordOf(f) === root);
+    // the field, else the nearest field above it that the page shows (a list item: its list)
+    let el = null;
+    for (let f = typeof field === 'string' ? field : ''; f && !el; f = f.slice(0, Math.max(0, f.lastIndexOf('/')))) {
+      el = fields.find((n) => fieldOf(n) === f) ?? null;
+    }
     (el ?? root).scrollIntoView({ block: 'center', behavior: 'smooth' });
     if (edit) select(root, el, { quiet: true });
+    else flash(el ?? root);
   }
 
   function onClick(e) {

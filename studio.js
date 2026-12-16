@@ -266,6 +266,8 @@ async function liveForm(sdk, doc, config) {
     $('live-toolbar').editHref = schemaEditorUrl(doc.org, doc.site, live.schemaName);
     // the Outline beside the form, the channel in the middle, the tool panel on the right
     document.querySelector('.studio').classList.add('record-view');
+    // the field being edited, shown on the channel page (its bridge scrolls to it)
+    $('live-form').addEventListener('select', (e) => preview.revealField(e.detail.pointer));
     outline = startOutline({
       el: $('fields-outline'),
       form: $('live-form'),

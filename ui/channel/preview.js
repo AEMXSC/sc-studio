@@ -46,9 +46,13 @@ function fitDevice(v) {
   const wrap = $('device-wrap').getBoundingClientRect();
   const el = $('device');
   const { w, h } = DEVICES[device];
-  const scale = Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
+  // a desktop page has no fixed height: fit its width and fill the panel's height with page
+  const desktop = device === 'desktop';
+  const scale = desktop
+    ? Math.min((wrap.width - 32) / w, 1)
+    : Math.min((wrap.width - 32) / w, (wrap.height - 32) / h, 1);
   el.style.width = `${w}px`;
-  el.style.height = `${h}px`;
+  el.style.height = `${desktop ? Math.max(h, (wrap.height - 32) / scale) : h}px`;
   el.style.transform = `scale(${scale})`;
   el.dataset.device = device;
 }
@@ -88,6 +92,23 @@ function postDraft(v, path, data) {
 
 function sendDraft(v) {
   if (v.draft) postDraft(v, v.doc.path, v.draft());
+}
+
+/** A bridge message (bridge.js, v: 1) to the channel's frame, to its own origin. */
+function postBridge(type, msg = {}) {
+  const frame = $('preview-frame');
+  if (!frame.src) return;
+  frame.contentWindow?.postMessage({ ...msg, v: 1, type }, new URL(frame.src).origin);
+}
+
+/**
+ * The field being edited, on the channel page: the app's bridge scrolls to it and outlines it.
+ * A pointer (/data/cta/label) names the bridge's field (cta/label).
+ */
+function revealField(v, pointer) {
+  if (typeof pointer !== 'string' || !pointer.startsWith('/data')) return;
+  const field = pointer.replace(/^\/data\/?/, '');
+  postBridge('sc:reveal', field ? { path: v.doc.path, field } : { path: v.doc.path });
 }
 
 /**
@@ -130,6 +151,8 @@ function wire(v) {
       sendDraft(v);
       v.shared.forEach((data, path) => postDraft(v, path, data));
     }
+    // the app's bridge loaded: connect view-only (no click-to-edit here), so it takes sc:reveal
+    if (e.data?.type === 'sc:ready' && e.data.v === 1) postBridge('sc:connect', { edit: false, accepts: false });
   });
   new ResizeObserver(() => fitDevice(v)).observe($('device-wrap'));
 }
@@ -157,6 +180,7 @@ export default function createChannelPreview({ doc, token }) {
     reindex: (t, path = doc.path) => reindexPath(doc, token, t, path),
     setDraft: (read) => { v.draft = read; },
     setSwitcher: (header) => { v.switcher = header; },
+    revealField: (pointer) => revealField(v, pointer),
     queueDraft() {
       clearTimeout(draftTimer);
       draftTimer = setTimeout(() => sendDraft(v), DRAFT_MS);
