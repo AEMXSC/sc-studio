@@ -31,7 +31,9 @@ import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, studioRecordUrl } from '../../adapters/shell.js';
 import { readListing, readSource } from '../../adapters/site-files.js';
+import { isSourceBus } from '../../adapters/version-api.js';
 import { recordTitle, siblings } from '../../core/model/record-helpers.js';
+import { parseRecordJson, recordExt } from '../../core/model/record-json.js';
 
 const style = await loadStyle(import.meta.url);
 const MAX_TITLES = 50; // titles are read per record when the menu first opens
@@ -118,12 +120,16 @@ function showHeader(el, doc) {
   el.hidden = false;
 }
 
-/** The record's title, read once its row is shown; a record that can't be read keeps its name. */
-async function readTitle(el, daFetch, { org, site }, items, found, i) {
-  const source = await readSource(daFetch, { org, site }, `${found[i].path}.html`);
+/**
+ * The record's title, read once its row is shown; a record that can't be read keeps its name.
+ * On Helix 6 (`bus`) the record is its `.json`.
+ */
+async function readTitle(el, daFetch, { org, site, bus }, items, found, i) {
+  const file = `${found[i].path}.${recordExt(bus)}`;
+  const source = await readSource(daFetch, { org, site }, file, { sourceBus: bus });
   if (!source.ok) return;
   try {
-    const { json } = convertHtmlToJson({ html: source.text });
+    const json = bus ? parseRecordJson(source.text) : convertHtmlToJson({ html: source.text }).json;
     items[i] = { ...items[i], name: recordTitle(json, found[i].name) };
     el.items = [...items];
   } catch {
@@ -139,12 +145,15 @@ async function fillMenu(el, doc, daFetch) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
   el.note = 'Loading…';
-  const listing = await readListing(daFetch, { org, site }, folder);
+  const [listing, bus] = await Promise.all([
+    readListing(daFetch, { org, site }, folder),
+    isSourceBus(daFetch, org, site).catch(() => false),
+  ]);
   if (!listing.ok) {
     el.note = `Couldn't list this folder (${listing.status ?? 'network'}).`;
     return false;
   }
-  const found = siblings(listing.body, folder);
+  const found = siblings(listing.body, folder, recordExt(bus));
   const items = found.map((item) => ({
     path: item.path,
     href: studioRecordUrl(org, site, item.path),
@@ -153,7 +162,8 @@ async function fillMenu(el, doc, daFetch) {
   }));
   el.note = 'No other records here.';
   el.items = items;
-  found.slice(0, MAX_TITLES).forEach((item, i) => readTitle(el, daFetch, doc, items, found, i));
+  found.slice(0, MAX_TITLES)
+    .forEach((item, i) => readTitle(el, daFetch, { org, site, bus }, items, found, i));
   return true;
 }
 

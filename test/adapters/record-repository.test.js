@@ -40,7 +40,7 @@ describe('createRecordRepository: the record', () => {
     const { html: source } = convertJsonToHtml({ json: RECORD });
     const { repository, fake } = repo('rec-load', [[/\/source\/acme\/rec-load\/offers\/spring\.html$/, html(source)]]);
     assert.deepEqual((await repository.loadRecord()).data, RECORD.data);
-    assert.equal(fake.calls[0].opts.cache, 'no-store');
+    assert.equal(fake.calls.at(-1).opts.cache, 'no-store');
   });
 
   it('says a missing record must be created first, and gives other failures their status', async () => {
@@ -62,6 +62,32 @@ describe('createRecordRepository: the record', () => {
     const list = [{ name: 'spring', ext: 'html', lastModified: 42 }, { name: 'spring', ext: 'json', lastModified: 7 }];
     const { repository } = repo('rec-list', [['https://admin.da.live/list/acme/rec-list/offers', json(list)]]);
     assert.equal(await repository.lastEdited(), 42);
+  });
+
+  it('loads a Helix 6 record from its .json on the Source Bus, as is', async () => {
+    const bus = 'https://api.aem.live/acme/sites/bus-load/source/offers/spring.json';
+    const { repository, fake } = repo('bus-load', [[bus, json(RECORD)]]);
+    assert.deepEqual(await repository.loadRecord(), RECORD);
+    assert.equal(fake.calls.at(-1).opts.cache, 'no-store');
+    const missing = repo('bus-404', []).repository;
+    await assert.rejects(missing.loadRecord(), /isn't in Experience Workspace yet/);
+  });
+
+  it('saves a Helix 6 record as JSON, without its empty values, as EW\'s form does', async () => {
+    const { repository, fake } = repo('bus-save', [[/\/source\//, status(201)]]);
+    const document = { ...RECORD, data: { headline: 'Spring sale', body: '', tags: [] } };
+    assert.deepEqual(await repository.saveRecord(document), { ok: true, status: 201 });
+    const call = fake.calls.at(-1);
+    assert.equal(call.url, 'https://api.aem.live/acme/sites/bus-save/source/offers/spring.json');
+    assert.equal(call.opts.method, 'POST');
+    assert.equal(call.opts.headers['Content-Type'], 'application/json');
+    assert.deepEqual(JSON.parse(call.opts.body), RECORD);
+  });
+
+  it('reads when a Helix 6 record was last saved from its .json in the list', async () => {
+    const list = [{ name: 'spring', ext: 'html', lastModified: 42 }, { name: 'spring', ext: 'json', lastModified: 7 }];
+    const { repository } = repo('bus-list', [['https://admin.da.live/list/acme/bus-list/offers', json(list)]]);
+    assert.equal(await repository.lastEdited(), 7);
   });
 
   it('says it couldn\'t read the list (null), which is not "never saved" (0)', async () => {
@@ -114,7 +140,7 @@ describe('createRecordRepository: AEM', () => {
   it('previews through api.aem.live on a Helix 6 site', async () => {
     const { repository, fake } = repo('bus-preview', [[/api\.aem\.live\/acme\/sites\/bus-preview\/preview/, status(200)]]);
     assert.deepEqual(await repository.run('preview'), { ok: true, status: 200 });
-    assert.equal(fake.calls.at(-1).url, 'https://api.aem.live/acme/sites/bus-preview/preview/offers/spring');
+    assert.equal(fake.calls.at(-1).url, 'https://api.aem.live/acme/sites/bus-preview/preview/offers/spring.json');
     assert.equal(fake.calls.at(-1).opts.method, 'POST');
   });
 });

@@ -19,7 +19,9 @@
  * (da-nx nx2/utils/api.js `versions`). Both backends answer in DA's version list shape:
  * `{ timestamp, users: [{ email }], label, url }`, where a saved copy has a `url`.
  */
+import { convertHtmlToJson } from '../tools/deps/da-sc-sdk/dist/index.js';
 import { sourceBusVersions } from '../core/model/record-helpers.js';
+import { parseRecordJson } from '../core/model/record-json.js';
 import { AEM_ADMIN, AEM_API, DA_ADMIN } from '../core/routes.js';
 
 const upgraded = new Map();
@@ -59,7 +61,15 @@ export default function versionApi({
   org, site, path, daFetch,
 }) {
   const file = `${path}.html`;
-  const bus = `${AEM_API}/${org}/sites/${site}/source${file}`;
+  // a Helix 6 record is its `.json`, and so are its history and saved copies
+  const bus = `${AEM_API}/${org}/sites/${site}/source${path}.json`;
+
+  /** A saved version's source (HTML, or JSON on Helix 6), by the `url` its list entry carries. */
+  async function read(url) {
+    const r = await daFetch(/^https:\/\//.test(url) ? url : `${DA_ADMIN}${url}`);
+    if (!r.ok) throw new Error(`Couldn't read that version (${r.status}).`);
+    return r.text();
+  }
 
   return {
     /**
@@ -76,20 +86,24 @@ export default function versionApi({
       return json(`${DA_ADMIN}/versionlist/${org}/${site}${file}`);
     },
 
-    /** A saved version's HTML, by the `url` its list entry carries. */
-    async read(url) {
-      const r = await daFetch(/^https:\/\//.test(url) ? url : `${DA_ADMIN}${url}`);
-      if (!r.ok) throw new Error(`Couldn't read that version (${r.status}).`);
-      return r.text();
+    read,
+
+    /** A saved version as a record, `{ metadata, data }`. */
+    async record(url) {
+      const text = await read(url);
+      if (await isSourceBus(daFetch, org, site)) return parseRecordJson(text);
+      const { json, error } = convertHtmlToJson({ html: text });
+      if (error) throw new Error(error);
+      return json;
     },
 
-    /** Replaces the record's source with this HTML, in the store the site reads (for a restore). */
-    async write(html) {
+    /** Replaces the record's source with a version's, in the store the site reads (a restore). */
+    async write(text) {
       if (await isSourceBus(daFetch, org, site)) {
-        return daFetch(bus, { method: 'PUT', headers: { 'Content-Type': 'text/html' }, body: html });
+        return daFetch(bus, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: text });
       }
       const body = new FormData();
-      body.append('data', new Blob([html], { type: 'text/html' }));
+      body.append('data', new Blob([text], { type: 'text/html' }));
       return daFetch(`${DA_ADMIN}/source/${org}/${site}${file}`, { method: 'POST', body });
     },
 

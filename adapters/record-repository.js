@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 // One record's storage, for core/session/store.js: its source in Experience Workspace (DA
-// admin, through the SC SDK's HTML codec), its model, and AEM's admin API for its status,
-// Preview and Publish. The only I/O the store does.
+// admin, through the SC SDK's HTML codec; on Helix 6 its `.json` on the Source Bus), its model,
+// and AEM's admin API for its status, Preview and Publish. The only I/O the store does.
 
 import { convertHtmlToJson, convertJsonToHtml } from '../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from './version-api.js';
 import { AEM_API, DA_ADMIN } from '../core/routes.js';
-import { lastModifiedOf } from '../core/model/record-helpers.js';
+import { lastModifiedOf, sourceUrl } from '../core/model/record-helpers.js';
+import { parseRecordJson, recordExt, recordJson } from '../core/model/record-json.js';
 import { aemAdminRequest } from './aem-admin.js';
 import { readListing } from './site-files.js';
 import { dataSchemaOf } from '../core/model/metadata-schema.js';
@@ -61,15 +62,22 @@ async function readSchema(daFetch, { org, site }, name) {
 export function createRecordRepository({
   org, site, path, daFetch, token,
 }) {
-  const read = (route) => daFetch(`${DA_ADMIN}${route}`, { cache: 'no-store' });
   const admin = (route, method = 'POST') => aemAdminRequest(daFetch, token, route, { org, site, path }, { method });
+  // the record's file: `.json` on the Source Bus (Helix 6), as Experience Workspace's form keeps it
+  const onBus = () => isSourceBus(daFetch, org, site);
+  const fileUrl = (bus) => sourceUrl({ org, site }, `${path}.${recordExt(bus)}`, bus);
 
   return {
-    /** The record ({ metadata, data }); throws, with a message for the author, if it can't. */
+    /**
+     * The record ({ metadata, data }); throws, with a message for the author, if it can't. On
+     * Helix 6 it is the `.json` as is; elsewhere the SDK reads it from its HTML.
+     */
     async loadRecord() {
-      const resp = await read(`/source/${org}/${site}${path}.html`);
+      const bus = await onBus();
+      const resp = await daFetch(fileUrl(bus), { cache: 'no-store' });
       if (resp.status === 404) throw new Error(`${path} isn't in Experience Workspace yet. Create it in the form editor first.`);
       if (!resp.ok) throw new Error(`Couldn't load the record (${resp.status}).`);
+      if (bus) return parseRecordJson(await resp.text());
       const { json, error } = convertHtmlToJson({ html: await resp.text() });
       if (error) throw new Error(error);
       return json;
@@ -86,15 +94,27 @@ export function createRecordRepository({
      */
     async lastEdited() {
       const folder = path.slice(0, path.lastIndexOf('/'));
-      const listing = await readListing(daFetch, { org, site }, folder);
-      return listing.ok ? lastModifiedOf(listing.body, path) ?? 0 : null;
+      // EW's list (admin.da.live) lists a Helix 6 site's files too, with their time
+      const [listing, bus] = await Promise.all([
+        readListing(daFetch, { org, site }, folder), onBus(),
+      ]);
+      return listing.ok ? lastModifiedOf(listing.body, path, recordExt(bus)) ?? 0 : null;
     },
 
-    /** Saves the record to its source; resolves `{ ok }`. */
+    /**
+     * Saves the record to its source; resolves `{ ok }`. On Helix 6 it is the record's JSON, as
+     * Experience Workspace's form writes it; elsewhere the SDK's HTML.
+     */
     async saveRecord(document, model) {
+      if (await onBus()) {
+        const resp = await daFetch(fileUrl(true), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: recordJson(document),
+        });
+        return { ok: resp.ok, status: resp.status };
+      }
       const body = new FormData();
       body.append('data', new Blob([convertJsonToHtml({ json: document, model }).html], { type: 'text/html' }));
-      const resp = await daFetch(`${DA_ADMIN}/source/${org}/${site}${path}.html`, { method: 'POST', body });
+      const resp = await daFetch(fileUrl(false), { method: 'POST', body });
       return { ok: resp.ok, status: resp.status };
     },
 

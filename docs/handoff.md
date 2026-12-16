@@ -195,8 +195,8 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       asks first, saves a version of the copy, then replaces it. Tag, reference and asset fields
       are never sent. A
       translation that breaks a model rule (too long) is saved and named for the author to fix.
-      It reuses MSM's `locations` setup, not MSM's code. Not yet: Helix 6 records (Studio doesn't
-      save records there yet); keeping edits made in a copy when it is retranslated.
+      It reuses MSM's `locations` setup, not MSM's code. Helix 6 records (`.json`) are translated
+      the same way. Not yet: keeping edits made in a copy when it is retranslated.
     - **For engineering:**
       - **Translation must apply `.da/translate.json` rules** (the localization core in
         aem-apps#96 adds DNT marks from a config; MSM should pass the site's rules), or translate
@@ -213,6 +213,12 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
      as schema-editor is.
    - `adapters/shell.js` and `adapters/assets.js` have no unit test (a browser, and a module
      loaded from da.live).
+   - **Helix 6:** records open, save, preview, publish, version and translate as `.json`, as EW's
+     form keeps them (da-live #1842, da-nx #1100). Not yet: the site's config (channels,
+     locations) is read from DA's config, not Helix 6's `…/config/editor/da.json`; a record
+     that doesn't exist yet (EW's New › Structured content) has no model picker in Studio;
+     page mode's Browse lists only `.html`; Info › Metadata's internal and governance documents
+     and `scripts/add-metadata.mjs` still write `.html`.
 
 **Not exercised in the final browser pass:** the nested record rail (a reference's Open) and the
 AEM Assets selector inside the picker dialog (both were tested earlier, before the last

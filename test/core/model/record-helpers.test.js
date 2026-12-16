@@ -126,6 +126,7 @@ test('lastModifiedOf: a record\'s own .html in its folder\'s listing, not a sibl
   assert.equal(lastModifiedOf(listing, '/offers/autumn'), undefined);
   assert.equal(lastModifiedOf(null, '/offers/spring'), undefined);
   assert.equal(lastModifiedOf(listing, '/spring'), 42, 'a record at the site\'s root');
+  assert.equal(lastModifiedOf(listing, '/offers/spring', 'json'), 7, 'a Helix 6 record is its .json');
 });
 
 test('source URLs: DA\'s source, or the Source Bus\'s for a Helix 6 site', () => {

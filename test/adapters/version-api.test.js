@@ -16,6 +16,7 @@
 // The Source Bus check is cached per site for the page's life: each test uses its own site.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { convertJsonToHtml } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import versionApi, { isSourceBus } from '../../adapters/version-api.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
 
@@ -78,11 +79,18 @@ describe('versionApi on a DA site', () => {
     assert.equal(call.opts.method, 'POST');
     assert.equal(await call.opts.body.get('data').text(), '<main></main>');
   });
+
+  it('reads a saved version\'s HTML as the record it keeps', async () => {
+    const { html } = convertJsonToHtml({ json: { metadata: { schemaName: 'offer' }, data: { headline: 'Then' } } });
+    const fake = createFakeFetch([ping('da-site'), [/\/versionsource\//, () => new Response(html)]]);
+    const { data } = await versionApi({ ...doc, daFetch: fake.fetch }).record('/versionsource/acme/da-site/x');
+    assert.equal(data.headline, 'Then');
+  });
 });
 
 describe('versionApi on a Helix 6 site', () => {
   const doc = { org: 'acme', site: 'bus-site', path: '/offers/spring' };
-  const bus = 'https://api.aem.live/acme/sites/bus-site/source/offers/spring.html';
+  const bus = 'https://api.aem.live/acme/sites/bus-site/source/offers/spring.json';
 
   it('creates a version on the Source Bus, the label as its comment', async () => {
     const fake = createFakeFetch([ping('bus-site', HELIX6), [/\.versions/, status(201)]]);
@@ -92,13 +100,21 @@ describe('versionApi on a Helix 6 site', () => {
     assert.equal(call.opts.method, 'POST');
   });
 
-  it('restores with a PUT of the HTML', async () => {
+  it('restores with a PUT of the record\'s JSON', async () => {
     const fake = createFakeFetch([ping('bus-site', HELIX6), [bus, status(200)]]);
-    await versionApi({ ...doc, daFetch: fake.fetch }).write('<main></main>');
+    await versionApi({ ...doc, daFetch: fake.fetch }).write('{"data":{}}');
     const call = fake.calls.at(-1);
     assert.equal(call.url, bus);
     assert.equal(call.opts.method, 'PUT');
-    assert.equal(call.opts.body, '<main></main>');
+    assert.equal(call.opts.headers['Content-Type'], 'application/json');
+    assert.equal(call.opts.body, '{"data":{}}');
+  });
+
+  it('reads a saved version as the record it keeps', async () => {
+    const saved = `${bus}/.versions/01ABC`;
+    const record = { metadata: { schemaName: 'offer' }, data: { headline: 'Then' } };
+    const fake = createFakeFetch([ping('bus-site', HELIX6), [saved, json(record)]]);
+    assert.deepEqual(await versionApi({ ...doc, daFetch: fake.fetch }).record(saved), record);
   });
 
   it('lists null when either half of the history can\'t be read', async () => {

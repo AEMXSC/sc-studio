@@ -32,11 +32,11 @@ describe('aemAdminRequest', () => {
     assert.equal(call.opts.headers['x-content-source-authorization'], 'Bearer tok');
   });
 
-  it('calls api.aem.live for a Source Bus site, with the method it is given', async () => {
+  it('calls api.aem.live for a Source Bus site, on the record\'s .json, with the method it is given', async () => {
     const fake = createFakeFetch([ping('admin-bus', HELIX6), [/preview/, status(200)]]);
     await aemAdminRequest(fake.fetch, 'tok', 'preview', doc('admin-bus'), { method: 'POST' });
     const call = fake.calls.at(-1);
-    assert.equal(call.url, 'https://api.aem.live/acme/sites/admin-bus/preview/offers/spring');
+    assert.equal(call.url, 'https://api.aem.live/acme/sites/admin-bus/preview/offers/spring.json');
     assert.equal(call.opts.method, 'POST');
   });
 

@@ -20,7 +20,7 @@ import { translateRecord } from '../../adapters/translate.js';
 import {
   createEngine, convertHtmlToJson, convertJsonToHtml,
 } from '../../tools/deps/da-sc-sdk/dist/index.js';
-import { DA_ADMIN, DA_TRANSLATE } from '../../core/routes.js';
+import { AEM_API, DA_ADMIN, DA_TRANSLATE } from '../../core/routes.js';
 import { createFakeFetch, json, status } from './helpers/fake-fetch.js';
 
 const SCHEMA = {
@@ -149,9 +149,21 @@ test('translateRecord: a copy is replaced only when asked, after a version of it
   assert.equal(await savedRecord(noVersion), undefined);
 });
 
-test('translateRecord: refuses a Helix 6 site, whose records Studio doesn\'t save yet', async () => {
-  const da = createFakeFetch([[/admin\.hlx\.page\/ping\/acme\/h6/, status(200, { 'x-api-upgrade-available': 'true' })]]);
+test('translateRecord: on a Helix 6 site, reads and saves the records\' .json on the Source Bus', async () => {
+  const bus = `${AEM_API}/acme/sites/h6/source`;
+  const record = { metadata: { schemaName: 'offer', title: 'Spring' }, data: DATA };
+  const da = createFakeFetch([
+    [/admin\.hlx\.page\/ping\/acme\/h6/, status(200, { 'x-api-upgrade-available': 'true' })],
+    [`${bus}/.da/forms/schemas/offer.json`, json(SCHEMA)],
+    [`${bus}/en/offers/spring.json`, json(record)],
+    [`${bus}/fr/offers/spring.json`, (url, opts) => new Response(null, { status: opts.method === 'POST' ? 201 : 404 })],
+  ]);
   const out = await translateRecord({ ...base(da.fetch, service()), doc: { org: 'acme', site: 'h6' } });
-  assert.match(out.error, /Helix 6/);
-  assert.equal(da.calls.some((c) => c.opts.method === 'POST'), false);
+  assert.deepEqual(out, { ok: true, path: '/fr/offers/spring', invalid: [] });
+  const save = da.calls.find((c) => c.opts.method === 'POST');
+  assert.equal(save.url, `${bus}/fr/offers/spring.json`);
+  const copy = JSON.parse(save.opts.body);
+  assert.equal(copy.metadata.title, 'fr:Spring');
+  assert.equal(copy.data.headline, 'fr:Spring sale');
+  assert.equal(copy.data.layout, 'card');
 });

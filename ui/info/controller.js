@@ -20,10 +20,11 @@
  * shows a file's, and Metadata, the record's own metadata and the model's metadata and governance
  * forms.
  */
-import versionApi from '../../adapters/version-api.js';
+import versionApi, { isSourceBus } from '../../adapters/version-api.js';
 import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
+import { recordExt } from '../../core/model/record-json.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
 } from '../../core/model/versions.js';
@@ -44,15 +45,15 @@ const aemEnv = (env) => (env?.lastModified
 async function readDetails({ doc, daFetch, token }) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
+  const bus = await isSourceBus(daFetch, org, site).catch(() => false);
   const [status, versions, listing] = await Promise.all([
-    // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
-    aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
+    aemStatus(daFetch, token, { org, site, path }, { sourceBus: bus }),
     versionApi({
       org, site, path, daFetch,
     }).list().catch(() => null),
     readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
   ]);
-  const edited = lastModifiedOf(listing, path) ?? null;
+  const edited = lastModifiedOf(listing, path, recordExt(bus)) ?? null;
   const counts = fileDetails(versions);
   return {
     status: publishState(status, edited ?? 0),

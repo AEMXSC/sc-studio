@@ -21,9 +21,10 @@
  * keeping a version first when publishing, as SC Editor does.
  */
 import { toast } from '../shared/toast.js';
-import versionApi from '../../adapters/version-api.js';
+import versionApi, { isSourceBus } from '../../adapters/version-api.js';
 import { aemAdminRequest } from '../../adapters/aem-admin.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
+import { recordExt } from '../../core/model/record-json.js';
 import { sendOutcome } from '../../core/session/deploy.js';
 import { readListing } from '../../adapters/site-files.js';
 import '../send/send.js';
@@ -71,6 +72,7 @@ export default function wirePublish({
   async function items() {
     const { org, site, records: onPage } = page();
     const folders = [...new Set(onPage.map(({ path }) => path.slice(0, path.lastIndexOf('/'))))];
+    const ext = recordExt(await isSourceBus(daFetch, org, site).catch(() => false));
     const lists = await Promise.all(folders.map(async (folder) => {
       const listing = await readListing(daFetch, { org, site }, folder);
       return [folder, listing.ok ? listing.body : []];
@@ -78,7 +80,7 @@ export default function wirePublish({
     const listed = Object.fromEntries(lists);
     return Promise.all(onPage.map(async ({ path, label }) => {
       const folder = path.slice(0, path.lastIndexOf('/'));
-      const edited = time(lastModifiedOf(listed[folder], path));
+      const edited = time(lastModifiedOf(listed[folder], path, ext));
       const resp = await admin('status', org, site, path).catch(() => null);
       const status = resp?.ok ? await resp.json() : {};
       return {

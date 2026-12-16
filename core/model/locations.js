@@ -109,9 +109,8 @@ const viaOf = (actions) => ['translate', 'rollout'].find((a) => actions.includes
  * @param {{ location: object, path: string, own: boolean, edited: number|null }[]} copies each
  *   counterpart (counterparts()), whether it has its own copy and when that was last saved (ms)
  * @param {string} current the open record's path
- * @param {{ canTranslate?: boolean }} [options] false where Studio can't translate (Helix 6)
  */
-export function localeStates(copies, current, { canTranslate = true } = {}) {
+export function localeStates(copies, current) {
   return copies.map(({
     location, path, own, edited,
   }) => {
@@ -131,7 +130,7 @@ export function localeStates(copies, current, { canTranslate = true } = {}) {
     if (!source) return row;
     if (!source.own) return own ? row : { ...row, waiting: true };
     const stale = own && Boolean(edited) && source.edited > edited;
-    const translates = !row.current && canTranslate && location.actions.includes('translate')
+    const translates = !row.current && location.actions.includes('translate')
       && (!own || stale);
     return {
       ...row,
@@ -176,7 +175,7 @@ export function localeBadge(row) {
   }
   const label = VIA[row.via]?.missing ?? 'Not created';
   if (row.waiting) return { label, tone: 'muted', hint: `Needs ${row.source} first` };
-  // what Studio can't make here (a rollout, a Helix 6 site, a source in another site) is MSM's
+  // what Studio can't make here (a rollout, a source in another site) is MSM's
   if (row.via && !row.from) {
     const verb = row.via === 'rollout' ? 'Roll out' : 'Translate';
     return { label, tone: 'muted', hint: `${verb} in Multi-site Management` };
