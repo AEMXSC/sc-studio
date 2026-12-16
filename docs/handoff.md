@@ -205,7 +205,36 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
         JSON as sheets, not `{ metadata, data }` records.
       - **Fallback is per record, not per field;** sources in another site (`site:/path`) aren't
         followed by Studio; a linked location needs the MSM content provider in delivery.
-11. **Known rough edges:**
+11. **Helix 6: Experience Workspace opens a `.json` record only in its own form.** Studio
+    reads, creates (Choose a model, then Create, as EW's form does), saves, previews, publishes,
+    versions and translates Helix 6 records as `.json`, and reads the site's config from
+    `…/config/editor/da.json`. What it can't do from its side is be the editor EW opens a record
+    in:
+    - `getEditPath` (da-live `blocks/shared/da-file-item/edit-path.js`) opens a `.json` in the
+      folder's `editor.path` editor only when `toEditorName(editor) === EDITOR.FORM` (da-nx
+      `nx2/utils/editor-path.js`), which knows only `edit`, `canvas`, `form` and `sheet`. A
+      folder routed to an app (`/app/aemxsc/sc-studio/studio#`) opens its records in the sheet
+      editor.
+    - `da-new` offers New › Structured content under the same test, and `ew-actions`
+      (`resolveDocState`, da-nx #1100) resolves a path to its `.json` for Preview and Publish
+      only for `EDITOR.FORM`.
+
+    So on Helix 6, `scripts/setup-site.mjs` routes records folders to EW's form, and records open
+    in Studio by its links, or by Studio's own New record (the record switcher). One predicate in
+    `editor-path.js`, used in those three places, would let an `editor.path` app edit them:
+
+    ```js
+    /** Whether an editor.path editor edits structured content (`.json`): EW's form, or an app. */
+    export function editsStructuredContent(editor) {
+      const name = toEditorName(editor);
+      return name === EDITOR.FORM || (Boolean(editor) && name === undefined);
+    }
+    // edit-path.js:  const jsonInForm = ext === 'json' && editsStructuredContent(editor);
+    // da-new.js:     if (!org || !site || !editsStructuredContent(this.editor)) { … }
+    // ew-actions.js: resolveDocState tests getEditorName(…) === EDITOR.FORM; getEditorName
+    //                returns only a name, so this test needs the rule's editor URL instead
+    ```
+12. **Known rough edges:**
    - A channel URL that puts `{path}` straight after the host
      (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app
      (`core/model/page-session.js`, behaviour inherited from `main`). App channels are unaffected.
@@ -213,12 +242,8 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
      as schema-editor is.
    - `adapters/shell.js` and `adapters/assets.js` have no unit test (a browser, and a module
      loaded from da.live).
-   - **Helix 6:** records open, save, preview, publish, version and translate as `.json`, as EW's
-     form keeps them (da-live #1842, da-nx #1100). Not yet: the site's config (channels,
-     locations) is read from DA's config, not Helix 6's `…/config/editor/da.json`; a record
-     that doesn't exist yet (EW's New › Structured content) has no model picker in Studio;
-     page mode's Browse lists only `.html`; Info › Metadata's internal and governance documents
-     and `scripts/add-metadata.mjs` still write `.html`.
+   - **Helix 6** (see 11): page mode's Browse lists only `.html`; Info › Metadata's internal and
+     governance documents and `scripts/add-metadata.mjs` still write `.html`.
 
 **Not exercised in the final browser pass:** the nested record rail (a reference's Open) and the
 AEM Assets selector inside the picker dialog (both were tested earlier, before the last

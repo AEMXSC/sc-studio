@@ -175,6 +175,15 @@ export function references(entries, path, data) {
 }
 
 /**
+ * A file name from what the author typed, as Experience Workspace's New makes one (da-live
+ * blocks/shared/utils.js `sanitizeName`): letters and digits, a hyphen for anything else, lower
+ * case; here without hyphens at either end.
+ */
+export const fileName = (text) => String(text ?? '').replaceAll(/[^a-zA-Z0-9]/g, '-')
+  .replaceAll(/-+/g, '-').toLowerCase()
+  .replace(/^-|-$/g, '');
+
+/**
  * The other records in a folder listing: files of the records' extension only (record-json.js
  * `recordExt`), by name.
  */

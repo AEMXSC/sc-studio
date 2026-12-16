@@ -84,6 +84,7 @@ node scripts/setup-site.mjs --site <org>/<site> --folders offers,heroes \
 - **Channels:** `schema|label|url|device`. `schema` is the model name (empty means every model). URL tokens: `{tier}`, `{path}`, `{slug}`, `{org}`, `{site}`, `{tld}`. Devices: `phone`, `tablet`, `desktop`, `kiosk`, `car`. The visual editor lets an app edit only when its origin matches a channel `url`. `localhost` is always allowed.
 - **Folders:** write them without a leading slash (`offers`). Git Bash on Windows rewrites `/offers` into a Windows path, and the script refuses those.
 - **Org config writes need an org admin.** If the save returns 403, give the user the dry-run lines to pass to their admin.
+- **Helix 6 sites** (the script says so): everything goes in the site's config on `api.aem.live`, and the folders open in Experience Workspace's form, the only editor EW opens a `.json` record in (docs/handoff.md, item 11). Records open in SC Studio by its links.
 - **Optional metadata** (the Info panel's Metadata tab, for governance): `node scripts/add-metadata.mjs --site <org>/<site>`, dry run first in the same way.
 
 ### 6. Check it

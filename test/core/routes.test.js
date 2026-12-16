@@ -65,6 +65,7 @@ test('Edit model opens the model in Experience Workspace\'s schema editor, on th
     'https://da.live/app/adobe-rnd/aem-apps/tools/apps/schema-editor/schema-editor#/aemxsc/wknd-adventures/schemas/wknd-hero',
   );
   assert.match(schemaEditorUrl('o', 's', 'a b'), /^https:\/\/author\.aem\.live\/.*#\/o\/s\/schemas\/a%20b$/);
+  assert.match(schemaEditorUrl('o', 's', '', 'https://da.live'), /schema-editor#\/o\/s$/, 'the site\'s models');
 });
 
 test('a page opens in the app at the same path, index as /', () => {

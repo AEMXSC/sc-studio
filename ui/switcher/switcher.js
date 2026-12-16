@@ -23,16 +23,18 @@
  * <sc-record-switch>: `back` ({ href, label, title }), `heading` and `headingTitle`, `pageHref`
  * (Open in visual editor; empty hides it), `items` ([{ path, href, name, current }], or null
  * until the menu first opens), `note` (the menu's message). Fires `menu-open` the first time the
- * menu opens, and calls `onPick(item, event)` on a click.
+ * menu opens, and calls `onPick(item, event)` on a click. With `onCreate` (a Helix 6 site),
+ * the menu ends with New record: a name, as Experience Workspace's New asks for one, given to
+ * `onCreate(name)`.
  */
 import { LitElement, html, nothing } from 'da-lit';
-import { loadStyle } from '../shared/styles.js';
+import { buttons, form, loadStyle } from '../shared/styles.js';
 import icon from '../shared/icons.js';
 import { convertHtmlToJson } from '../../tools/deps/da-sc-sdk/dist/index.js';
 import { ewOrigin, openRecordHere, studioRecordUrl } from '../../adapters/shell.js';
 import { readListing, readSource } from '../../adapters/site-files.js';
 import { isSourceBus } from '../../adapters/version-api.js';
-import { recordTitle, siblings } from '../../core/model/record-helpers.js';
+import { fileName, recordTitle, siblings } from '../../core/model/record-helpers.js';
 import { parseRecordJson, recordExt } from '../../core/model/record-json.js';
 
 const style = await loadStyle(import.meta.url);
@@ -49,11 +51,12 @@ class ScRecordSwitch extends LitElement {
     items: { attribute: false },
     note: { type: String },
     onPick: { attribute: false },
+    onCreate: { attribute: false },
   };
 
   connectedCallback() {
     super.connectedCallback();
-    this.shadowRoot.adoptedStyleSheets = [style];
+    this.shadowRoot.adoptedStyleSheets = [buttons, form, style];
   }
 
   onToggle(e) {
@@ -61,10 +64,26 @@ class ScRecordSwitch extends LitElement {
   }
 
   renderMenu() {
-    if (!this.items?.length) return html`<p class="switch-note">${this.note ?? ''}</p>`;
-    return this.items.map((item) => html`<a href=${item.href} target="_top" title=${item.path}
-      class=${item.current ? 'on' : ''} aria-current=${item.current ? 'page' : nothing}
-      @click=${(e) => this.onPick?.(item, e)}>${item.name}</a>`);
+    const records = this.items?.length
+      ? this.items.map((item) => html`<a href=${item.href} target="_top" title=${item.path}
+        class=${item.current ? 'on' : ''} aria-current=${item.current ? 'page' : nothing}
+        @click=${(e) => this.onPick?.(item, e)}>${item.name}</a>`)
+      : html`<p class="switch-note">${this.note ?? ''}</p>`;
+    return html`${records}${this.onCreate ? this.renderNew() : nothing}`;
+  }
+
+  /** New record: its name, made a file name as Experience Workspace's New makes one. */
+  renderNew() {
+    const submit = (e) => {
+      e.preventDefault();
+      const name = fileName(new FormData(e.currentTarget).get('name'));
+      if (name) this.onCreate(name);
+    };
+    return html`<form class="switch-new" @submit=${submit}>
+      <input class="nx-input" name="name" aria-label="New record name" placeholder="New record name"
+        autocomplete="off" required>
+      <button type="submit" class="nx-btn-outline nx-btn-sm">New record</button>
+    </form>`;
   }
 
   render() {
@@ -171,6 +190,13 @@ async function fillMenu(el, doc, daFetch) {
  */
 export default function startSwitcher({ el, doc, daFetch }) {
   showHeader(el, doc);
+  // Helix 6: a new record opens here with no .json yet, and Studio asks for its model (a name
+  // already taken opens that record)
+  const { org, site, path } = doc;
+  const folder = path.slice(0, path.lastIndexOf('/'));
+  isSourceBus(daFetch, org, site).then((bus) => {
+    if (bus) el.onCreate = (name) => openRecordHere(org, site, `${folder}/${name}`);
+  }).catch(() => {});
   let loaded = false;
   el.addEventListener('menu-open', async () => {
     if (loaded) return;

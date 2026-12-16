@@ -16,7 +16,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STUDIO, addEditorPaths, addSiteSettings, asMultiSheet, except, folderPath, parseChannel,
+  FORM, STUDIO, addEditorPaths, addSiteSettings, asMultiSheet, except, folderPath, fromRows,
+  parseChannel, sheetRows,
 } from '../../scripts/setup-site.mjs';
 
 const multi = (sheets) => ({ ...Object.fromEntries(Object.entries(sheets).map(([k, rows]) => [k, { total: rows.length, data: rows }])), ':names': Object.keys(sheets), ':type': 'multi-sheet' });
@@ -107,4 +108,14 @@ test('editor.path rows are relative, so Studio opens on the host Experience Work
   const { cfg, changes } = addEditorPaths(org, 'o', 's', ['abs']);
   assert.equal(cfg.data.data[0].value, '/o/s/abs=/app/aemxsc/sc-studio/studio#', 'an absolute Studio row is re-pointed');
   assert.match(changes[0], /re-point/);
+});
+
+test('Helix 6: a site config\'s rows round-trip, in sheet order, editor.path first', () => {
+  const stored = { channels: [{ label: 'Web', url: 'https://x.app', device: 'desktop' }], locations: [{ path: '/' }] };
+  const { cfg, changes } = addEditorPaths(fromRows(stored), 'o', 's', ['offers'], { editor: FORM, where: 'site' });
+  assert.deepEqual(changes, ['site data: add editor.path /o/s/offers=/form#']);
+  const next = addSiteSettings(cfg, []).cfg;
+  assert.deepEqual(Object.keys(sheetRows(next)), ['data', 'channels', 'locations'], 'data first, where EW reads editor.path');
+  assert.deepEqual(sheetRows(next).locations, stored.locations, 'other sheets kept');
+  assert.equal(fromRows(null), null, 'no config yet');
 });

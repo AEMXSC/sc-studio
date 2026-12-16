@@ -4,6 +4,12 @@
  *   - org config, data sheet: an editor.path row per records folder, so records open in SC Studio
  *   - site config, channels sheet: the apps and pages that show the records (preview + visual editor)
  *
+ * A Helix 6 (Source Bus) site keeps its config on api.aem.live (config/editor/da.json), where
+ * Experience Workspace also reads its editor.path rows (da-nx nx2/utils/editor-path.js), so both
+ * go in the site config there. Its folders go to Experience Workspace's form: EW opens a .json
+ * only in an editor.path editor named "form" (da-live edit-path.js), and offers New ›
+ * Structured content only there; records then open in SC Studio by its own links.
+ *
  *   node scripts/setup-site.mjs --site aemxsc/my-site --folders offers,heroes \
  *     --channel "offer|App · offers|https://my-app.vercel.app/?tier={tier}|desktop"     # dry run
  *   … --apply                                                                         # do it
@@ -25,8 +31,11 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CONFIG = 'https://admin.da.live/config';
+const AEM_API = 'https://api.aem.live';
 // Relative, so Experience Workspace opens Studio on the host it runs on (da.live or author.aem.live)
 export const STUDIO = '/app/aemxsc/sc-studio/studio#';
+// Experience Workspace's form, the editor a Helix 6 site's .json records can open in
+export const FORM = '/form#';
 const DEVICES = ['phone', 'tablet', 'desktop', 'kiosk', 'car'];
 
 const sheet = (rows) => ({ total: rows.length, limit: rows.length, offset: 0, data: rows });
@@ -60,20 +69,30 @@ export function parseChannel(text) {
   return { schema, label, url, device };
 }
 
-/** The org config with an editor.path row per folder, and what changed. */
-export function addEditorPaths(cfg, org, site, folders) {
+/** Each sheet's rows, as a Helix 6 config keeps them (da-nx `sheet2object`), in sheet order. */
+export const sheetRows = (cfg) => Object.fromEntries((cfg[':names'] ?? []).map((n) => [n, cfg[n]?.data ?? []]));
+
+/** A Helix 6 config (`{ <sheet>: rows }`) as a multi-sheet object. */
+export const fromRows = (rows) => (rows ? Object.entries(rows)
+  .reduce((cfg, [name, data]) => withSheet(cfg, name, data), asMultiSheet(null)) : null);
+
+/**
+ * The config with an editor.path row per folder, and what changed: the org's, opening the
+ * folders in SC Studio, or (Helix 6) the site's, opening them in `editor`.
+ */
+export function addEditorPaths(cfg, org, site, folders, { editor = STUDIO, where = 'org' } = {}) {
   const next = asMultiSheet(cfg);
   const rows = [...(next.data?.data ?? [])].map((r) => ({ ...r }));
   const changes = [];
   for (const f of folders.map(folderPath)) {
     const prefix = `/${org}/${site}${f}=`;
-    const value = `${prefix}${STUDIO}`;
+    const value = `${prefix}${editor}`;
     const row = rows.find((r) => r.key === 'editor.path' && r.value.startsWith(prefix));
     if (!row) {
       rows.push({ key: 'editor.path', value });
-      changes.push(`org data: add editor.path ${value}`);
+      changes.push(`${where} data: add editor.path ${value}`);
     } else if (row.value !== value) {
-      changes.push(`org data: re-point editor.path ${row.value}  →  ${value}`);
+      changes.push(`${where} data: re-point editor.path ${row.value}  →  ${value}`);
       row.value = value;
     }
   }
@@ -132,17 +151,27 @@ async function main() {
   if (bad.length) throw new Error(bad.map((e) => e.message).join('\n'));
 
   const headers = { Authorization: `Bearer ${await token()}` };
+  // Helix 6: the AEM admin ping says so (x-api-upgrade-available), as Experience Workspace asks it
+  const ping = await fetch(`https://admin.hlx.page/ping/${org}/${site}`, { headers }).catch(() => null);
+  const bus = ping?.headers.has('x-api-upgrade-available') ?? false;
+  const busConfig = `${AEM_API}/${org}/sites/${site}/config/editor/da.json`;
   const get = async (path) => {
-    const r = await fetch(`${CONFIG}/${path}`, { headers });
+    const url = bus && path !== `${org}/` ? busConfig : `${CONFIG}/${path}`;
+    const r = await fetch(url, { headers });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`read ${path}: ${r.status}${r.status === 401 || r.status === 403 ? ' (token expired, or no access)' : ''}`);
-    return r.json();
+    return bus && url === busConfig ? fromRows(await r.json()) : r.json();
   };
-  const orgCfg = await get(`${org}/`);
+  const orgCfg = bus ? null : await get(`${org}/`);
   const siteCfg = await get(`${org}/${site}/`);
-  if (!orgCfg) throw new Error(`No org config at ${org}. Is the org name right?`);
-  const orgPlan = addEditorPaths(orgCfg, org, site, opts.folders);
-  const sitePlan = addSiteSettings(siteCfg, channels);
+  if (!bus && !orgCfg) throw new Error(`No org config at ${org}. Is the org name right?`);
+  if (bus) console.log(`${org}/${site} is on Helix 6: its config is ${busConfig}; folders open in EW's form`);
+  const orgPlan = bus ? { changes: [] } : addEditorPaths(orgCfg, org, site, opts.folders);
+  const routed = bus
+    ? addEditorPaths(siteCfg, org, site, opts.folders, { editor: FORM, where: 'site' })
+    : { cfg: siteCfg, changes: [] };
+  const settings = addSiteSettings(routed.cfg, channels);
+  const sitePlan = { cfg: settings.cfg, changes: [...routed.changes, ...settings.changes] };
   const changes = [...orgPlan.changes, ...sitePlan.changes];
   console.log(changes.length ? changes.map((c) => `  ${c}`).join('\n') : '  nothing to change');
   if (!opts.apply || !changes.length) {
@@ -152,21 +181,24 @@ async function main() {
 
   const dir = resolve(`config-backup-${org}-${site}-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, 'org.json'), JSON.stringify(orgCfg, null, 2));
+  if (orgCfg) await writeFile(join(dir, 'org.json'), JSON.stringify(orgCfg, null, 2));
   await writeFile(join(dir, 'site.json'), JSON.stringify(siteCfg ?? {}, null, 2));
-  console.log(`\nBacked up both configs to ${dir}`);
+  console.log(`\nBacked up the config${orgCfg ? 's' : ''} to ${dir}`);
 
   const save = async (path, cfg, before, touched) => {
     const body = new FormData();
     body.append('config', JSON.stringify(cfg));
-    const r = await fetch(`${CONFIG}/${path}`, { method: 'POST', headers, body });
+    // Helix 6 takes the rows of each sheet as JSON (Experience Workspace's config.save)
+    const r = bus && path !== `${org}/`
+      ? await fetch(busConfig, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(sheetRows(cfg)) })
+      : await fetch(`${CONFIG}/${path}`, { method: 'POST', headers, body });
     if (!r.ok) throw new Error(`save ${path}: ${r.status}${r.status === 403 ? ' (needs an org admin)' : ''}`);
     const same = except(await get(path), touched) === except(before, touched);
     console.log(`saved ${path} (${r.status}); other sheets unchanged: ${same}`);
     if (!same) throw new Error(`Other sheets in ${path} changed. Restore from ${dir}.`);
   };
   if (orgPlan.changes.length) await save(`${org}/`, orgPlan.cfg, orgCfg, ['data']);
-  if (sitePlan.changes.length) await save(`${org}/${site}/`, sitePlan.cfg, siteCfg, ['channels', 'previews']);
+  if (sitePlan.changes.length) await save(`${org}/${site}/`, sitePlan.cfg, siteCfg, bus ? ['data', 'channels', 'previews'] : ['channels', 'previews']);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

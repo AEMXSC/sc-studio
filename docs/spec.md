@@ -25,6 +25,7 @@ page runs on, so a link keeps the branch.
 
 | What | Where (in the site's EW source) | Written by |
 |---|---|---|
+| A new record (Helix 6) | No `.json` yet (or an empty one): Studio asks for its model, the site's `.da/forms/schemas/*.json` that the SDK's `validateSchema` takes for document schemas, and starts it as `{ metadata: { title: <file name>, schemaName }, data: {} }`, saved on its first edit, as EW's form does. The record switcher's New record opens one | `studio.js` (`chooseModel`), `ui/new-record/` |
 | A record | `/<path>.html`: the SDK's HTML (`convertJsonToHtml`) of `{ metadata, data }`. Helix 6 sites: `/<path>.json` on the Source Bus, `{ metadata, data }` as is, without empty data values (blank text, null, empty lists and objects; `0` and `false` kept), as EW's form writes it (da-live #1842). Its status, Preview, Publish and versions are on `<path>.json` too | `adapters/record-repository.js` (`core/model/record-json.js`) |
 | Its model | `/.da/forms/schemas/<name>.html` (read only; edited in EW's schema editor). Helix 6 sites: `<name>.json` on the Source Bus | n/a |
 | Internal metadata (`x-internal` fields) | `/.metadata/<path>.html`, never previewed or published | `studio.js` (Info › Metadata) |
@@ -41,7 +42,7 @@ asks the Structured Content API to reindex that record's path on each tier it we
 
 ## Site config
 
-Read from the site's EW config (`https://admin.da.live/config/<org>/<site>`). The org's config is read too, only for the AEM Assets repository image fields use.
+Read from the site's EW config (`https://admin.da.live/config/<org>/<site>`). The org's config is read too, only for the AEM Assets repository image fields use. A Helix 6 site's config is `https://api.aem.live/<org>/sites/<site>/config/editor/da.json`, one list of rows per sheet (`{ channels: [...], locations: [...] }`), as EW reads and writes it (da-nx `config.get`); Studio reads it as the same named sheets (`adapters/site-config.js`). Its `editor.path` rows are there too: on Helix 6 EW reads them from the site's config only.
 
 **`channels`** sheet (or the older `previews`): one row per place a record shows.
 

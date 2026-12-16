@@ -93,13 +93,23 @@ export class RecordStore {
 
   get canRedo() { return this.#history.future.length > 0; }
 
-  /** Loads the record and its model; throws, with a message for the author, if it can't. */
-  async load() {
+  /**
+   * Loads the record and its model; throws, with a message for the author, if it can't. A record
+   * that doesn't exist yet (the repository's null) starts as `start`, the new record its author
+   * picked a model for; it is saved on its first edit, as Experience Workspace's form does.
+   * Without `start` it throws with `newRecord` set, for the view to ask for the model.
+   * @param {{ start?: { metadata: object, data: object } }} [options]
+   */
+  async load({ start } = {}) {
     this.bus.recordState.emit({ status: 'loading' });
     try {
-      const [known, json] = await Promise.all([
+      const [known, loaded] = await Promise.all([
         this.repository.lastEdited(), this.repository.loadRecord(),
       ]);
+      if (!loaded && !start) {
+        throw Object.assign(new Error('This record doesn\'t exist yet. Choose its model to create it.'), { newRecord: true });
+      }
+      const json = loaded ?? start;
       const { schemaName } = json.metadata ?? {};
       if (!SCHEMA_NAME.test(schemaName ?? '')) throw new Error('This record names no schema. Open it in the form editor and pick one.');
       this.#known = known ?? 0;

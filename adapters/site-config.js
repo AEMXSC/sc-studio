@@ -15,29 +15,50 @@
  */
 /*
  * A site's (or an org's) configuration in Experience Workspace: its "channels" and "previews"
- * sheets, which say where each record is previewed, and the AEM Assets repository.
+ * sheets, which say where each record is previewed, its "locations", and the AEM Assets
+ * repository. A Helix 6 site keeps it on api.aem.live as one object of rows per sheet, read as
+ * Experience Workspace reads it (da-nx nx2/utils/api.js `config.get`); orgs stay on DA.
  */
 
-import { DA_ADMIN } from '../core/routes.js';
+import { AEM_API, DA_ADMIN } from '../core/routes.js';
+import { isSourceBus } from './version-api.js';
 
 /**
- * The site's DA config: {} when it has none (404) or the author may not read it (403, as an
+ * A Helix 6 config (`{ <sheet>: rows }`) in DA's sheet form, as da-nx's `object2sheet` gives
+ * it, always as several named sheets: Studio reads each sheet by its name.
+ */
+export function sheetsOf(config) {
+  const names = Object.keys(config ?? {}).filter((name) => Array.isArray(config[name]));
+  return names.reduce((sheets, name) => ({ ...sheets, [name]: { data: config[name] } }), {
+    ':type': 'multi-sheet', ':names': names,
+  });
+}
+
+/**
+ * The site's config: {} when it has none (404) or the author may not read it (403, as an
  * org's config for someone who isn't its admin). Any other failure (signed out, offline, a server
  * error) throws, so it isn't taken for a site without channels.
  * @param {{ org: string, site: string }} doc `site` empty for the org's own config
  * @param {string} token
  * @param {typeof fetch} [request] injected for tests
  */
-// eslint-disable-next-line import/prefer-default-export
 export async function loadSiteConfig({ org, site }, token, request = fetch) {
-  const url = `${DA_ADMIN}/config/${org}/${site}`;
+  const signed = (url) => request(url, { headers: { Authorization: `Bearer ${token}` } });
+  // an org has no Helix 6 config yet: Experience Workspace reads it from DA too (nx2 daConfig.js)
+  const bus = site ? await isSourceBus(signed, org, site).catch(() => false) : false;
+  const url = bus
+    ? `${AEM_API}/${org}/sites/${site}/config/editor/da.json`
+    : `${DA_ADMIN}/config/${org}/${site}`;
   let resp;
   try {
-    resp = await request(url, { headers: { Authorization: `Bearer ${token}` } });
+    resp = await signed(url);
   } catch {
     resp = null; // offline
   }
-  if (resp?.ok) return (await resp.json()) ?? {};
+  if (resp?.ok) {
+    const config = (await resp.json()) ?? {};
+    return bus ? sheetsOf(config) : config;
+  }
   if (resp?.status === 404 || resp?.status === 403) return {};
   const where = [org, site].filter(Boolean).join('/');
   throw new Error(`Couldn't read the config of ${where} (${resp?.status ?? 'offline'}). Sign in again, then reload.`);
