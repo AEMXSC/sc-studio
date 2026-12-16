@@ -179,6 +179,13 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       `.da/translate.json` rules, sent to its Google endpoint (`translate.da.live`), returned a valid
       French record: headline, body, alt text and button label translated; model name, field names,
       choices, references, dates and URLs untouched. MSM needs only to apply the same step.
+    - **Early access in Studio:** Info › Locales has **Translate** for a location that translates
+      and has no copy yet (`adapters/translate.js`). It runs that same step with EW's modules from
+      da.live, checks the copy still matches the source (same model, same fields) and only then
+      saves it; it never overwrites an existing copy. Tested on `aemxsc/sc-studio-test` (English to
+      German). It reuses MSM's `locations` setup, not MSM's code: when MSM applies the rules,
+      Studio's button should hand over to it. Not yet: Helix 6 records, updating a copy after the
+      source changes, translating the record's `title` (metadata stays in the source language).
     - **For engineering:**
       - **Translation must apply `.da/translate.json` rules** (the localization core in
         aem-apps#96 adds DNT marks from a config; MSM should pass the site's rules), or translate
