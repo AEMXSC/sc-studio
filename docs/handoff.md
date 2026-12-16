@@ -174,6 +174,11 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       Translate sent the whole record to Google without do-not-translate marks. The saved copy had
       its model name and field names translated (`offer` → `offre`, `title` → `titre`) and
       no fields left. Records can't be translated safely until translation applies the rules.
+    - **The fix, proven on the same record:** Experience Workspace's own do-not-translate module
+      (`da.live/nx/blocks/loc/dnt/dnt.js`, `addDnt` / `removeDnt`) with the site's
+      `.da/translate.json` rules, sent to its Google endpoint (`translate.da.live`), returned a valid
+      French record: headline, body, alt text and button label translated; model name, field names,
+      choices, references, dates and URLs untouched. MSM needs only to apply the same step.
     - **For engineering:**
       - **Translation must apply `.da/translate.json` rules** (the localization core in
         aem-apps#96 adds DNT marks from a config; MSM should pass the site's rules), or translate
