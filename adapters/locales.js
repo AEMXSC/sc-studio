@@ -28,9 +28,11 @@ export const siteLocations = (doc, token, request = fetch) => loadSiteConfig(doc
   .catch(() => []);
 
 /**
- * The record in each location: [{ label, language, path, current, state }], where state is
- * `own` (the location has its own copy), `inherited` (it serves its source's: `missingPages:
- * linked`) or `missing`. Null when the site has no locations or the record is in none of them.
+ * The record in each location: [{ label, language, path, current, state, from? }], where state
+ * is `own` (the location has its own copy), `inherited` (it serves its source's: `missingPages:
+ * linked`) or `missing`, and `from` is the source record to translate it from
+ * (`{ path, language }`) when the location translates, has no copy yet and its source has one.
+ * Null when the site has no locations or the record is in none of them.
  */
 export async function readLocales({
   doc, daFetch, token, request = fetch,
@@ -39,15 +41,22 @@ export async function readLocales({
   if (!here.length) return null;
   const bus = await isSourceBus(daFetch, doc.org, doc.site).catch(() => false);
   const ext = bus ? '.json' : '.html';
-  return Promise.all(here.map(async ({ location, path }) => {
+  const rows = await Promise.all(here.map(async ({ location, path }) => {
     const own = path === doc.path || await sourceExists(daFetch, doc, `${path}${ext}`, { sourceBus: bus });
     let state = 'missing';
     if (own) state = 'own';
     else if (location.linked) state = 'inherited';
+    const { label, language } = location;
     return {
-      label: location.label, language: location.language, path, current: path === doc.path, state,
+      location, label, language, path, current: path === doc.path, state,
     };
   }));
+  return rows.map(({ location, ...row }) => {
+    const source = rows.find((r) => r.location.path === location.source);
+    const translates = location.actions.includes('translate') && row.state !== 'own'
+      && source?.state === 'own' && !bus; // Helix 6 records are JSON, not yet translated here
+    return translates ? { ...row, from: { path: source.path, language: source.language } } : row;
+  });
 }
 
 /**

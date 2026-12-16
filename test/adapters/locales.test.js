@@ -24,7 +24,7 @@ const CONFIG = {
     data: [
       { path: '/en', language: 'en', label: 'English' },
       {
-        path: '/fr', language: 'fr', label: 'French', source: '/en', missingPages: 'linked',
+        path: '/fr', language: 'fr', label: 'French', source: '/en', missingPages: 'linked', actions: 'translate',
       },
       {
         path: '/de', language: 'de', label: 'German', source: '/en',
@@ -60,6 +60,8 @@ test('readLocales: each location\'s copy: its own, inherited from the source, or
     ['/de/offers/spring', 'missing', false],
     ['/it/offers/spring', 'own', false],
   ]);
+  assert.deepEqual(locales[1].from, { path: '/en/offers/spring', language: 'en' }, 'French translates from English');
+  assert.equal(locales[2].from, undefined, 'German doesn\'t translate');
   const none = createFakeFetch([[configAt(doc.site), json({})]]);
   assert.equal(await readLocales({
     doc, daFetch: da.fetch, token: 't', request: none.fetch,

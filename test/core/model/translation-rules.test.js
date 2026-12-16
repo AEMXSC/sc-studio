@@ -87,3 +87,23 @@ test('translationRules: a model with only text fields marks only the field names
     { block: 'note', rule: 'dnt col 1' },
   ]);
 });
+
+test('translationMismatch: text may change; the model and fields may not', async () => {
+  const { translationMismatch } = await import('../../../core/model/translation-rules.js');
+  const en = {
+    metadata: { schemaName: 'offer' },
+    data: {
+      headline: 'Spring', layout: 'card', cta: { label: 'Book' }, perks: ['A'],
+    },
+  };
+  const fr = {
+    metadata: { schemaName: 'offer' },
+    data: {
+      headline: 'Printemps', layout: 'card', cta: { label: 'Réserver' }, perks: ['B'],
+    },
+  };
+  assert.equal(translationMismatch(en, fr), null);
+  assert.match(translationMismatch(en, { ...fr, metadata: { schemaName: 'offre' } }), /model name/);
+  assert.match(translationMismatch(en, { ...fr, data: {} }), /fields/);
+  assert.match(translationMismatch(en, { ...fr, data: { ...fr.data, cta: { libellé: 'Réserver' } } }), /fields/);
+});

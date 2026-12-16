@@ -24,6 +24,8 @@ import versionApi from '../../adapters/version-api.js';
 import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
 import { readLocales } from '../../adapters/locales.js';
+import { translateRecord } from '../../adapters/translate.js';
+import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import { msmAppUrl } from '../../core/routes.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
@@ -112,6 +114,28 @@ export default function startInfo({
     info.details = info.details ? { ...info.details, ...known } : known;
     info.details = { ...known, ...await readDetails({ doc, daFetch, token }) };
   }
+
+  // Translate in Info › Locales: the source location's record into another (adapters/translate.js)
+  info.addEventListener('translate', async (e) => {
+    const { path: target, language, from } = e.detail;
+    const setLocales = (more) => {
+      info.details = { ...info.details, locales: { ...info.details.locales, ...more } };
+    };
+    setLocales({ busy: target, error: '' });
+    const repository = createRecordRepository({
+      org, site, path, daFetch, token,
+    });
+    const out = await translateRecord({
+      doc,
+      from,
+      to: { path: target, language },
+      schemaOf: (n) => repository.loadSchema(n),
+      daFetch,
+      token,
+    });
+    if (out.ok) await refresh();
+    else setLocales({ busy: '', error: out.error });
+  });
 
   return [
     {

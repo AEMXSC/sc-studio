@@ -107,3 +107,27 @@ export function translationRules(schemaName, schema) {
     ]),
   ];
 }
+
+const shape = (value) => {
+  if (Array.isArray(value)) return value.map(shape);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])]));
+  }
+  return typeof value;
+};
+
+/**
+ * Whether a translated record still matches its source: the same model and the same fields, at
+ * every level (only text may change). Returns null when it does, else what differs.
+ * @param {{ metadata?: object, data?: object }} source
+ * @param {{ metadata?: object, data?: object }} translated
+ */
+export function translationMismatch(source, translated) {
+  if (translated?.metadata?.schemaName !== source?.metadata?.schemaName) {
+    return `the model name changed (${source?.metadata?.schemaName} → ${translated?.metadata?.schemaName})`;
+  }
+  if (JSON.stringify(shape(translated?.data)) !== JSON.stringify(shape(source?.data))) {
+    return 'its fields no longer match the source';
+  }
+  return null;
+}

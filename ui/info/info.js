@@ -50,8 +50,11 @@ const COPIED_MS = 1500;
  * @property {{ at: string, by: string, url: string } | null} [live] null: not published
  * @property {boolean} [unauthorized] AEM's status couldn't be read
  * @property {{ msm: string, items: { label: string, language: string, path: string,
- *   url: string, current: boolean, state: 'own'|'inherited'|'missing' }[] } | null} [locales]
- *   the record in each of the site's locations; null when the site has none
+ *   url: string, current: boolean, state: 'own'|'inherited'|'missing',
+ *   from?: { path: string, language: string } }[], busy?: string, error?: string }
+ *   | null} [locales]
+ *   the record in each of the site's locations; null when the site has none. A row with `from`
+ *   can be translated: its button sends a `translate` event with the row as `detail`.
  * @property {{ schemaName: string, title: string }} metadata the record's own (Metadata tab)
  */
 
@@ -133,8 +136,12 @@ class ScInfo extends LitElement {
     : html`<a href=${l.url} target="_blank" rel="noopener" title="Open this locale's record in SC Studio">${l.label}</a>`}
               <code>${l.language}</code>
               <span class="status ${LOCALE_STATE[l.state].tone}">${l.current ? 'This record' : LOCALE_STATE[l.state].label}</span>
+              ${l.from ? html`<button type="button" class="translate" ?disabled=${Boolean(locales.busy)}
+                title="Translate ${l.from.path} into ${l.label}"
+                @click=${() => this.dispatchEvent(new CustomEvent('translate', { detail: l }))}>${locales.busy === l.path ? 'Translating…' : 'Translate'}</button>` : nothing}
             </li>`)}
         </ul>
+        ${locales.error ? html`<p class="locale-error" role="alert">${locales.error}</p>` : nothing}
         <p><a href=${locales.msm} target="_blank" rel="noopener">Roll out or translate in Multi-site Management</a></p>
       </div>`;
   }
