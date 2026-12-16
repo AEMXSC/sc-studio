@@ -32,6 +32,9 @@
  * A text field is a string (or a list of strings) with no `enum`, `format`, `pattern` (codes, IDs,
  * URLs) or `x-reference`, and an image's alt. When the model marks any field
  * `"x-translatable": true`, only marked fields translate.
+ *
+ * The same fields, as values: translatableTexts lists a record's title and text values, and
+ * withTranslations puts translated ones back (Studio's Translate, adapters/translate.js).
  */
 
 const IMAGE = '/schemas/shared/image/';
@@ -53,13 +56,8 @@ function anyMarked(node, seen = new Set()) {
 
 const isText = (n) => n?.type === 'string' && !n.enum && !n.format && !n.pattern && !n['x-reference'];
 
-/**
- * The `custom-doc-rules` rows for one model's records.
- * @param {string} schemaName the model's name (the block that holds the record's fields)
- * @param {object} schema the model's data schema (`$defs` on its root)
- * @returns {{ block: string, rule: string }[]}
- */
-export function translationRules(schemaName, schema) {
+/** The model's components by reference, and whether a field translates (x-translatable mode). */
+function reader(schema) {
   const defs = schema?.$defs ?? schema?.definitions ?? {};
   // one object per component, so a component inside itself is recognised
   const deref = (n) => {
@@ -68,6 +66,17 @@ export function translationRules(schemaName, schema) {
   };
   const marked = anyMarked(schema);
   const allowed = (...nodes) => !marked || nodes.some((n) => n?.['x-translatable'] === true);
+  return { deref, allowed };
+}
+
+/**
+ * The `custom-doc-rules` rows for one model's records.
+ * @param {string} schemaName the model's name (the block that holds the record's fields)
+ * @param {object} schema the model's data schema (`$defs` on its root)
+ * @returns {{ block: string, rule: string }[]}
+ */
+export function translationRules(schemaName, schema) {
+  const { deref, allowed } = reader(schema);
   const blocks = new Map(); // block -> keys whose values aren't translated
   const visiting = new Set();
 
@@ -108,26 +117,64 @@ export function translationRules(schemaName, schema) {
   ];
 }
 
-const shape = (value) => {
-  if (Array.isArray(value)) return value.map(shape);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.keys(value).sort().map((k) => [k, shape(value[k])]));
-  }
-  return typeof value;
+const escapeKey = (k) => String(k).replaceAll('~', '~0').replaceAll('/', '~1');
+const unescapeKey = (k) => k.replaceAll('~1', '/').replaceAll('~0', '~');
+const listOf = (v) => (Array.isArray(v) ? v : []);
+
+/**
+ * The text a record's translation changes, field by field: its title, then each value of the
+ * fields translationRules leaves translatable, in the model's order. `pointer` is a JSON pointer
+ * into the record; `rich` marks rich text, whose value is HTML.
+ * @param {{ metadata?: object, data?: object }} document the record
+ * @param {object} schema the model's data schema
+ * @returns {{ pointer: string, text: string, rich: boolean }[]}
+ */
+export function translatableTexts(document, schema) {
+  const { deref, allowed } = reader(schema);
+  const texts = [];
+  const add = (pointer, value, node) => {
+    if (typeof value !== 'string' || !value.trim()) return;
+    texts.push({ pointer, text: value, rich: node?.['x-semantic-type'] === 'rich-text' });
+  };
+  const visit = (node, value, at) => {
+    if (!value || typeof value !== 'object') return; // the data walks the model, so this ends
+    Object.entries(node?.properties ?? {}).forEach(([key, raw]) => {
+      const child = deref(raw);
+      const p = `${at}/${escapeKey(key)}`;
+      const v = value[key];
+      const item = child?.type === 'array' ? deref(child.items) : null;
+      if ((raw?.$ref ?? '').startsWith(SHARED)) {
+        if (raw.$ref.includes(IMAGE) && allowed(raw)) add(`${p}/alt`, v?.alt);
+      } else if (isText(child) && allowed(raw, child)) {
+        add(p, v, child);
+      } else if (item && isText(item) && allowed(raw, child)) {
+        listOf(v).forEach((x, i) => add(`${p}/${i}`, x, item));
+      } else if (child?.type === 'object') {
+        visit(child, v, p);
+      } else if (item?.type === 'object') {
+        listOf(v).forEach((x, i) => visit(item, x, `${p}/${i}`));
+      }
+    });
+  };
+  add('/metadata/title', document?.metadata?.title);
+  visit(deref(schema), document?.data, '/data');
+  return texts;
+}
+
+const setAt = (value, [key, ...rest], text) => {
+  if (key === undefined) return text;
+  const copy = Array.isArray(value) ? [...value] : { ...value };
+  copy[key] = setAt(value?.[key], rest, text);
+  return copy;
 };
 
 /**
- * Whether a translated record still matches its source: the same model and the same fields, at
- * every level (only text may change). Returns null when it does, else what differs.
- * @param {{ metadata?: object, data?: object }} source
- * @param {{ metadata?: object, data?: object }} translated
+ * The record with each translated text at its pointer (from translatableTexts); a copy, the
+ * record itself is unchanged.
+ * @param {object} document
+ * @param {{ pointer: string, text: string }[]} texts
  */
-export function translationMismatch(source, translated) {
-  if (translated?.metadata?.schemaName !== source?.metadata?.schemaName) {
-    return `the model name changed (${source?.metadata?.schemaName} → ${translated?.metadata?.schemaName})`;
-  }
-  if (JSON.stringify(shape(translated?.data)) !== JSON.stringify(shape(source?.data))) {
-    return 'its fields no longer match the source';
-  }
-  return null;
-}
+export const withTranslations = (document, texts) => texts.reduce(
+  (doc, { pointer, text }) => setAt(doc, pointer.split('/').slice(1).map(unescapeKey), text),
+  document,
+);

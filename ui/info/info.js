@@ -51,10 +51,11 @@ const COPIED_MS = 1500;
  * @property {boolean} [unauthorized] AEM's status couldn't be read
  * @property {{ msm: string, items: { label: string, language: string, path: string,
  *   url: string, current: boolean, state: 'own'|'inherited'|'missing',
- *   from?: { path: string, language: string } }[], busy?: string, error?: string }
- *   | null} [locales]
+ *   from?: { path: string, language: string }, stale?: boolean }[], busy?: string,
+ *   error?: string, note?: string } | null} [locales]
  *   the record in each of the site's locations; null when the site has none. A row with `from`
- *   can be translated: its button sends a `translate` event with the row as `detail`.
+ *   can be translated: its button sends a `translate` event with the row as `detail`; a
+ *   `stale` row's copy is older than its source, and replacing it is confirmed first.
  * @property {{ schemaName: string, title: string }} metadata the record's own (Metadata tab)
  */
 
@@ -76,11 +77,13 @@ class ScInfo extends LitElement {
     details: { attribute: false },
     _tab: { state: true },
     _copied: { state: true },
+    _confirm: { state: true },
   };
 
   constructor() {
     super();
     this._tab = 'basic';
+    this._confirm = ''; // the locale whose copy Retranslate is about to replace
   }
 
   connectedCallback() {
@@ -123,6 +126,32 @@ class ScInfo extends LitElement {
       </div>`;
   }
 
+  renderLocaleState(l) {
+    if (l.current) return html`<span class="status ok">This record</span>`;
+    if (l.stale) return html`<span class="status warn" title="${l.from.path} was saved after this copy">Source changed</span>`;
+    return html`<span class="status ${LOCALE_STATE[l.state].tone}">${LOCALE_STATE[l.state].label}</span>`;
+  }
+
+  /** Translate (no copy yet), or Retranslate (an older copy), which asks before replacing it. */
+  renderTranslate(l, busy) {
+    const translate = () => {
+      this._confirm = '';
+      this.dispatchEvent(new CustomEvent('translate', { detail: l }));
+    };
+    if (busy === l.path) return html`<button type="button" class="translate" disabled>Translating…</button>`;
+    if (!l.stale) {
+      return html`<button type="button" class="translate" ?disabled=${Boolean(busy)}
+        title="Translate ${l.from.path} into ${l.label}" @click=${translate}>Translate</button>`;
+    }
+    if (this._confirm !== l.path) {
+      return html`<button type="button" class="translate" ?disabled=${Boolean(busy)}
+        title="Translate ${l.from.path} into ${l.label} again" @click=${() => { this._confirm = l.path; }}>Retranslate</button>`;
+    }
+    return html`<span class="confirm">Replace this copy? A version of it is saved first.</span>
+      <button type="button" class="translate" @click=${translate}>Replace</button>
+      <button type="button" class="translate" @click=${() => { this._confirm = ''; }}>Cancel</button>`;
+  }
+
   renderLocales() {
     const { locales } = this.details;
     if (!locales) return nothing;
@@ -135,13 +164,12 @@ class ScInfo extends LitElement {
               ${l.current || l.state === 'missing' ? html`<span>${l.label}</span>`
     : html`<a href=${l.url} target="_blank" rel="noopener" title="Open this locale's record in SC Studio">${l.label}</a>`}
               <code>${l.language}</code>
-              <span class="status ${LOCALE_STATE[l.state].tone}">${l.current ? 'This record' : LOCALE_STATE[l.state].label}</span>
-              ${l.from ? html`<button type="button" class="translate" ?disabled=${Boolean(locales.busy)}
-                title="Translate ${l.from.path} into ${l.label}"
-                @click=${() => this.dispatchEvent(new CustomEvent('translate', { detail: l }))}>${locales.busy === l.path ? 'Translating…' : 'Translate'}</button>` : nothing}
+              ${this.renderLocaleState(l)}
+              ${l.from ? this.renderTranslate(l, locales.busy) : nothing}
             </li>`)}
         </ul>
         ${locales.error ? html`<p class="locale-error" role="alert">${locales.error}</p>` : nothing}
+        ${locales.note ? html`<p class="locale-note" role="status">${locales.note}</p>` : nothing}
         <p><a href=${locales.msm} target="_blank" rel="noopener">Roll out or translate in Multi-site Management</a></p>
       </div>`;
   }

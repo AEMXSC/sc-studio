@@ -206,3 +206,8 @@ slot[hidden] {
 .locale-error {
   color: var(--s2-red-900);
 }
+
+.locale-note,
+.locales .confirm {
+  color: var(--s2-gray-800);
+}

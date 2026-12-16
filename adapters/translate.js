@@ -14,98 +14,113 @@
  * limitations under the License.
  */
 /*
- * Translates a record into another location, the way Experience Workspace's translation app
- * translates a page, with its own parts loaded from da.live: its do-not-translate module marks
- * what mustn't change (the site's `.da/translate.json` rules plus the model's, from
- * core/model/translation-rules.js), its splitter keeps each request under Google's size, and its
- * translation service translates. The copy is saved only if it still matches the source record.
+ * Translates a record into another location field by field, as Contentful and Sanity do: from
+ * the model, only the record's text values (core/model/translation-rules.js: its title and text
+ * fields) go to Experience Workspace's translation service, in one request where they fit, and
+ * come back into a copy of the source record. Field names, choices, references, dates, URLs and
+ * images can't change, since they are never sent. The copy is saved through the SDK, as Studio
+ * saves any record (adapters/record-repository.js).
  *
- * Early access: Multi-site Management will do this once it applies the rules (docs/handoff.md).
+ * Early access: Multi-site Management will translate records once it applies the rules
+ * (docs/handoff.md).
  */
-import { DA_ADMIN, DA_TRANSLATE, EW_LOC } from '../core/routes.js';
-import { translationMismatch, translationRules } from '../core/model/translation-rules.js';
-import { convertHtmlToJson } from '../tools/deps/da-sc-sdk/dist/index.js';
+import { DA_ADMIN, DA_TRANSLATE } from '../core/routes.js';
+import { translatableTexts, withTranslations } from '../core/model/translation-rules.js';
+import { createRecordRepository } from './record-repository.js';
+import { createEngine } from '../tools/deps/da-sc-sdk/dist/index.js';
 
-const MAX_CHUNK = 5000; // as EW's Google connector sends it
+const MAX_CHUNK = 5000; // characters per request, as EW's Google connector sends them
 
 /** The language code Google takes: the base language, except Chinese, which keeps its script. */
 const googleLang = (language) => (/^zh/i.test(language) ? language : language.split('-')[0]);
 
-/** The site's translation config with the model's rules added to its `custom-doc-rules`. */
-async function translateConfig(daFetch, { org, site }, rows) {
-  const resp = await daFetch(`${DA_ADMIN}/source/${org}/${site}/.da/translate.json`, { cache: 'no-store' });
-  const config = resp.ok ? await resp.json().catch(() => ({})) : {};
-  const own = config?.['custom-doc-rules']?.data ?? [];
-  return { ...config, 'custom-doc-rules': { data: [...own, ...rows] } };
-}
+const escapeHtml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-/** The HTML translated chunk by chunk through EW's translation service. */
-async function translateHtml(html, {
-  site, token, to, split,
-}, request) {
-  const chunks = html.length > MAX_CHUNK ? split.splitHtml(html, MAX_CHUNK) : [html];
-  const parts = await chunks.reduce(async (done, chunk) => {
+/** One text as the HTML the service translates: rich text as it is, plain text escaped. */
+const asHtml = ({ text, rich }, i) => `<div id="t${i}">${rich ? text : escapeHtml(text).replaceAll('\n', '<br>')}</div>`;
+
+/** The texts' HTML in requests of at most MAX_CHUNK characters (a longer text goes alone). */
+const batches = (parts) => parts.reduce((out, part) => {
+  const last = out[out.length - 1];
+  return last && last.length + part.length <= MAX_CHUNK
+    ? [...out.slice(0, -1), last + part] : [...out, part];
+}, []);
+
+/** Each text translated, in order, read back from the service's HTML. */
+async function translateTexts(texts, {
+  org, site, from, to, token, request, parseHtml,
+}) {
+  const translated = await batches(texts.map(asHtml)).reduce(async (done, html) => {
     const acc = await done;
     const body = new FormData();
-    body.append('data', chunk);
-    body.append('fromlang', site.from);
+    body.append('data', html);
+    body.append('fromlang', googleLang(from));
     body.append('tolang', googleLang(to));
-    const resp = await request(`${DA_TRANSLATE}/translate/google/${site.org}/${site.site}`, {
+    const resp = await request(`${DA_TRANSLATE}/translate/google/${org}/${site}`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}` }, body,
     });
     if (!resp.ok) throw new Error(`The translation service answered ${resp.status}.`);
-    const { translated } = await resp.json();
-    if (typeof translated !== 'string') throw new Error('The translation service returned nothing.');
-    return [...acc, translated];
-  }, Promise.resolve([]));
-  const joined = parts.join('');
-  return chunks.length > 1 ? split.rejoinHtml(joined) : joined;
+    const out = await resp.json();
+    if (typeof out?.translated !== 'string') throw new Error('The translation service returned nothing.');
+    return acc + out.translated;
+  }, Promise.resolve(''));
+  const page = parseHtml(`<body>${translated}</body>`);
+  return texts.map((t, i) => {
+    const el = page.querySelector(`#t${i}`);
+    if (!el) throw new Error('The translation service didn\'t return every field.');
+    if (t.rich) return { ...t, text: el.innerHTML };
+    el.querySelectorAll('br').forEach((br) => br.replaceWith(page.createTextNode('\n')));
+    return { ...t, text: el.textContent };
+  });
 }
+
+const domParse = (html) => new DOMParser().parseFromString(html, 'text/html');
 
 /**
  * Translates the record at `from.path` (a site path, no extension) into `to.path`.
  * @param {object} o
  * @param {{ org: string, site: string }} o.doc
  * @param {{ path: string, language: string }} o.from the source location's record
- * @param {{ path: string, language: string }} o.to the target location's record, not yet created
- * @param {(name: string) => Promise<object>} o.schemaOf the model's data schema
+ * @param {{ path: string, language: string }} o.to the target location's record
+ * @param {boolean} [o.overwrite] replace the target's copy (a version of it is saved first);
+ *   otherwise a target that has its own copy is refused
  * @param {(url: string, opts?: object) => Promise<Response>} o.daFetch
  * @param {string} o.token the author's IMS token, for the translation service
  * @param {typeof fetch} [o.request] injected for tests
- * @param {(url: string) => Promise<object>} [o.importModule] injected for tests
- * @returns {Promise<{ ok: true, path: string } | { ok: false, error: string }>}
+ * @param {(html: string) => Document} [o.parseHtml] injected for tests
+ * @returns {Promise<{ ok: true, path: string, invalid: string[] } | { ok: false, error: string }>}
+ *   `invalid`: fields of the saved copy that fail the model's rules (a translation too long)
  */
 // eslint-disable-next-line import/prefer-default-export
 export async function translateRecord({
-  doc, from, to, schemaOf, daFetch, token, request = fetch, importModule = (u) => import(u),
+  doc, from, to, overwrite = false, daFetch, token, request = fetch, parseHtml = domParse,
 }) {
   const { org, site } = doc;
-  const source = (p) => `${DA_ADMIN}/source/${org}/${site}${p}.html`;
+  const repo = (path) => createRecordRepository({
+    org, site, path, daFetch, token,
+  });
+  const source = repo(from.path);
+  const target = repo(to.path);
   try {
-    if ((await daFetch(source(to.path), { method: 'HEAD' })).ok) {
+    if (overwrite) {
+      if (!await target.createVersion(`Before translating from ${from.path}`)) {
+        return { ok: false, error: `Couldn't save a version of ${to.path} first, so it wasn't replaced.` };
+      }
+    } else if ((await daFetch(`${DA_ADMIN}/source/${org}/${site}${to.path}.html`, { method: 'HEAD' })).ok) {
       return { ok: false, error: `${to.path} already has its own copy.` };
     }
-    const read = await daFetch(source(from.path), { cache: 'no-store' });
-    if (!read.ok) return { ok: false, error: `Couldn't read ${from.path} (${read.status}).` };
-    const html = await read.text();
-    const original = convertHtmlToJson({ html }).json;
-    const name = original?.metadata?.schemaName;
-    const rules = translationRules(name, await schemaOf(name));
-    const config = await translateConfig(daFetch, doc, rules);
-    const [dnt, split] = await Promise.all([
-      importModule(`${EW_LOC}/dnt/dnt.js`), importModule(`${EW_LOC}/connectors/google/splitHtml.js`),
-    ]);
-    const marked = await dnt.addDnt(html, config, { fileType: 'html' });
-    const translated = await translateHtml(marked, {
-      site: { org, site, from: googleLang(from.language) }, token, to: to.language, split,
-    }, request);
-    const result = await dnt.removeDnt({ org, site, html: translated });
-    const mismatch = translationMismatch(original, convertHtmlToJson({ html: result }).json);
-    if (mismatch) return { ok: false, error: `Not saved: ${mismatch}.` };
-    const body = new FormData();
-    body.append('data', new Blob([result], { type: 'text/html' }));
-    const saved = await daFetch(source(to.path), { method: 'POST', body });
-    return saved.ok ? { ok: true, path: to.path } : { ok: false, error: `Couldn't save ${to.path} (${saved.status}).` };
+    const original = await source.loadRecord();
+    const schema = await source.loadSchema(original?.metadata?.schemaName);
+    const texts = translatableTexts(original, schema);
+    const translated = texts.length ? await translateTexts(texts, {
+      org, site, from: from.language, to: to.language, token, request, parseHtml,
+    }) : [];
+    const { document, model, validation } = createEngine({
+      schema, document: withTranslations(original, translated), onChange() {},
+    }).getState();
+    const saved = await target.saveRecord(document, model);
+    if (!saved.ok) return { ok: false, error: `Couldn't save ${to.path} (${saved.status}).` };
+    return { ok: true, path: to.path, invalid: Object.keys(validation?.errors ?? {}) };
   } catch (error) {
     return { ok: false, error: error.message };
   }

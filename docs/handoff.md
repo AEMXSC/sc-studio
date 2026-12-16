@@ -179,13 +179,18 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
       `.da/translate.json` rules, sent to its Google endpoint (`translate.da.live`), returned a valid
       French record: headline, body, alt text and button label translated; model name, field names,
       choices, references, dates and URLs untouched. MSM needs only to apply the same step.
-    - **Early access in Studio:** Info › Locales has **Translate** for a location that translates
-      and has no copy yet (`adapters/translate.js`). It runs that same step with EW's modules from
-      da.live, checks the copy still matches the source (same model, same fields) and only then
-      saves it; it never overwrites an existing copy. Tested on `aemxsc/sc-studio-test` (English to
-      German). It reuses MSM's `locations` setup, not MSM's code: when MSM applies the rules,
-      Studio's button should hand over to it. Not yet: Helix 6 records, updating a copy after the
-      source changes, translating the record's `title` (metadata stays in the source language).
+    - **Early access in Studio, field by field:** Info › Locales has **Translate** for a location
+      that translates and has no copy yet (`adapters/translate.js`), as Contentful and Sanity
+      translate: from the model, only the record's title and text values
+      (`translatableTexts` in `core/model/translation-rules.js`) go to EW's Google endpoint, in
+      one request where they fit, and come back into a copy of the source record, saved through
+      the SDK as Studio saves any record. Field names, choices, references, dates, URLs and image
+      sources can't change because they are never sent, so no do-not-translate marks are needed.
+      When the source is saved after a copy, the copy shows **Source changed** and
+      **Retranslate**, which asks first, saves a version of the copy, then replaces it. A
+      translation that breaks a model rule (too long) is saved and named for the author to fix.
+      It reuses MSM's `locations` setup, not MSM's code. Not yet: Helix 6 records (Studio doesn't
+      save records there yet); keeping edits made in a copy when it is retranslated.
     - **For engineering:**
       - **Translation must apply `.da/translate.json` rules** (the localization core in
         aem-apps#96 adds DNT marks from a config; MSM should pass the site's rules), or translate

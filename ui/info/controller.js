@@ -25,7 +25,6 @@ import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
 import { readLocales } from '../../adapters/locales.js';
 import { translateRecord } from '../../adapters/translate.js';
-import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
 import { msmAppUrl } from '../../core/routes.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
@@ -117,24 +116,24 @@ export default function startInfo({
 
   // Translate in Info › Locales: the source location's record into another (adapters/translate.js)
   info.addEventListener('translate', async (e) => {
-    const { path: target, language, from } = e.detail;
+    const {
+      path: target, language, from, stale,
+    } = e.detail;
     const setLocales = (more) => {
       info.details = { ...info.details, locales: { ...info.details.locales, ...more } };
     };
-    setLocales({ busy: target, error: '' });
-    const repository = createRecordRepository({
-      org, site, path, daFetch, token,
-    });
+    setLocales({ busy: target, error: '', note: '' });
     const out = await translateRecord({
-      doc,
-      from,
-      to: { path: target, language },
-      schemaOf: (n) => repository.loadSchema(n),
-      daFetch,
-      token,
+      doc, from, to: { path: target, language }, overwrite: Boolean(stale), daFetch, token,
     });
-    if (out.ok) await refresh();
-    else setLocales({ busy: '', error: out.error });
+    if (!out.ok) {
+      setLocales({ busy: '', error: out.error });
+      return;
+    }
+    await refresh();
+    if (out.invalid.length) {
+      setLocales({ note: `${target} is saved; check ${out.invalid.map((p) => p.replace(/^\/data\//, '')).join(', ')}: the translation breaks the model's rules.` });
+    }
   });
 
   return [

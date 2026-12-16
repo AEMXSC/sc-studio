@@ -88,22 +88,68 @@ test('translationRules: a model with only text fields marks only the field names
   ]);
 });
 
-test('translationMismatch: text may change; the model and fields may not', async () => {
-  const { translationMismatch } = await import('../../../core/model/translation-rules.js');
-  const en = {
-    metadata: { schemaName: 'offer' },
-    data: {
-      headline: 'Spring', layout: 'card', cta: { label: 'Book' }, perks: ['A'],
-    },
+const OFFER = {
+  type: 'object',
+  properties: {
+    headline: { type: 'string' },
+    body: { type: 'string', 'x-semantic-type': 'rich-text' },
+    layout: { type: 'string', enum: ['featured', 'card'] },
+    url: { type: 'string', pattern: '^https://' },
+    perks: { type: 'array', items: { type: 'string' } },
+    image: { $ref: IMAGE },
+    cta: { type: 'object', properties: { label: { type: 'string' }, href: { type: 'string', format: 'uri' } } },
+    sections: { type: 'array', items: { $ref: '#/$defs/Section' } },
+  },
+  $defs: { Section: { type: 'object', properties: { kind: { type: 'string', enum: ['a'] }, text: { type: 'string' } } } },
+};
+const RECORD = {
+  metadata: { schemaName: 'offer', title: 'Spring offer' },
+  data: {
+    headline: 'Spring sale',
+    body: '<p>Save <strong>20%</strong></p>',
+    layout: 'card',
+    url: 'https://x.test',
+    perks: ['Breakfast', ''],
+    image: { src: 'https://x.test/a.jpg', alt: 'A suite' },
+    cta: { label: 'Book now', href: 'https://x.test/book' },
+    sections: [{ kind: 'a', text: 'First' }],
+  },
+};
+
+test('translatableTexts: the title, then each text value in the model\'s order', async () => {
+  const { translatableTexts } = await import('../../../core/model/translation-rules.js');
+  assert.deepEqual(translatableTexts(RECORD, OFFER), [
+    { pointer: '/metadata/title', text: 'Spring offer', rich: false },
+    { pointer: '/data/headline', text: 'Spring sale', rich: false },
+    { pointer: '/data/body', text: '<p>Save <strong>20%</strong></p>', rich: true },
+    { pointer: '/data/perks/0', text: 'Breakfast', rich: false },
+    { pointer: '/data/image/alt', text: 'A suite', rich: false },
+    { pointer: '/data/cta/label', text: 'Book now', rich: false },
+    { pointer: '/data/sections/0/text', text: 'First', rich: false },
+  ]);
+});
+
+test('translatableTexts: x-translatable limits it to marked fields; a key with / is escaped', async () => {
+  const { translatableTexts } = await import('../../../core/model/translation-rules.js');
+  const schema = {
+    type: 'object',
+    properties: { 'a/b': { type: 'string', 'x-translatable': true }, code: { type: 'string' }, image: { $ref: IMAGE } },
   };
-  const fr = {
-    metadata: { schemaName: 'offer' },
-    data: {
-      headline: 'Printemps', layout: 'card', cta: { label: 'Réserver' }, perks: ['B'],
-    },
-  };
-  assert.equal(translationMismatch(en, fr), null);
-  assert.match(translationMismatch(en, { ...fr, metadata: { schemaName: 'offre' } }), /model name/);
-  assert.match(translationMismatch(en, { ...fr, data: {} }), /fields/);
-  assert.match(translationMismatch(en, { ...fr, data: { ...fr.data, cta: { libellé: 'Réserver' } } }), /fields/);
+  const doc = { metadata: { title: 'T' }, data: { 'a/b': 'Hi', code: 'X1', image: { alt: 'Alt' } } };
+  assert.deepEqual(translatableTexts(doc, schema).map((t) => t.pointer), ['/metadata/title', '/data/a~1b']);
+});
+
+test('withTranslations: puts each text back at its pointer, leaving the record unchanged', async () => {
+  const { translatableTexts, withTranslations } = await import('../../../core/model/translation-rules.js');
+  const before = structuredClone(RECORD);
+  const texts = translatableTexts(RECORD, OFFER).map((t) => ({ ...t, text: `fr:${t.text}` }));
+  const fr = withTranslations(RECORD, texts);
+  assert.deepEqual(RECORD, before);
+  assert.equal(fr.metadata.title, 'fr:Spring offer');
+  assert.deepEqual(fr.data.perks, ['fr:Breakfast', '']);
+  assert.deepEqual(fr.data.image, { src: 'https://x.test/a.jpg', alt: 'fr:A suite' });
+  assert.deepEqual(fr.data.sections, [{ kind: 'a', text: 'fr:First' }]);
+  assert.equal(fr.data.layout, 'card');
+  assert.deepEqual(fr.data.cta, { label: 'fr:Book now', href: 'https://x.test/book' });
+  assert.equal(withTranslations({ data: { 'a/b': 'x' } }, [{ pointer: '/data/a~1b', text: 'y' }]).data['a/b'], 'y');
 });

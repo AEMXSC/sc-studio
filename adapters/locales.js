@@ -18,7 +18,8 @@
  * Management keeps in the site config, and which locations have their own copy of the record.
  */
 import { loadSiteConfig } from './site-config.js';
-import { sourceExists } from './site-files.js';
+import { readListing, sourceExists } from './site-files.js';
+import { lastModifiedOf } from '../core/model/record-helpers.js';
 import { isSourceBus } from './version-api.js';
 import { counterparts, localizedPaths, parseLocations } from '../core/model/locations.js';
 
@@ -27,11 +28,18 @@ export const siteLocations = (doc, token, request = fetch) => loadSiteConfig(doc
   .then((cfg) => parseLocations(cfg?.locations?.data))
   .catch(() => []);
 
+/** When EW last saved a record (ms), from its folder's list; null if that can't be read. */
+async function editedAt(daFetch, site, path) {
+  const listing = await readListing(daFetch, site, path.slice(0, path.lastIndexOf('/')));
+  return listing.ok ? lastModifiedOf(listing.body, path) ?? null : null;
+}
+
 /**
- * The record in each location: [{ label, language, path, current, state, from? }], where state
- * is `own` (the location has its own copy), `inherited` (it serves its source's: `missingPages:
- * linked`) or `missing`, and `from` is the source record to translate it from
- * (`{ path, language }`) when the location translates, has no copy yet and its source has one.
+ * The record in each location: [{ label, language, path, current, state, from?, stale? }],
+ * where state is `own` (the location has its own copy), `inherited` (it serves its source's:
+ * `missingPages: linked`) or `missing`, and `from` is the source record to translate it from
+ * (`{ path, language }`) when the location translates and its source has a copy: if it has none
+ * yet, or (`stale: true`) if its copy is older than the source's last save.
  * Null when the site has no locations or the record is in none of them.
  */
 export async function readLocales({
@@ -51,12 +59,18 @@ export async function readLocales({
       location, label, language, path, current: path === doc.path, state,
     };
   }));
-  return rows.map(({ location, ...row }) => {
+  return Promise.all(rows.map(async ({ location, ...row }) => {
     const source = rows.find((r) => r.location.path === location.source);
-    const translates = location.actions.includes('translate') && row.state !== 'own'
-      && source?.state === 'own' && !bus; // Helix 6 records are JSON, not yet translated here
-    return translates ? { ...row, from: { path: source.path, language: source.language } } : row;
-  });
+    // Helix 6 records are JSON, not yet translated here; the open record is never replaced
+    if (!location.actions.includes('translate') || source?.state !== 'own' || row.current || bus) {
+      return row;
+    }
+    const from = { path: source.path, language: source.language };
+    if (row.state !== 'own') return { ...row, from };
+    const [copy, original] = await Promise.all([row.path, source.path]
+      .map((p) => editedAt(daFetch, doc, p)));
+    return copy && original > copy ? { ...row, from, stale: true } : row;
+  }));
 }
 
 /**

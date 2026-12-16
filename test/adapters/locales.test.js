@@ -68,6 +68,31 @@ test('readLocales: each location\'s copy: its own, inherited from the source, or
   }), null);
 });
 
+test('readLocales: a translated copy older than its source can be translated again', async () => {
+  const config = createFakeFetch([[configAt(doc.site), json(CONFIG)]]);
+  const listing = (lastModified) => json([{ name: 'spring', ext: 'html', lastModified }]);
+  const da = (fr) => createFakeFetch([
+    [/admin\.hlx\.page\/ping/, status(200)],
+    [/\/source\/acme\/.*\/fr\/offers\/spring\.html$/, status(200)],
+    [`https://admin.da.live/list/acme/${doc.site}/en/offers`, listing(200)],
+    [`https://admin.da.live/list/acme/${doc.site}/fr/offers`, fr],
+  ]);
+  const french = async (fr) => (await readLocales({
+    doc, daFetch: da(fr).fetch, token: 't', request: config.fetch,
+  }))[1];
+  assert.deepEqual(await french(listing(100)), {
+    label: 'French',
+    language: 'fr',
+    path: '/fr/offers/spring',
+    current: false,
+    state: 'own',
+    from: { path: '/en/offers/spring', language: 'en' },
+    stale: true,
+  });
+  assert.equal((await french(listing(300))).from, undefined, 'saved after the source');
+  assert.equal((await french(status(500))).from, undefined, 'its folder can\'t be read');
+});
+
 test('localizedRecords: the record\'s own location first, then the source, then as stored', async () => {
   const records = { '/en/alerts/storm': { data: { title: 'Storm' } }, '/fr/alerts/storm': { data: { title: 'Tempête' } } };
   const reads = [];
