@@ -25,7 +25,7 @@ describe('readServed', () => {
   it('reads the record as the delivery serves it on a tier, never from the cache', async () => {
     const fake = createFakeFetch([[`${DA_SC}/preview/acme/shop/offers/spring`, () => new Response('{"a":1}')]]);
     assert.equal(await readServed(doc, 'preview', fake.fetch), '{"a":1}');
-    assert.equal(fake.calls[0].opts.cache, 'no-store');
+    assert.equal(fake.calls.at(-1).opts.cache, 'no-store');
   });
 
   it('is "missing:<status>" when the delivery has none, so a change from it is seen', async () => {
@@ -52,5 +52,20 @@ describe('reindexPath', () => {
   it('throws when the index refuses', async () => {
     const fake = createFakeFetch([[/query/, status(500)]]);
     await assert.rejects(reindexPath(doc, 't', 'live', '/x', fake.fetch), /index 500/);
+  });
+});
+
+describe('readServed on Helix 6', () => {
+  it('reads when AEM last served the record\'s .json on the tier, signed in', async () => {
+    const fake = createFakeFetch([
+      ['https://admin.hlx.page/ping/acme/bus-shop', status(200, { 'x-api-upgrade-available': 'true' })],
+      ['https://api.aem.live/acme/sites/bus-shop/status/offers/spring.json', json({
+        preview: { status: 200, lastModified: 'Wed, 16 Dec 2026 05:56:00 GMT' }, live: { status: 404 },
+      })],
+    ]);
+    const bus = { ...doc, site: 'bus-shop' };
+    assert.equal(await readServed(bus, 'preview', fake.fetch, 'tok'), '200:Wed, 16 Dec 2026 05:56:00 GMT');
+    assert.equal(await readServed(bus, 'live', fake.fetch, 'tok'), '404:');
+    assert.equal(fake.calls.at(-1).opts.headers.Authorization, 'Bearer tok');
   });
 });

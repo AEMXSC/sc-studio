@@ -234,6 +234,11 @@ We tried to leave you fine-tuning, not refactoring. These are the real gaps:
     // ew-actions.js: resolveDocState tests getEditorName(…) === EDITOR.FORM; getEditorName
     //                returns only a name, so this test needs the rule's editor URL instead
     ```
+
+    A Helix 6 record's `.json` on `aem.page`/`aem.live` is served with no CORS headers, so a
+    browser app (another origin) can't read it unless the site adds them in its headers config;
+    da-sc's delivery did. Studio's channel watch reads AEM's status instead
+    (`adapters/channel-feed.js`); its reference lookup (JSON preview) needs the site's CORS.
 12. **Known rough edges:**
    - A channel URL that puts `{path}` straight after the host
      (`https://main--{site}--{org}.aem.{tld}{path}`) can't make its own origin an editable app
