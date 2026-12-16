@@ -91,8 +91,9 @@ resolves them the way headless CMSs return linked entries: the record unchanged,
 - Linked records are read from delivery on a tier (`adapters/references.js`): the da-sc worker,
   or on a Helix 6 site (the admin ping says so) the site's own `<path>.json`. A failed ping
   counts as not Helix 6.
-- In Studio: the form's **With references** view (a model with reference fields only) shows the
-  open record resolved two links away, from the live tier. Nothing is saved.
+- In Studio: for a model with reference fields, the form's **JSON preview** shows the record,
+  then `references` resolved two links away from the live tier, each in the record's own location
+  first (core/model/locations.js). Nothing is saved.
 - Apps that read the path keep working; `references` is additive.
 
 ## The bridge (page mode)

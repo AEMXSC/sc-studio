@@ -33,6 +33,7 @@ import { annotatedFields } from '../../core/model/annotations.js';
 import { referenceFields, resolveReferences } from '../../core/model/references.js';
 import { deliveredRecords } from '../../adapters/references.js';
 import { isSourceBus } from '../../adapters/version-api.js';
+import { localizedRecords, siteLocations } from '../../adapters/locales.js';
 import { RecordStore } from '../../core/session/store.js';
 import { createRecordRepository } from '../../adapters/record-repository.js';
 import { studioRecordUrl } from '../../adapters/shell.js';
@@ -44,7 +45,6 @@ import './json-view.js';
 await import(`${getNx2()}/blocks/shared/segmented-btn/segmented.js`);
 
 const VIEWS = [{ value: 'form', label: 'Editor' }, { value: 'json', label: 'JSON preview' }];
-const REFS_VIEW = { value: 'refs', label: 'With references' };
 const PREVIEW = [['preview', 'Previewing']];
 const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
 
@@ -52,9 +52,14 @@ const PUBLISH = [['preview', 'Previewing'], ['live', 'Publishing']];
  * The record with its references resolved, as delivery would return it (core/model/references.js):
  * the linked records read from the live tier, once each per open record.
  */
-function resolvedJson(store, doc, daFetch) {
+function resolvedJson(store, doc, daFetch, token) {
   const sourceBus = isSourceBus(daFetch, doc.org, doc.site).catch(() => false);
-  const recordOf = deliveredRecords(doc, 'live', fetch, sourceBus);
+  // each link read in the record's own location first, then up its sources (adapters/locales.js)
+  const recordOf = localizedRecords(
+    deliveredRecords(doc, 'live', fetch, sourceBus),
+    siteLocations(doc, token),
+    doc.path,
+  );
   const schemaOf = (name) => (name ? store.repository.loadSchema(name) : Promise.resolve(null));
   return () => resolveReferences(store.document, {
     schema: store.schema, recordOf, schemaOf, path: doc.path, depth: 2,
@@ -63,11 +68,12 @@ function resolvedJson(store, doc, daFetch) {
 
 /**
  * The JSON preview (optional: only where the page has one): every record opens on its form.
- * `reveal()` turns the Editor | JSON switch on, once the record has loaded. A model with
- * reference fields also gets "With references": the record as delivery would resolve it.
+ * `reveal()` turns the Editor | JSON switch on, once the record has loaded. For a model with
+ * reference fields the preview adds `references`, the linked records as delivery would resolve
+ * them, after the record (as Contentful's delivery adds `includes`).
  */
 function createJsonView({
-  els, store, doc, daFetch, signal,
+  els, store, doc, daFetch, token, signal,
 }) {
   let view = 'form';
   let resolve = null;
@@ -81,22 +87,20 @@ function createJsonView({
   };
   showView('form');
   // the record as Experience Workspace stores it ({ metadata, data }), read-only, coloured as
-  // SC Model Editor colours its Schema view (same tokenizer)
+  // SC Model Editor colours its Schema view (same tokenizer); with its references, if any
   async function showJson() {
     if (!els.json || els.json.hidden) return;
     const request = ++shown; // eslint-disable-line no-plusplus
-    if (view !== 'refs' || !resolve) {
-      els.json.text = JSON.stringify(store.document, null, 2);
-      return;
-    }
+    els.json.text = JSON.stringify(store.document, null, 2);
+    if (!resolve) return;
     const out = await resolve();
     if (request === shown) els.json.text = JSON.stringify(out, null, 2);
   }
   function reveal() {
     if (!els.json || !els.jsonToggle) return;
     const refs = doc && referenceFields(store.schema).length > 0;
-    if (refs) resolve = resolvedJson(store, doc, daFetch);
-    els.jsonToggle.items = refs ? [...VIEWS, REFS_VIEW] : VIEWS;
+    if (refs) resolve = resolvedJson(store, doc, daFetch, token);
+    els.jsonToggle.items = VIEWS;
     els.jsonToggle.hidden = false;
     els.jsonToggle.addEventListener('change', (e) => {
       showView(e.detail.value);
@@ -234,7 +238,7 @@ export async function startLiveForm({
   signal.addEventListener('abort', () => offs.forEach((off) => off()));
 
   const json = createJsonView({
-    els, store, doc, daFetch, signal,
+    els, store, doc, daFetch, token, signal,
   });
   offs.push(store.bus.statusState.subscribe(({ text }) => { els.status.textContent = text; }));
 

@@ -23,6 +23,10 @@
 import versionApi from '../../adapters/version-api.js';
 import { aemStatus } from '../../adapters/aem-admin.js';
 import { readListing } from '../../adapters/site-files.js';
+import { readLocales } from '../../adapters/locales.js';
+import { translateRecord } from '../../adapters/translate.js';
+import { studioRecordUrl } from '../../adapters/shell.js';
+import { msmAppUrl } from '../../core/routes.js';
 import { lastModifiedOf } from '../../core/model/record-helpers.js';
 import {
   fileDetails, publishState, shortNames, versionSpan,
@@ -44,13 +48,14 @@ const aemEnv = (env) => (env?.lastModified
 async function readDetails({ doc, daFetch, token }) {
   const { org, site, path } = doc;
   const folder = path.slice(0, path.lastIndexOf('/'));
-  const [status, versions, listing] = await Promise.all([
+  const [status, versions, listing, locales] = await Promise.all([
     // admin.hlx.page for every site, as this panel always asked (a Source Bus site's too)
     aemStatus(daFetch, token, { org, site, path }, { sourceBus: false }),
     versionApi({
       org, site, path, daFetch,
     }).list().catch(() => null),
     readListing(daFetch, { org, site }, folder).then((l) => (l.ok ? l.body : null)),
+    readLocales({ doc, daFetch, token }).catch(() => null),
   ]);
   const edited = lastModifiedOf(listing, path) ?? null;
   const counts = fileDetails(versions);
@@ -63,6 +68,11 @@ async function readDetails({ doc, daFetch, token }) {
     preview: aemEnv(status?.preview),
     live: aemEnv(status?.live),
     unauthorized: Boolean(status?.unauthorized),
+    // the record in the site's locations (Multi-site Management's locations sheet), if it has any
+    locales: locales && {
+      msm: msmAppUrl(org, site),
+      items: locales.map((l) => ({ ...l, url: studioRecordUrl(org, site, l.path) })),
+    },
   };
 }
 
@@ -103,6 +113,28 @@ export default function startInfo({
     info.details = info.details ? { ...info.details, ...known } : known;
     info.details = { ...known, ...await readDetails({ doc, daFetch, token }) };
   }
+
+  // Translate in Info › Locales: the source location's record into another (adapters/translate.js)
+  info.addEventListener('translate', async (e) => {
+    const {
+      path: target, language, from, stale,
+    } = e.detail;
+    const setLocales = (more) => {
+      info.details = { ...info.details, locales: { ...info.details.locales, ...more } };
+    };
+    setLocales({ busy: target, error: '', note: '' });
+    const out = await translateRecord({
+      doc, from, to: { path: target, language }, overwrite: Boolean(stale), daFetch, token,
+    });
+    if (!out.ok) {
+      setLocales({ busy: '', error: out.error });
+      return;
+    }
+    await refresh();
+    if (out.invalid.length) {
+      setLocales({ note: `${target} is saved; check ${out.invalid.map((p) => p.replace(/^\/data\//, '')).join(', ')}: the translation breaks the model's rules.` });
+    }
+  });
 
   return [
     {
